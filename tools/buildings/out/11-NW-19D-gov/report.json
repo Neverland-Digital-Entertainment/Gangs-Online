@@ -1274,11 +1274,11 @@
    "B354621961501063C1",
    "B354621961702063C0"
   ],
-  "style": "podium_tower",
-  "facade": "COMM_stone",
+  "style": "photo",
+  "facade": null,
   "height": 66.1,
   "tiers": 3,
-  "tris": 566,
+  "tris": 98,
   "lod": 0
  },
  {
@@ -1287,11 +1287,11 @@
    "B354631960501063C0",
    "B354641960602063C0"
   ],
-  "style": "podium_tower",
-  "facade": "COMM_stone",
+  "style": "photo",
+  "facade": null,
   "height": 74.5,
   "tiers": 3,
-  "tris": 644,
+  "tris": 96,
   "lod": 0
  },
  {
@@ -1300,11 +1300,11 @@
    "B354651959201063C0",
    "B354671959202063C0"
   ],
-  "style": "podium_tower",
-  "facade": "COMM_stone",
+  "style": "photo",
+  "facade": null,
   "height": 82.6,
   "tiers": 5,
-  "tris": 558,
+  "tris": 98,
   "lod": 0
  },
  {
@@ -1434,12 +1434,12 @@
    "B354741953301063C0",
    "B354771953702063C0"
   ],
-  "style": "podium_tower",
-  "facade": "COMM_stone",
+  "style": "photo",
+  "facade": null,
   "height": 81.6,
   "tiers": 3,
-  "tris": 893,
-  "lod": 1
+  "tris": 157,
+  "lod": 0
  },
  {
   "id": "B354741955101063C0",
@@ -1650,11 +1650,11 @@
   "members": [
    "B354891959001063C0"
   ],
-  "style": "composite",
-  "facade": "COMP_blue",
+  "style": "photo",
+  "facade": null,
   "height": 34.9,
   "tiers": 1,
-  "tris": 797,
+  "tris": 123,
   "lod": 0
  },
  {
@@ -1724,12 +1724,12 @@
    "B354941956501063C0",
    "B354961956002063C0"
   ],
-  "style": "podium_tower",
-  "facade": "COMM_stone",
+  "style": "photo",
+  "facade": null,
   "height": 87.5,
   "tiers": 3,
-  "tris": 999,
-  "lod": 2
+  "tris": 259,
+  "lod": 0
  },
  {
   "id": "B354961951801063C0",
@@ -1885,11 +1885,11 @@
    "B355161962802063C0",
    "B355161962901063C0"
   ],
-  "style": "tower",
-  "facade": "TOWER_beige",
+  "style": "photo",
+  "facade": null,
   "height": 71.8,
   "tiers": 2,
-  "tris": 770,
+  "tris": 90,
   "lod": 0
  },
  {
@@ -1897,11 +1897,11 @@
   "members": [
    "B355171962201063C0"
   ],
-  "style": "tong_lau",
-  "facade": "TL_cream",
+  "style": "photo",
+  "facade": null,
   "height": 20.9,
   "tiers": 2,
-  "tris": 132,
+  "tris": 38,
   "lod": 0
  },
  {
@@ -1909,11 +1909,11 @@
   "members": [
    "B355181961701063C0"
   ],
-  "style": "tong_lau",
-  "facade": "TL_pink",
+  "style": "photo",
+  "facade": null,
   "height": 20.9,
   "tiers": 2,
-  "tris": 184,
+  "tris": 56,
   "lod": 0
  },
  {
@@ -1922,11 +1922,11 @@
    "B355201961101063C0",
    "B355201961102063C0"
   ],
-  "style": "podium_tower",
-  "facade": "COMM_stone",
+  "style": "photo",
+  "facade": null,
   "height": 60.5,
   "tiers": 3,
-  "tris": 594,
+  "tris": 98,
   "lod": 0
  },
  {
@@ -1959,11 +1959,11 @@
    "B355251964401063C0",
    "B355281963302063C0"
   ],
-  "style": "tower",
-  "facade": "TOWER_teal",
+  "style": "photo",
+  "facade": null,
   "height": 67.9,
   "tiers": 2,
-  "tris": 463,
+  "tris": 49,
   "lod": 0
  },
  {
@@ -2093,12 +2093,12 @@
    "B355371969601063C0",
    "B355401969702063C0"
   ],
-  "style": "podium_tower",
-  "facade": "COMM_stone",
+  "style": "photo",
+  "facade": null,
   "height": 86.7,
   "tiers": 4,
-  "tris": 969,
-  "lod": 2
+  "tris": 136,
+  "lod": 0
  },
  {
   "id": "B355391952501063C0",
@@ -2129,11 +2129,11 @@
   "members": [
    "B355401957201063C0"
   ],
-  "style": "podium_tower",
-  "facade": "COMM_stone",
+  "style": "photo",
+  "facade": null,
   "height": 69.0,
   "tiers": 2,
-  "tris": 700,
+  "tris": 100,
   "lod": 0
  },
  {
@@ -2142,12 +2142,12 @@
    "B355421963001063C0",
    "B355451962902063C0"
   ],
-  "style": "podium_tower",
-  "facade": "COMM_stone",
+  "style": "photo",
+  "facade": null,
   "height": 88.5,
   "tiers": 4,
-  "tris": 878,
-  "lod": 1
+  "tris": 156,
+  "lod": 0
  },
  {
   "id": "B355431964501063C0",
@@ -2155,11 +2155,11 @@
    "B355421964502063C0",
    "B355431964501063C0"
   ],
-  "style": "podium_tower",
-  "facade": "COMM_stone",
+  "style": "photo",
+  "facade": null,
   "height": 54.6,
   "tiers": 4,
-  "tris": 613,
+  "tris": 123,
   "lod": 0
  },
  {
@@ -2240,11 +2240,11 @@
    "B355501960301063C0",
    "B355511960302063C0"
   ],
-  "style": "tower",
-  "facade": "TOWER_beige",
+  "style": "photo",
+  "facade": null,
   "height": 71.9,
   "tiers": 2,
-  "tris": 462,
+  "tris": 44,
   "lod": 0
  },
  {
@@ -2264,11 +2264,11 @@
   "members": [
    "B355551958001063C0"
   ],
-  "style": "composite",
-  "facade": "COMP_blue",
+  "style": "photo",
+  "facade": null,
   "height": 41.6,
   "tiers": 2,
-  "tris": 296,
+  "tris": 48,
   "lod": 0
  },
  {
@@ -2289,11 +2289,11 @@
    "B355581957002063C0",
    "B355611957001063C0"
   ],
-  "style": "podium_tower",
-  "facade": "COMM_stone",
+  "style": "photo",
+  "facade": null,
   "height": 90.6,
   "tiers": 5,
-  "tris": 641,
+  "tris": 109,
   "lod": 0
  },
  {
@@ -2455,12 +2455,12 @@
    "B355951965001063C0",
    "B355961965102063C0"
   ],
-  "style": "podium_tower",
-  "facade": "COMM_stone",
+  "style": "photo",
+  "facade": null,
   "height": 87.2,
   "tiers": 4,
-  "tris": 937,
-  "lod": 2
+  "tris": 225,
+  "lod": 0
  },
  {
   "id": "B356011961901063C0",
@@ -2468,12 +2468,12 @@
    "B356011961901063C0",
    "B356011962402063C0"
   ],
-  "style": "podium_tower",
-  "facade": "COMM_stone",
+  "style": "photo",
+  "facade": null,
   "height": 87.7,
   "tiers": 5,
-  "tris": 942,
-  "lod": 1
+  "tris": 198,
+  "lod": 0
  },
  {
   "id": "B356061972701063C0",

@@ -408,15 +408,119 @@ def build_within_budget(bld, ctx):
     raise SystemExit(f"{bld['id']}: 簡化到盡都仲有 {mesh.tris} 三角面")
 
 
+# ------------------------------------------------------------------ 真實相片外牆（photo_facades.py 產生）
+
+PHOTO_BAND = 12.0       # 呢個高度以下（街面，玩家行過最睇得清）相片解像度高啲
+
+
+def photo_walls(bld, ctx):
+    """
+    相片大廈嘅牆同天台，次序固定（photo_facades.py 烘焙同呢度建模都用佢）
+    walls: [(A, B, n, y0, y1, kind, 第幾級)]；roofs: [(Polygon, 高度)]
+    """
+    neigh, roads = ctx["neigh"], ctx["roads"]
+    tiers = bld["tiers"]
+    walls, roofs = [], []
+    for k, (geom, H) in enumerate(tiers):
+        y_base = tiers[k - 1][1] if k else -SKIRT
+        for p in polys_of(geom):
+            p = orient(p, 1.0)
+            for ring in [straighten(p.exterior.coords)] + [straighten(r.coords) for r in p.interiors]:
+                for i in range(len(ring)):
+                    A = np.array(ring[i][:2], float)
+                    B = np.array(ring[(i + 1) % len(ring)][:2], float)
+                    L = float(np.linalg.norm(B - A))
+                    if L < MIN_EDGE:
+                        continue
+                    d = (B - A) / L
+                    n = np.array([d[1], -d[0]])
+                    kind, nh = classify(A, B, n, bld["id"], neigh, roads)
+                    start = y_base
+                    if kind == "party":
+                        if nh >= H - 0.05:
+                            continue
+                        start = max(start, nh)
+                        if H - start > PARTY_WINDOWS:
+                            kind = "lane"
+                    walls.append((A, B, n, start, H, kind, k))
+        roof = geom.difference(tiers[k + 1][0]) if k + 1 < len(tiers) else geom
+        for p in polys_of(roof):
+            if p.area > 0.5:
+                roofs.append((p, H))
+    return walls, roofs
+
+
+def photo_panels(walls):
+    """每面牆切做街面（PHOTO_BAND 以下）同高層兩塊：[(牆序號, y0, y1, "low" | "high")]"""
+    out = []
+    for wi, (A, B, n, y0, y1, kind, k) in enumerate(walls):
+        if y0 < PHOTO_BAND:
+            out.append((wi, y0, min(y1, PHOTO_BAND), "low"))
+        if y1 > PHOTO_BAND:
+            out.append((wi, max(y0, PHOTO_BAND), y1, "high"))
+    return out
+
+
+def photo_hash(bld, walls, roofs):
+    """牆同天台嘅幾何指紋：體量或者規則改咗，舊相片就唔再對位，要重新烘焙"""
+    h = hashlib.sha1(json.dumps(bld["members"]).encode())
+    for A, B, n, y0, y1, kind, k in walls:
+        h.update(f"{A[0]:.2f},{A[1]:.2f},{B[0]:.2f},{B[1]:.2f},{y0:.2f},{y1:.2f},{kind};".encode())
+    for p, H in roofs:
+        h.update(f"{p.area:.1f},{H:.2f},{','.join(f'{v:.1f}' for v in p.bounds)};".encode())
+    return h.hexdigest()[:16]
+
+
+def build_photo(bld, ctx, entry, page_size):
+    """用 photos/<chunk>/index.json 嘅位置建模：每塊牆一個 quad、天台 constrained Delaunay"""
+    walls, roofs = photo_walls(bld, ctx)
+    panels = photo_panels(walls)
+    c = bld["tiers"][0][0].centroid
+    origin = np.array([c.x, c.y])
+    W, H = page_size
+    mesh = MeshData()
+    for (wi, y0, y1, _), (x, y, w, h) in zip(panels, entry["panels"]):
+        A, B, n = walls[wi][:3]
+        a, b = A - origin, B - origin
+        corners = [bb.to3(a[0], a[1], y0), bb.to3(b[0], b[1], y0), bb.to3(b[0], b[1], y1), bb.to3(a[0], a[1], y1)]
+        u0, u1, vt, vb = x / W, (x + w) / W, y / H, (y + h) / H
+        mesh.quad(corners, (n[0], 0.0, -n[1]), [(u0, vb), (u1, vb), (u1, vt), (u0, vt)])
+    for (p, Hr), (x, y, w, h) in zip(roofs, entry["roofs"]):
+        minE, minN, maxE, maxN = p.bounds
+        for t in polys_of(constrained_delaunay_triangles(p)):
+            cs = list(orient(t, 1.0).exterior.coords)[:3]
+            base = len(mesh.pos)
+            for E, N in cs:
+                mesh.pos.append((E - origin[0], Hr, -(N - origin[1])))
+                mesh.nrm.append((0.0, 1.0, 0.0))
+                mesh.uv.append(((x + w * (E - minE) / max(maxE - minE, 1e-6)) / W,
+                                (y + h * (maxN - N) / max(maxN - minN, 1e-6)) / H))
+            mesh.idx += [base, base + 1, base + 2]
+    return mesh, (float(origin[0]), float(origin[1]))
+
+
+def load_photos(chunk):
+    path = os.path.join(HERE, "photos", chunk, "index.json")
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
 # ------------------------------------------------------------------ 寫入底圖 GLB
 
-def bake(map_path, buildings, image_bytes, image_name):
-    """清走舊嘅 B node，再加入新大廈（其他 node，例如地形，原封不動）"""
+def bake(map_path, buildings, image_bytes, image_name, pages=()):
+    """
+    清走舊嘅 B node，再加入新大廈（其他 node，例如地形，原封不動）
+    buildings: [(名, mesh, (E, N), 相片頁序號或 None)]；pages: [(檔名, webp bytes)]
+    """
     j, bin_ = read_glb(map_path)
     g = Glb(*compact(j, bin_, keep_node=lambda n: not n.get("name", "").upper().startswith("B")))
     mat = g.material("hk_comic_atlas", texture=g.texture(image_bytes, image_name, wrap=33071))
-    for name, mesh, (E, N) in buildings:
-        prim = g.primitive(mesh.pos, mesh.nrm, mesh.uv, mesh.idx, mat)
+    page_mats = [g.material(f"photo_{os.path.splitext(name)[0]}", texture=g.texture(data, f"photo:{name}", wrap=33071))
+                 for name, data in pages]
+    for name, mesh, (E, N), page in buildings:
+        prim = g.primitive(mesh.pos, mesh.nrm, mesh.uv, mesh.idx, mat if page is None else page_mats[page])
         g.node(name, [prim], translation=(round(E, 3), 0.0, round(-N, 3)))
     g.save(map_path)
 
@@ -472,17 +576,32 @@ def main():
 
     out_dir = os.path.join(HERE, "out", f"{chunk}-gov")
     os.makedirs(out_dir, exist_ok=True)
+    photos = load_photos(chunk)
+    pages, stale = [], []
+    if photos:
+        for name in photos["pages"]:
+            with open(os.path.join(HERE, "photos", chunk, name), "rb") as f:
+                pages.append((name, f.read()))
     baked, report, worst = [], [], 0
     lods = [0] * len(LODS)
     for b in buildings:
-        mesh, origin, style, upper, lod = build_within_budget(b, ctx)
+        entry = photos["buildings"].get(b["id"]) if photos else None
+        if entry and entry["hash"] != photo_hash(b, *photo_walls(b, ctx)):
+            stale.append(b["id"])  # 體量改咗：相片唔對位，用返港漫款式
+            entry = None
+        if entry:
+            mesh, origin = build_photo(b, ctx, entry, photos["pageSize"][entry["page"]])
+            style, upper, lod, page = "photo", None, 0, entry["page"]
+        else:
+            mesh, origin, style, upper, lod = build_within_budget(b, ctx)
+            page = None
         worst = max(worst, mesh.tris)
         lods[lod] += 1
-        baked.append((b["id"], mesh, origin))
+        baked.append((b["id"], mesh, origin, page))
         report.append({"id": b["id"], "members": b["members"], "style": style, "facade": upper,
                        "height": round(b["tiers"][-1][1], 1), "tiers": len(b["tiers"]),
                        "tris": mesh.tris, "lod": lod})
-    bake(map_path, baked, image_bytes, image_name)
+    bake(map_path, baked, image_bytes, image_name, pages)
     draw_plan(os.path.join(out_dir, "plan.png"), buildings, roads, doc["center"], doc["radius"])
     with open(os.path.join(out_dir, "report.json"), "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=1)
@@ -497,6 +616,10 @@ def main():
     print(f"三角面：最多 {worst}、平均 {sum(tris) / len(tris):.0f}、合共 {sum(tris)}；"
           f"要減細節：冇墨線 {lods[1]}、簡化輪廓 {lods[2]}、併層 {sum(lods[3:])} 棟")
     print("風格：" + "、".join(f"{k} {v}" for k, v in sorted(styles.items())))
+    if photos:
+        print(f"真實相片外牆：{styles.get('photo', 0)} 棟，{len(pages)} 張貼圖頁")
+    if stale:
+        print(f"⚠️  {len(stale)} 棟體量改咗、相片唔對位，用返港漫款式（要重跑 photo_facades.py）：{', '.join(stale)}")
     if notes:
         notes.sort(reverse=True)
         print(f"{len(notes)} 棟伸入底圖馬路／出生點，切走咗；最多：" +

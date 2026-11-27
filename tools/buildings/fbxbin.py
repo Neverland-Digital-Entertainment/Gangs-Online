@@ -214,3 +214,86 @@ def load_meshes(path):
                 "pivots": {k: mp[k] for k in ("RotationPivot", "ScalingPivot", "RotationOffset", "ScalingOffset") if k in mp},
             })
     return version, gs, out
+
+
+def load_textured(path):
+    """
+    有貼圖 FBX（地政總署 A0 版）→ (三角形 (k,3,3) 世界座標、UV (k,3,2)、貼圖索引 (k,)、貼圖檔名 [str])
+    每個三角形跟佢 polygon 嘅材質搵貼圖（Material ← Texture 嘅 RelativeFilename）
+    """
+    import os
+    _, root = read(path)
+    objs = root.find("Objects")
+    conns = [c.props for c in root.find("Connections").findall("C")]
+    kinds = {}
+    for o in objs.children:
+        kinds[o.props[0]] = o
+    geoms = {k: o for k, o in kinds.items() if o.name == "Geometry"}
+    models = {k: o for k, o in kinds.items() if o.name == "Model"}
+    mats = {k: o for k, o in kinds.items() if o.name == "Material"}
+    texs = {k: o for k, o in kinds.items() if o.name == "Texture"}
+    parent, geom_model, mat_model, tex_mat = {}, {}, {}, {}
+    for c in conns:
+        src, dst = c[1], c[2]
+        if src in geoms and dst in models:
+            geom_model[src] = dst
+        elif src in mats and dst in models:
+            mat_model.setdefault(dst, []).append(src)  # 連接次序 = 材質索引
+        elif src in texs and dst in mats:
+            tex_mat[dst] = src
+        elif src in models:
+            parent[src] = dst
+
+    def texfile(tid):
+        for ch in texs[tid].children:
+            if ch.name == "RelativeFilename":
+                return os.path.basename(ch.props[0].replace("\\", "/"))
+        return None
+
+    def world(mid):
+        M = np.eye(4)
+        chain = []
+        while mid in models:
+            chain.append(mid)
+            mid = parent.get(mid, 0)
+        for m in reversed(chain):
+            M = M @ model_matrix(props70(models[m]))
+        return M
+
+    tris, uvs, tex_of, files = [], [], [], []
+    for gid, g in geoms.items():
+        mid = geom_model.get(gid)
+        if mid is None:
+            continue
+        W = world(mid) @ geometric_matrix(props70(models[mid]))
+        V = g.find("Vertices").props[0].reshape(-1, 3)
+        V = (np.c_[V, np.ones(len(V))] @ W.T)[:, :3]
+        pvi = g.find("PolygonVertexIndex").props[0]
+        uvl = g.find("LayerElementUV")
+        uv = uvl.find("UV").props[0].reshape(-1, 2)
+        uvi = uvl.find("UVIndex").props[0] if uvl.find("ReferenceInformationType").props[0] == "IndexToDirect" \
+            else np.arange(len(pvi))
+        mel = g.find("LayerElementMaterial")
+        all_same = mel is None or mel.find("MappingInformationType").props[0] == "AllSame"
+        mlist = mel.find("Materials").props[0] if mel is not None else np.array([0])
+        file_ids = []
+        for m in mat_model.get(mid, []):
+            f = texfile(tex_mat[m]) if m in tex_mat else None
+            if f not in files:
+                files.append(f)
+            file_ids.append(files.index(f))
+        poly, pi = [], 0
+        for k, i in enumerate(pvi):
+            poly.append(k)
+            if i < 0:
+                vid = [pvi[j] if pvi[j] >= 0 else -pvi[j] - 1 for j in poly]
+                mat = int(mlist[0] if all_same else mlist[pi])
+                tid = file_ids[mat] if mat < len(file_ids) else -1
+                for a in range(1, len(poly) - 1):
+                    q = [0, a, a + 1]
+                    tris.append(V[[vid[x] for x in q]])
+                    uvs.append(uv[[uvi[poly[x]] for x in q]])
+                    tex_of.append(tid)
+                poly = []
+                pi += 1
+    return np.array(tris), np.array(uvs), np.array(tex_of), files
