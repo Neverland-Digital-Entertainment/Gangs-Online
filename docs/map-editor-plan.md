@@ -408,6 +408,15 @@ Firestore: map_overrides          Firestore: building_assets
     同一棟兩款外牆、淡出只淡一半。改為重疊／疊住／同編號頭嘅記錄併做一棟（絕對高度重新分級）：
     343 筆 → 275 棟（62 棟合併），最多 999、平均 359 三角面，底圖 9.2MB
 
+- **2026-11-29** — P9：大廈外牆改用政府外牆相片抽出嘅**真實顏色**（相片唔再貼上牆）。
+  詳見 `tools/buildings/README.md`「真實顏色外牆」。
+  - 之前試行將相片轉輕港漫貼上出生點 20 棟：航拍相解像度低、有陰影同遮擋，效果差，已刪走
+    （`photo_facades.py`、`photos/`，慳返約 67MB 顯示記憶體）
+  - `sample_facades.py`：每棟（裙樓／塔樓分開）抽牆色、玻璃幕牆、天台色 → `data/11-NW-19D_facades.json`
+  - `make_atlas.py`：貼圖 1024×1024 → 1024×2048，下半 32 格按真實顏色 k-means 出嚟嘅色板；上半唔變
+  - `bake_gov.py`：每棟揀家族入面最接近嘅色款；每幅牆按長度計整數格窗（參考 Pocket City），牆角唔會切開半隻窗
+  - 275 棟有 268 棟用真實顏色（7 棟單層舖冇相片數據）；最多 996、平均 353 三角面；三個步驟重跑結果一模一樣
+
 ### 地圖來源（同源 /maps）
 後台預設以同源 `/maps` 供應底圖，免第二個 server、無 CORS：
 - `scripts/copy-maps.mjs` 會在 `npm run dev` / `npm run build` 前（`predev`/`prebuild`）
