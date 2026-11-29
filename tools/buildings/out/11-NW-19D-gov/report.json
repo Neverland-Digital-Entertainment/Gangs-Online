@@ -8,7 +8,7 @@
   "facade": "P_TL_1",
   "height": 23.3,
   "tiers": 2,
-  "tris": 210,
+  "tris": 223,
   "lod": 0
  },
  {
@@ -20,7 +20,7 @@
   "facade": "P_COMP_1",
   "height": 29.1,
   "tiers": 2,
-  "tris": 187,
+  "tris": 204,
   "lod": 0
  },
  {
@@ -32,7 +32,7 @@
   "facade": "P_TL_1",
   "height": 23.3,
   "tiers": 2,
-  "tris": 143,
+  "tris": 153,
   "lod": 0
  },
  {
@@ -44,7 +44,7 @@
   "facade": "P_TL_0",
   "height": 24.1,
   "tiers": 2,
-  "tris": 184,
+  "tris": 201,
   "lod": 0
  },
  {
@@ -56,7 +56,7 @@
   "facade": "P_COMP_5",
   "height": 29.1,
   "tiers": 3,
-  "tris": 186,
+  "tris": 200,
   "lod": 0
  },
  {
@@ -68,7 +68,7 @@
   "facade": "P_TL_5",
   "height": 24.1,
   "tiers": 2,
-  "tris": 215,
+  "tris": 237,
   "lod": 0
  },
  {
@@ -80,7 +80,7 @@
   "facade": "P_TL_5",
   "height": 24.2,
   "tiers": 2,
-  "tris": 202,
+  "tris": 212,
   "lod": 0
  },
  {
@@ -92,7 +92,7 @@
   "facade": "P_TL_5",
   "height": 24.1,
   "tiers": 1,
-  "tris": 134,
+  "tris": 146,
   "lod": 0
  },
  {
@@ -104,7 +104,7 @@
   "facade": "P_TL_0",
   "height": 22.8,
   "tiers": 2,
-  "tris": 146,
+  "tris": 160,
   "lod": 0
  },
  {
@@ -116,7 +116,7 @@
   "facade": "P_TL_5",
   "height": 22.8,
   "tiers": 3,
-  "tris": 134,
+  "tris": 162,
   "lod": 0
  },
  {
@@ -128,7 +128,7 @@
   "facade": "P_TL_5",
   "height": 22.8,
   "tiers": 2,
-  "tris": 151,
+  "tris": 163,
   "lod": 0
  },
  {
@@ -140,7 +140,7 @@
   "facade": "P_TL_0",
   "height": 22.7,
   "tiers": 3,
-  "tris": 266,
+  "tris": 284,
   "lod": 0
  },
  {
@@ -152,7 +152,7 @@
   "facade": "P_COMP_5",
   "height": 31.2,
   "tiers": 2,
-  "tris": 303,
+  "tris": 323,
   "lod": 0
  },
  {
@@ -164,7 +164,7 @@
   "facade": "P_COMP_1",
   "height": 31.2,
   "tiers": 2,
-  "tris": 206,
+  "tris": 228,
   "lod": 0
  },
  {
@@ -176,7 +176,7 @@
   "facade": "P_TL_4",
   "height": 22.2,
   "tiers": 2,
-  "tris": 154,
+  "tris": 173,
   "lod": 0
  },
  {
@@ -188,7 +188,7 @@
   "facade": "P_TL_5",
   "height": 23.4,
   "tiers": 2,
-  "tris": 123,
+  "tris": 133,
   "lod": 0
  },
  {
@@ -200,7 +200,7 @@
   "facade": "P_TL_4",
   "height": 22.2,
   "tiers": 2,
-  "tris": 161,
+  "tris": 171,
   "lod": 0
  },
  {
@@ -212,7 +212,7 @@
   "facade": "P_TL_1",
   "height": 23.8,
   "tiers": 2,
-  "tris": 170,
+  "tris": 176,
   "lod": 0
  },
  {
@@ -224,7 +224,7 @@
   "facade": "P_TL_4",
   "height": 5.5,
   "tiers": 1,
-  "tris": 22,
+  "tris": 30,
   "lod": 0
  },
  {
@@ -236,7 +236,7 @@
   "facade": "P_TL_1",
   "height": 16.0,
   "tiers": 1,
-  "tris": 124,
+  "tris": 134,
   "lod": 0
  },
  {
@@ -249,7 +249,7 @@
   "facade": "P_COMM_3",
   "height": 66.9,
   "tiers": 2,
-  "tris": 696,
+  "tris": 716,
   "lod": 0
  },
  {
@@ -262,7 +262,7 @@
   "facade": "P_TL_3",
   "height": 22.4,
   "tiers": 3,
-  "tris": 253,
+  "tris": 280,
   "lod": 0
  },
  {
@@ -274,7 +274,7 @@
   "facade": "P_TL_3",
   "height": 23.3,
   "tiers": 1,
-  "tris": 72,
+  "tris": 78,
   "lod": 0
  },
  {
@@ -286,7 +286,7 @@
   "facade": "P_TL_3",
   "height": 23.4,
   "tiers": 2,
-  "tris": 89,
+  "tris": 97,
   "lod": 0
  },
  {
@@ -298,7 +298,7 @@
   "facade": "P_TL_0",
   "height": 23.2,
   "tiers": 1,
-  "tris": 271,
+  "tris": 278,
   "lod": 0
  },
  {
@@ -310,7 +310,7 @@
   "facade": "P_TL_1",
   "height": 23.2,
   "tiers": 2,
-  "tris": 135,
+  "tris": 147,
   "lod": 0
  },
  {
@@ -322,7 +322,7 @@
   "facade": "P_TL_1",
   "height": 22.0,
   "tiers": 1,
-  "tris": 102,
+  "tris": 104,
   "lod": 0
  },
  {
@@ -334,7 +334,7 @@
   "facade": "P_COMP_3",
   "height": 30.7,
   "tiers": 3,
-  "tris": 230,
+  "tris": 245,
   "lod": 0
  },
  {
@@ -346,7 +346,7 @@
   "facade": "P_COMP_1",
   "height": 30.6,
   "tiers": 1,
-  "tris": 250,
+  "tris": 258,
   "lod": 0
  },
  {
@@ -358,7 +358,7 @@
   "facade": "P_COMP_2",
   "height": 30.8,
   "tiers": 3,
-  "tris": 216,
+  "tris": 235,
   "lod": 0
  },
  {
@@ -370,7 +370,7 @@
   "facade": "P_TL_0",
   "height": 24.1,
   "tiers": 2,
-  "tris": 113,
+  "tris": 130,
   "lod": 0
  },
  {
@@ -382,7 +382,7 @@
   "facade": "P_COMP_2",
   "height": 30.9,
   "tiers": 3,
-  "tris": 228,
+  "tris": 250,
   "lod": 0
  },
  {
@@ -394,7 +394,7 @@
   "facade": "P_TL_2",
   "height": 21.6,
   "tiers": 1,
-  "tris": 102,
+  "tris": 106,
   "lod": 0
  },
  {
@@ -406,7 +406,7 @@
   "facade": "P_TL_1",
   "height": 22.5,
   "tiers": 2,
-  "tris": 182,
+  "tris": 197,
   "lod": 0
  },
  {
@@ -418,7 +418,7 @@
   "facade": "P_COMP_2",
   "height": 30.2,
   "tiers": 2,
-  "tris": 173,
+  "tris": 193,
   "lod": 0
  },
  {
@@ -430,7 +430,7 @@
   "facade": "P_TL_0",
   "height": 23.8,
   "tiers": 2,
-  "tris": 165,
+  "tris": 180,
   "lod": 0
  },
  {
@@ -442,7 +442,7 @@
   "facade": "P_COMP_4",
   "height": 31.8,
   "tiers": 1,
-  "tris": 166,
+  "tris": 176,
   "lod": 0
  },
  {
@@ -454,7 +454,7 @@
   "facade": "P_COMP_1",
   "height": 31.8,
   "tiers": 1,
-  "tris": 112,
+  "tris": 122,
   "lod": 0
  },
  {
@@ -467,7 +467,7 @@
   "facade": "P_COMM_3",
   "height": 83.2,
   "tiers": 3,
-  "tris": 950,
+  "tris": 960,
   "lod": 4
  },
  {
@@ -479,7 +479,7 @@
   "facade": "P_COMP_2",
   "height": 31.5,
   "tiers": 2,
-  "tris": 296,
+  "tris": 324,
   "lod": 0
  },
  {
@@ -491,7 +491,7 @@
   "facade": "P_COMP_4",
   "height": 30.2,
   "tiers": 2,
-  "tris": 198,
+  "tris": 208,
   "lod": 0
  },
  {
@@ -503,7 +503,7 @@
   "facade": "P_TL_3",
   "height": 23.8,
   "tiers": 2,
-  "tris": 156,
+  "tris": 178,
   "lod": 0
  },
  {
@@ -515,7 +515,7 @@
   "facade": "P_COMP_4",
   "height": 31.5,
   "tiers": 2,
-  "tris": 145,
+  "tris": 161,
   "lod": 0
  },
  {
@@ -539,7 +539,7 @@
   "facade": "P_COMP_5",
   "height": 31.5,
   "tiers": 1,
-  "tris": 332,
+  "tris": 344,
   "lod": 0
  },
  {
@@ -551,7 +551,7 @@
   "facade": "P_COMP_0",
   "height": 31.6,
   "tiers": 2,
-  "tris": 200,
+  "tris": 222,
   "lod": 0
  },
  {
@@ -563,7 +563,7 @@
   "facade": "P_COMP_3",
   "height": 28.4,
   "tiers": 2,
-  "tris": 179,
+  "tris": 199,
   "lod": 0
  },
  {
@@ -575,7 +575,7 @@
   "facade": "P_COMP_3",
   "height": 29.3,
   "tiers": 1,
-  "tris": 130,
+  "tris": 134,
   "lod": 0
  },
  {
@@ -587,7 +587,7 @@
   "facade": "P_COMP_4",
   "height": 29.0,
   "tiers": 2,
-  "tris": 161,
+  "tris": 185,
   "lod": 0
  },
  {
@@ -599,7 +599,7 @@
   "facade": "P_COMP_3",
   "height": 29.1,
   "tiers": 2,
-  "tris": 236,
+  "tris": 247,
   "lod": 0
  },
  {
@@ -611,7 +611,7 @@
   "facade": "P_COMM_3",
   "height": 69.5,
   "tiers": 2,
-  "tris": 503,
+  "tris": 516,
   "lod": 0
  },
  {
@@ -623,7 +623,7 @@
   "facade": "P_TL_3",
   "height": 23.0,
   "tiers": 2,
-  "tris": 137,
+  "tris": 158,
   "lod": 0
  },
  {
@@ -635,7 +635,7 @@
   "facade": "P_COMP_2",
   "height": 32.3,
   "tiers": 2,
-  "tris": 568,
+  "tris": 579,
   "lod": 0
  },
  {
@@ -647,7 +647,7 @@
   "facade": "P_TL_5",
   "height": 22.8,
   "tiers": 3,
-  "tris": 227,
+  "tris": 253,
   "lod": 0
  },
  {
@@ -659,7 +659,7 @@
   "facade": "P_TL_5",
   "height": 22.4,
   "tiers": 3,
-  "tris": 261,
+  "tris": 272,
   "lod": 0
  },
  {
@@ -671,7 +671,7 @@
   "facade": "P_TL_3",
   "height": 22.5,
   "tiers": 2,
-  "tris": 143,
+  "tris": 153,
   "lod": 0
  },
  {
@@ -683,7 +683,7 @@
   "facade": "P_TL_4",
   "height": 22.5,
   "tiers": 2,
-  "tris": 134,
+  "tris": 152,
   "lod": 0
  },
  {
@@ -695,7 +695,7 @@
   "facade": "P_COMP_2",
   "height": 30.0,
   "tiers": 2,
-  "tris": 253,
+  "tris": 266,
   "lod": 0
  },
  {
@@ -707,7 +707,7 @@
   "facade": "P_TL_1",
   "height": 23.3,
   "tiers": 1,
-  "tris": 119,
+  "tris": 132,
   "lod": 0
  },
  {
@@ -719,7 +719,7 @@
   "facade": "P_COMP_2",
   "height": 30.0,
   "tiers": 2,
-  "tris": 323,
+  "tris": 348,
   "lod": 0
  },
  {
@@ -731,7 +731,7 @@
   "facade": "P_TL_1",
   "height": 23.2,
   "tiers": 1,
-  "tris": 128,
+  "tris": 136,
   "lod": 0
  },
  {
@@ -744,7 +744,7 @@
   "facade": "P_TOWER_2",
   "height": 53.3,
   "tiers": 3,
-  "tris": 520,
+  "tris": 551,
   "lod": 0
  },
  {
@@ -756,7 +756,7 @@
   "facade": "P_COMP_2",
   "height": 36.6,
   "tiers": 2,
-  "tris": 216,
+  "tris": 235,
   "lod": 0
  },
  {
@@ -768,7 +768,7 @@
   "facade": "P_TL_0",
   "height": 23.4,
   "tiers": 2,
-  "tris": 102,
+  "tris": 111,
   "lod": 0
  },
  {
@@ -780,7 +780,7 @@
   "facade": "P_COMP_2",
   "height": 36.7,
   "tiers": 3,
-  "tris": 262,
+  "tris": 283,
   "lod": 0
  },
  {
@@ -792,7 +792,7 @@
   "facade": "P_TL_1",
   "height": 23.4,
   "tiers": 2,
-  "tris": 128,
+  "tris": 144,
   "lod": 0
  },
  {
@@ -804,7 +804,7 @@
   "facade": "P_TL_4",
   "height": 22.7,
   "tiers": 2,
-  "tris": 185,
+  "tris": 199,
   "lod": 0
  },
  {
@@ -816,7 +816,7 @@
   "facade": "P_COMM_2",
   "height": 54.7,
   "tiers": 3,
-  "tris": 512,
+  "tris": 522,
   "lod": 0
  },
  {
@@ -828,7 +828,7 @@
   "facade": "P_TL_0",
   "height": 24.2,
   "tiers": 2,
-  "tris": 172,
+  "tris": 189,
   "lod": 0
  },
  {
@@ -840,7 +840,7 @@
   "facade": "P_COMP_5",
   "height": 32.8,
   "tiers": 2,
-  "tris": 197,
+  "tris": 218,
   "lod": 0
  },
  {
@@ -852,7 +852,7 @@
   "facade": "P_TL_0",
   "height": 22.2,
   "tiers": 1,
-  "tris": 52,
+  "tris": 60,
   "lod": 0
  },
  {
@@ -864,7 +864,7 @@
   "facade": "P_TL_5",
   "height": 23.4,
   "tiers": 2,
-  "tris": 110,
+  "tris": 125,
   "lod": 0
  },
  {
@@ -876,7 +876,7 @@
   "facade": "P_TL_0",
   "height": 23.4,
   "tiers": 2,
-  "tris": 122,
+  "tris": 136,
   "lod": 0
  },
  {
@@ -888,7 +888,7 @@
   "facade": "P_COMP_0",
   "height": 34.0,
   "tiers": 1,
-  "tris": 169,
+  "tris": 176,
   "lod": 0
  },
  {
@@ -900,7 +900,7 @@
   "facade": "P_TL_3",
   "height": 23.2,
   "tiers": 3,
-  "tris": 183,
+  "tris": 198,
   "lod": 0
  },
  {
@@ -912,7 +912,7 @@
   "facade": "P_COMP_5",
   "height": 33.8,
   "tiers": 2,
-  "tris": 316,
+  "tris": 328,
   "lod": 0
  },
  {
@@ -924,7 +924,7 @@
   "facade": "P_TL_0",
   "height": 22.3,
   "tiers": 2,
-  "tris": 102,
+  "tris": 109,
   "lod": 0
  },
  {
@@ -937,7 +937,7 @@
   "facade": "P_COMM_0",
   "height": 71.0,
   "tiers": 2,
-  "tris": 805,
+  "tris": 844,
   "lod": 0
  },
  {
@@ -949,7 +949,7 @@
   "facade": "P_COMP_2",
   "height": 33.3,
   "tiers": 2,
-  "tris": 165,
+  "tris": 175,
   "lod": 0
  },
  {
@@ -961,7 +961,7 @@
   "facade": "P_TL_0",
   "height": 23.3,
   "tiers": 1,
-  "tris": 104,
+  "tris": 114,
   "lod": 0
  },
  {
@@ -973,7 +973,7 @@
   "facade": "P_TL_0",
   "height": 23.3,
   "tiers": 1,
-  "tris": 91,
+  "tris": 98,
   "lod": 0
  },
  {
@@ -985,7 +985,7 @@
   "facade": "P_COMP_1",
   "height": 38.2,
   "tiers": 2,
-  "tris": 528,
+  "tris": 563,
   "lod": 0
  },
  {
@@ -997,7 +997,7 @@
   "facade": "P_COMP_4",
   "height": 39.0,
   "tiers": 1,
-  "tris": 306,
+  "tris": 322,
   "lod": 0
  },
  {
@@ -1009,7 +1009,7 @@
   "facade": "P_TL_2",
   "height": 23.4,
   "tiers": 2,
-  "tris": 183,
+  "tris": 196,
   "lod": 0
  },
  {
@@ -1021,7 +1021,7 @@
   "facade": "P_COMP_4",
   "height": 38.2,
   "tiers": 3,
-  "tris": 353,
+  "tris": 375,
   "lod": 0
  },
  {
@@ -1033,7 +1033,7 @@
   "facade": "P_TL_2",
   "height": 23.4,
   "tiers": 1,
-  "tris": 150,
+  "tris": 164,
   "lod": 0
  },
  {
@@ -1045,7 +1045,7 @@
   "facade": "P_TL_0",
   "height": 23.4,
   "tiers": 1,
-  "tris": 102,
+  "tris": 112,
   "lod": 0
  },
  {
@@ -1057,7 +1057,7 @@
   "facade": "P_COMP_1",
   "height": 31.9,
   "tiers": 1,
-  "tris": 98,
+  "tris": 108,
   "lod": 0
  },
  {
@@ -1069,7 +1069,7 @@
   "facade": "P_TL_0",
   "height": 23.4,
   "tiers": 1,
-  "tris": 148,
+  "tris": 162,
   "lod": 0
  },
  {
@@ -1082,7 +1082,7 @@
   "facade": "P_COMM_2",
   "height": 81.0,
   "tiers": 4,
-  "tris": 532,
+  "tris": 539,
   "lod": 2
  },
  {
@@ -1094,7 +1094,7 @@
   "facade": "P_COMP_5",
   "height": 31.8,
   "tiers": 2,
-  "tris": 166,
+  "tris": 189,
   "lod": 0
  },
  {
@@ -1106,7 +1106,7 @@
   "facade": "P_COMP_5",
   "height": 31.9,
   "tiers": 2,
-  "tris": 104,
+  "tris": 131,
   "lod": 0
  },
  {
@@ -1118,7 +1118,7 @@
   "facade": "P_COMP_1",
   "height": 31.9,
   "tiers": 2,
-  "tris": 187,
+  "tris": 209,
   "lod": 0
  },
  {
@@ -1130,7 +1130,7 @@
   "facade": "P_COMP_1",
   "height": 32.0,
   "tiers": 1,
-  "tris": 180,
+  "tris": 184,
   "lod": 0
  },
  {
@@ -1142,7 +1142,7 @@
   "facade": "P_COMP_4",
   "height": 36.1,
   "tiers": 1,
-  "tris": 407,
+  "tris": 414,
   "lod": 0
  },
  {
@@ -1154,7 +1154,7 @@
   "facade": "P_TL_2",
   "height": 11.0,
   "tiers": 2,
-  "tris": 102,
+  "tris": 104,
   "lod": 0
  },
  {
@@ -1166,7 +1166,7 @@
   "facade": "P_GLASS_2",
   "height": 16.2,
   "tiers": 1,
-  "tris": 187,
+  "tris": 194,
   "lod": 0
  },
  {
@@ -1178,7 +1178,7 @@
   "facade": "P_TL_1",
   "height": 23.1,
   "tiers": 2,
-  "tris": 212,
+  "tris": 223,
   "lod": 0
  },
  {
@@ -1190,7 +1190,7 @@
   "facade": "P_TL_0",
   "height": 23.1,
   "tiers": 3,
-  "tris": 190,
+  "tris": 216,
   "lod": 0
  },
  {
@@ -1204,7 +1204,7 @@
   "facade": "P_COMM_0",
   "height": 87.0,
   "tiers": 4,
-  "tris": 688,
+  "tris": 703,
   "lod": 0
  },
  {
@@ -1216,7 +1216,7 @@
   "facade": "P_TL_0",
   "height": 22.5,
   "tiers": 2,
-  "tris": 124,
+  "tris": 140,
   "lod": 0
  },
  {
@@ -1228,7 +1228,7 @@
   "facade": "P_COMP_4",
   "height": 28.2,
   "tiers": 2,
-  "tris": 133,
+  "tris": 142,
   "lod": 0
  },
  {
@@ -1240,7 +1240,7 @@
   "facade": "P_COMP_4",
   "height": 28.3,
   "tiers": 2,
-  "tris": 123,
+  "tris": 132,
   "lod": 0
  },
  {
@@ -1252,7 +1252,7 @@
   "facade": "P_GLASS_1",
   "height": 32.4,
   "tiers": 4,
-  "tris": 518,
+  "tris": 555,
   "lod": 0
  },
  {
@@ -1265,7 +1265,7 @@
   "facade": "P_COMM_0",
   "height": 77.7,
   "tiers": 2,
-  "tris": 506,
+  "tris": 513,
   "lod": 0
  },
  {
@@ -1278,7 +1278,7 @@
   "facade": "P_GLASS_2",
   "height": 66.1,
   "tiers": 3,
-  "tris": 522,
+  "tris": 559,
   "lod": 0
  },
  {
@@ -1291,7 +1291,7 @@
   "facade": "P_COMM_0",
   "height": 74.5,
   "tiers": 3,
-  "tris": 590,
+  "tris": 619,
   "lod": 0
  },
  {
@@ -1304,7 +1304,7 @@
   "facade": "P_COMM_2",
   "height": 82.6,
   "tiers": 5,
-  "tris": 588,
+  "tris": 613,
   "lod": 0
  },
  {
@@ -1316,7 +1316,7 @@
   "facade": "P_COMP_1",
   "height": 30.2,
   "tiers": 2,
-  "tris": 203,
+  "tris": 224,
   "lod": 0
  },
  {
@@ -1328,7 +1328,7 @@
   "facade": "P_COMP_1",
   "height": 30.1,
   "tiers": 2,
-  "tris": 198,
+  "tris": 221,
   "lod": 0
  },
  {
@@ -1340,7 +1340,7 @@
   "facade": "P_COMP_1",
   "height": 30.1,
   "tiers": 1,
-  "tris": 82,
+  "tris": 92,
   "lod": 0
  },
  {
@@ -1352,7 +1352,7 @@
   "facade": "P_TL_3",
   "height": 23.1,
   "tiers": 1,
-  "tris": 162,
+  "tris": 170,
   "lod": 0
  },
  {
@@ -1364,7 +1364,7 @@
   "facade": "P_COMP_4",
   "height": 30.5,
   "tiers": 3,
-  "tris": 230,
+  "tris": 250,
   "lod": 0
  },
  {
@@ -1376,7 +1376,7 @@
   "facade": "P_TL_3",
   "height": 23.0,
   "tiers": 1,
-  "tris": 96,
+  "tris": 108,
   "lod": 0
  },
  {
@@ -1388,7 +1388,7 @@
   "facade": "P_TL_0",
   "height": 24.2,
   "tiers": 1,
-  "tris": 396,
+  "tris": 412,
   "lod": 0
  },
  {
@@ -1401,7 +1401,7 @@
   "facade": "P_COMM_1",
   "height": 68.9,
   "tiers": 3,
-  "tris": 962,
+  "tris": 966,
   "lod": 2
  },
  {
@@ -1413,7 +1413,7 @@
   "facade": "P_COMP_1",
   "height": 29.9,
   "tiers": 3,
-  "tris": 199,
+  "tris": 222,
   "lod": 0
  },
  {
@@ -1425,7 +1425,7 @@
   "facade": "P_COMP_5",
   "height": 29.9,
   "tiers": 2,
-  "tris": 217,
+  "tris": 234,
   "lod": 0
  },
  {
@@ -1438,7 +1438,7 @@
   "facade": "P_COMM_2",
   "height": 81.6,
   "tiers": 3,
-  "tris": 953,
+  "tris": 974,
   "lod": 0
  },
  {
@@ -1450,7 +1450,7 @@
   "facade": "P_TL_0",
   "height": 24.3,
   "tiers": 2,
-  "tris": 206,
+  "tris": 222,
   "lod": 0
  },
  {
@@ -1462,7 +1462,7 @@
   "facade": "P_TL_1",
   "height": 24.4,
   "tiers": 2,
-  "tris": 180,
+  "tris": 197,
   "lod": 0
  },
  {
@@ -1474,7 +1474,7 @@
   "facade": "P_TL_5",
   "height": 23.7,
   "tiers": 1,
-  "tris": 142,
+  "tris": 150,
   "lod": 0
  },
  {
@@ -1486,7 +1486,7 @@
   "facade": "P_TL_5",
   "height": 23.7,
   "tiers": 3,
-  "tris": 177,
+  "tris": 196,
   "lod": 0
  },
  {
@@ -1498,7 +1498,7 @@
   "facade": "P_COMP_5",
   "height": 34.8,
   "tiers": 3,
-  "tris": 527,
+  "tris": 536,
   "lod": 0
  },
  {
@@ -1510,7 +1510,7 @@
   "facade": "P_TL_1",
   "height": 20.7,
   "tiers": 3,
-  "tris": 299,
+  "tris": 326,
   "lod": 0
  },
  {
@@ -1522,7 +1522,7 @@
   "facade": "P_TL_1",
   "height": 20.7,
   "tiers": 3,
-  "tris": 375,
+  "tris": 394,
   "lod": 0
  },
  {
@@ -1534,7 +1534,7 @@
   "facade": "P_COMP_2",
   "height": 36.2,
   "tiers": 3,
-  "tris": 298,
+  "tris": 317,
   "lod": 0
  },
  {
@@ -1546,7 +1546,7 @@
   "facade": "P_TL_0",
   "height": 23.0,
   "tiers": 2,
-  "tris": 156,
+  "tris": 170,
   "lod": 0
  },
  {
@@ -1558,7 +1558,7 @@
   "facade": "P_COMP_5",
   "height": 33.5,
   "tiers": 4,
-  "tris": 420,
+  "tris": 430,
   "lod": 0
  },
  {
@@ -1570,7 +1570,7 @@
   "facade": "P_COMP_4",
   "height": 36.2,
   "tiers": 1,
-  "tris": 340,
+  "tris": 352,
   "lod": 0
  },
  {
@@ -1582,7 +1582,7 @@
   "facade": "P_COMP_2",
   "height": 26.5,
   "tiers": 2,
-  "tris": 164,
+  "tris": 172,
   "lod": 0
  },
  {
@@ -1594,7 +1594,7 @@
   "facade": "P_COMP_1",
   "height": 25.1,
   "tiers": 3,
-  "tris": 156,
+  "tris": 167,
   "lod": 0
  },
  {
@@ -1606,7 +1606,7 @@
   "facade": "P_COMP_2",
   "height": 26.5,
   "tiers": 2,
-  "tris": 204,
+  "tris": 217,
   "lod": 0
  },
  {
@@ -1618,7 +1618,7 @@
   "facade": "P_COMP_3",
   "height": 32.0,
   "tiers": 1,
-  "tris": 356,
+  "tris": 362,
   "lod": 0
  },
  {
@@ -1630,7 +1630,7 @@
   "facade": "P_COMP_2",
   "height": 26.4,
   "tiers": 2,
-  "tris": 134,
+  "tris": 146,
   "lod": 0
  },
  {
@@ -1642,7 +1642,7 @@
   "facade": "P_TL_1",
   "height": 22.4,
   "tiers": 1,
-  "tris": 198,
+  "tris": 206,
   "lod": 0
  },
  {
@@ -1654,7 +1654,7 @@
   "facade": "P_COMP_4",
   "height": 34.9,
   "tiers": 1,
-  "tris": 815,
+  "tris": 854,
   "lod": 0
  },
  {
@@ -1666,7 +1666,7 @@
   "facade": "P_COMP_4",
   "height": 26.4,
   "tiers": 2,
-  "tris": 233,
+  "tris": 245,
   "lod": 0
  },
  {
@@ -1678,7 +1678,7 @@
   "facade": "P_TL_4",
   "height": 22.4,
   "tiers": 1,
-  "tris": 136,
+  "tris": 142,
   "lod": 0
  },
  {
@@ -1691,7 +1691,7 @@
   "facade": "P_COMM_3",
   "height": 84.1,
   "tiers": 2,
-  "tris": 542,
+  "tris": 550,
   "lod": 0
  },
  {
@@ -1728,7 +1728,7 @@
   "facade": "P_COMM_1",
   "height": 87.5,
   "tiers": 3,
-  "tris": 661,
+  "tris": 669,
   "lod": 3
  },
  {
@@ -1754,7 +1754,7 @@
   "facade": "P_COMM_3",
   "height": 66.0,
   "tiers": 5,
-  "tris": 822,
+  "tris": 834,
   "lod": 4
  },
  {
@@ -1767,7 +1767,7 @@
   "facade": "P_TOWER_2",
   "height": 46.1,
   "tiers": 2,
-  "tris": 525,
+  "tris": 551,
   "lod": 0
  },
  {
@@ -1780,7 +1780,7 @@
   "facade": "P_COMM_3",
   "height": 51.7,
   "tiers": 2,
-  "tris": 412,
+  "tris": 420,
   "lod": 0
  },
  {
@@ -1792,7 +1792,7 @@
   "facade": "P_COMP_4",
   "height": 34.2,
   "tiers": 2,
-  "tris": 473,
+  "tris": 491,
   "lod": 0
  },
  {
@@ -1804,7 +1804,7 @@
   "facade": "P_TL_0",
   "height": 22.3,
   "tiers": 3,
-  "tris": 145,
+  "tris": 155,
   "lod": 0
  },
  {
@@ -1816,7 +1816,7 @@
   "facade": "P_TL_0",
   "height": 10.3,
   "tiers": 1,
-  "tris": 84,
+  "tris": 86,
   "lod": 0
  },
  {
@@ -1828,7 +1828,7 @@
   "facade": "P_TL_4",
   "height": 9.4,
   "tiers": 1,
-  "tris": 90,
+  "tris": 92,
   "lod": 0
  },
  {
@@ -1840,7 +1840,7 @@
   "facade": "P_COMM_1",
   "height": 92.7,
   "tiers": 3,
-  "tris": 679,
+  "tris": 738,
   "lod": 0
  },
  {
@@ -1852,7 +1852,7 @@
   "facade": "P_COMP_4",
   "height": 28.5,
   "tiers": 2,
-  "tris": 202,
+  "tris": 211,
   "lod": 0
  },
  {
@@ -1864,7 +1864,7 @@
   "facade": "P_TL_0",
   "height": 22.5,
   "tiers": 1,
-  "tris": 199,
+  "tris": 208,
   "lod": 0
  },
  {
@@ -1876,7 +1876,7 @@
   "facade": "P_COMP_4",
   "height": 28.1,
   "tiers": 2,
-  "tris": 307,
+  "tris": 322,
   "lod": 0
  },
  {
@@ -1889,7 +1889,7 @@
   "facade": "P_TOWER_0",
   "height": 71.8,
   "tiers": 2,
-  "tris": 772,
+  "tris": 786,
   "lod": 0
  },
  {
@@ -1901,7 +1901,7 @@
   "facade": "P_TL_0",
   "height": 20.9,
   "tiers": 2,
-  "tris": 130,
+  "tris": 144,
   "lod": 0
  },
  {
@@ -1913,7 +1913,7 @@
   "facade": "P_TL_0",
   "height": 20.9,
   "tiers": 2,
-  "tris": 184,
+  "tris": 199,
   "lod": 0
  },
  {
@@ -1926,7 +1926,7 @@
   "facade": "P_GLASS_0",
   "height": 60.5,
   "tiers": 3,
-  "tris": 530,
+  "tris": 550,
   "lod": 0
  },
  {
@@ -1950,7 +1950,7 @@
   "facade": "P_TL_1",
   "height": 22.8,
   "tiers": 3,
-  "tris": 350,
+  "tris": 362,
   "lod": 0
  },
  {
@@ -1963,7 +1963,7 @@
   "facade": "P_TOWER_4",
   "height": 67.9,
   "tiers": 2,
-  "tris": 471,
+  "tris": 480,
   "lod": 0
  },
  {
@@ -1975,7 +1975,7 @@
   "facade": "P_TL_0",
   "height": 22.3,
   "tiers": 2,
-  "tris": 268,
+  "tris": 278,
   "lod": 0
  },
  {
@@ -1987,7 +1987,7 @@
   "facade": "P_TL_5",
   "height": 23.9,
   "tiers": 2,
-  "tris": 150,
+  "tris": 166,
   "lod": 0
  },
  {
@@ -1999,7 +1999,7 @@
   "facade": "P_TL_0",
   "height": 23.8,
   "tiers": 2,
-  "tris": 180,
+  "tris": 197,
   "lod": 0
  },
  {
@@ -2011,7 +2011,7 @@
   "facade": "P_TL_0",
   "height": 22.1,
   "tiers": 2,
-  "tris": 97,
+  "tris": 114,
   "lod": 0
  },
  {
@@ -2023,7 +2023,7 @@
   "facade": "P_COMP_0",
   "height": 35.6,
   "tiers": 2,
-  "tris": 317,
+  "tris": 324,
   "lod": 0
  },
  {
@@ -2035,7 +2035,7 @@
   "facade": "P_TL_0",
   "height": 22.1,
   "tiers": 3,
-  "tris": 194,
+  "tris": 216,
   "lod": 0
  },
  {
@@ -2047,7 +2047,7 @@
   "facade": "P_COMP_2",
   "height": 25.3,
   "tiers": 2,
-  "tris": 188,
+  "tris": 206,
   "lod": 0
  },
  {
@@ -2059,7 +2059,7 @@
   "facade": "P_COMP_2",
   "height": 25.3,
   "tiers": 3,
-  "tris": 309,
+  "tris": 329,
   "lod": 0
  },
  {
@@ -2071,7 +2071,7 @@
   "facade": "P_TL_3",
   "height": 23.4,
   "tiers": 3,
-  "tris": 184,
+  "tris": 201,
   "lod": 0
  },
  {
@@ -2084,7 +2084,7 @@
   "facade": "P_COMM_0",
   "height": 69.2,
   "tiers": 3,
-  "tris": 557,
+  "tris": 583,
   "lod": 0
  },
  {
@@ -2097,8 +2097,8 @@
   "facade": "P_COMM_0",
   "height": 86.7,
   "tiers": 4,
-  "tris": 992,
-  "lod": 1
+  "tris": 817,
+  "lod": 2
  },
  {
   "id": "B355391952501063C0",
@@ -2109,7 +2109,7 @@
   "facade": "P_COMP_4",
   "height": 31.3,
   "tiers": 3,
-  "tris": 368,
+  "tris": 394,
   "lod": 0
  },
  {
@@ -2121,7 +2121,7 @@
   "facade": "P_COMP_0",
   "height": 31.3,
   "tiers": 3,
-  "tris": 234,
+  "tris": 252,
   "lod": 0
  },
  {
@@ -2133,7 +2133,7 @@
   "facade": "P_COMM_1",
   "height": 69.0,
   "tiers": 2,
-  "tris": 610,
+  "tris": 622,
   "lod": 0
  },
  {
@@ -2146,7 +2146,7 @@
   "facade": "P_COMM_3",
   "height": 88.5,
   "tiers": 4,
-  "tris": 938,
+  "tris": 985,
   "lod": 0
  },
  {
@@ -2159,7 +2159,7 @@
   "facade": "P_COMM_1",
   "height": 54.6,
   "tiers": 4,
-  "tris": 561,
+  "tris": 577,
   "lod": 0
  },
  {
@@ -2171,7 +2171,7 @@
   "facade": "P_GLASS_1",
   "height": 31.7,
   "tiers": 1,
-  "tris": 436,
+  "tris": 444,
   "lod": 0
  },
  {
@@ -2183,7 +2183,7 @@
   "facade": "P_COMP_5",
   "height": 24.7,
   "tiers": 3,
-  "tris": 545,
+  "tris": 564,
   "lod": 0
  },
  {
@@ -2195,7 +2195,7 @@
   "facade": "P_COMP_2",
   "height": 29.6,
   "tiers": 1,
-  "tris": 83,
+  "tris": 92,
   "lod": 0
  },
  {
@@ -2207,7 +2207,7 @@
   "facade": "P_COMP_4",
   "height": 29.3,
   "tiers": 2,
-  "tris": 278,
+  "tris": 290,
   "lod": 0
  },
  {
@@ -2219,7 +2219,7 @@
   "facade": "P_TL_0",
   "height": 24.7,
   "tiers": 2,
-  "tris": 319,
+  "tris": 353,
   "lod": 0
  },
  {
@@ -2231,7 +2231,7 @@
   "facade": "P_TL_0",
   "height": 22.6,
   "tiers": 2,
-  "tris": 221,
+  "tris": 237,
   "lod": 0
  },
  {
@@ -2244,7 +2244,7 @@
   "facade": "P_TOWER_5",
   "height": 71.9,
   "tiers": 2,
-  "tris": 456,
+  "tris": 468,
   "lod": 0
  },
  {
@@ -2256,7 +2256,7 @@
   "facade": "P_TL_3",
   "height": 20.6,
   "tiers": 3,
-  "tris": 310,
+  "tris": 321,
   "lod": 0
  },
  {
@@ -2268,7 +2268,7 @@
   "facade": "P_COMP_1",
   "height": 41.6,
   "tiers": 2,
-  "tris": 316,
+  "tris": 327,
   "lod": 0
  },
  {
@@ -2280,7 +2280,7 @@
   "facade": "P_COMP_0",
   "height": 29.6,
   "tiers": 2,
-  "tris": 254,
+  "tris": 295,
   "lod": 0
  },
  {
@@ -2293,7 +2293,7 @@
   "facade": "P_COMM_1",
   "height": 90.6,
   "tiers": 5,
-  "tris": 577,
+  "tris": 597,
   "lod": 0
  },
  {
@@ -2305,7 +2305,7 @@
   "facade": "P_COMP_4",
   "height": 28.0,
   "tiers": 3,
-  "tris": 373,
+  "tris": 413,
   "lod": 0
  },
  {
@@ -2318,7 +2318,7 @@
   "facade": "P_TOWER_0",
   "height": 86.2,
   "tiers": 3,
-  "tris": 675,
+  "tris": 695,
   "lod": 0
  },
  {
@@ -2331,7 +2331,7 @@
   "facade": "P_COMM_0",
   "height": 83.0,
   "tiers": 3,
-  "tris": 896,
+  "tris": 908,
   "lod": 2
  },
  {
@@ -2344,7 +2344,7 @@
   "facade": "P_COMM_3",
   "height": 69.6,
   "tiers": 4,
-  "tris": 544,
+  "tris": 558,
   "lod": 2
  },
  {
@@ -2356,7 +2356,7 @@
   "facade": "P_COMP_1",
   "height": 27.5,
   "tiers": 2,
-  "tris": 232,
+  "tris": 242,
   "lod": 0
  },
  {
@@ -2369,7 +2369,7 @@
   "facade": "P_GLASS_0",
   "height": 67.3,
   "tiers": 3,
-  "tris": 519,
+  "tris": 550,
   "lod": 0
  },
  {
@@ -2382,7 +2382,7 @@
   "facade": "P_COMM_0",
   "height": 83.0,
   "tiers": 2,
-  "tris": 654,
+  "tris": 662,
   "lod": 0
  },
  {
@@ -2394,7 +2394,7 @@
   "facade": "P_COMP_4",
   "height": 27.5,
   "tiers": 1,
-  "tris": 201,
+  "tris": 214,
   "lod": 0
  },
  {
@@ -2407,8 +2407,8 @@
   "facade": "P_COMM_1",
   "height": 72.1,
   "tiers": 5,
-  "tris": 996,
-  "lod": 0
+  "tris": 878,
+  "lod": 1
  },
  {
   "id": "B355811977001063C0",
@@ -2420,7 +2420,7 @@
   "facade": "P_COMM_1",
   "height": 76.8,
   "tiers": 5,
-  "tris": 936,
+  "tris": 940,
   "lod": 2
  },
  {
@@ -2433,7 +2433,7 @@
   "facade": "P_COMM_3",
   "height": 81.9,
   "tiers": 4,
-  "tris": 455,
+  "tris": 501,
   "lod": 0
  },
  {
@@ -2446,8 +2446,8 @@
   "facade": "P_COMM_1",
   "height": 81.4,
   "tiers": 4,
-  "tris": 941,
-  "lod": 0
+  "tris": 863,
+  "lod": 1
  },
  {
   "id": "B355951965001063C0",
@@ -2459,7 +2459,7 @@
   "facade": "P_COMM_1",
   "height": 87.2,
   "tiers": 4,
-  "tris": 887,
+  "tris": 911,
   "lod": 2
  },
  {
@@ -2472,7 +2472,7 @@
   "facade": "P_COMM_3",
   "height": 87.7,
   "tiers": 5,
-  "tris": 884,
+  "tris": 894,
   "lod": 1
  },
  {
@@ -2485,7 +2485,7 @@
   "facade": "P_COMM_0",
   "height": 46.3,
   "tiers": 4,
-  "tris": 415,
+  "tris": 435,
   "lod": 0
  },
  {
@@ -2497,7 +2497,7 @@
   "facade": "P_TOWER_2",
   "height": 51.4,
   "tiers": 2,
-  "tris": 652,
+  "tris": 666,
   "lod": 0
  },
  {
@@ -2510,7 +2510,7 @@
   "facade": "P_COMM_0",
   "height": 69.1,
   "tiers": 2,
-  "tris": 709,
+  "tris": 730,
   "lod": 0
  },
  {
@@ -2522,7 +2522,7 @@
   "facade": "P_COMM_2",
   "height": 81.0,
   "tiers": 4,
-  "tris": 663,
+  "tris": 673,
   "lod": 2
  },
  {
@@ -2534,7 +2534,7 @@
   "facade": "P_COMM_1",
   "height": 69.9,
   "tiers": 2,
-  "tris": 379,
+  "tris": 396,
   "lod": 0
  },
  {
@@ -2546,7 +2546,7 @@
   "facade": "P_TL_0",
   "height": 21.7,
   "tiers": 3,
-  "tris": 270,
+  "tris": 308,
   "lod": 0
  },
  {
@@ -2558,7 +2558,7 @@
   "facade": "P_TOWER_0",
   "height": 48.6,
   "tiers": 2,
-  "tris": 382,
+  "tris": 396,
   "lod": 0
  },
  {
@@ -2570,7 +2570,7 @@
   "facade": "P_TOWER_3",
   "height": 63.5,
   "tiers": 3,
-  "tris": 941,
+  "tris": 964,
   "lod": 0
  },
  {
@@ -2583,7 +2583,7 @@
   "facade": "P_COMM_1",
   "height": 84.3,
   "tiers": 2,
-  "tris": 762,
+  "tris": 772,
   "lod": 0
  },
  {
@@ -2595,7 +2595,7 @@
   "facade": "P_COMM_1",
   "height": 51.1,
   "tiers": 4,
-  "tris": 771,
+  "tris": 781,
   "lod": 2
  },
  {
@@ -2607,7 +2607,7 @@
   "facade": "P_TL_0",
   "height": 16.9,
   "tiers": 3,
-  "tris": 213,
+  "tris": 234,
   "lod": 0
  },
  {
@@ -2619,7 +2619,7 @@
   "facade": "P_TOWER_3",
   "height": 49.3,
   "tiers": 3,
-  "tris": 257,
+  "tris": 281,
   "lod": 0
  },
  {
@@ -2632,7 +2632,7 @@
   "facade": "P_COMM_3",
   "height": 98.3,
   "tiers": 4,
-  "tris": 627,
+  "tris": 644,
   "lod": 0
  },
  {
@@ -2644,7 +2644,7 @@
   "facade": "P_COMP_5",
   "height": 41.6,
   "tiers": 2,
-  "tris": 451,
+  "tris": 458,
   "lod": 0
  },
  {
@@ -2656,7 +2656,7 @@
   "facade": "P_TOWER_5",
   "height": 49.2,
   "tiers": 3,
-  "tris": 412,
+  "tris": 442,
   "lod": 0
  },
  {
@@ -2668,7 +2668,7 @@
   "facade": "P_TL_5",
   "height": 16.9,
   "tiers": 2,
-  "tris": 246,
+  "tris": 269,
   "lod": 0
  },
  {
@@ -2680,7 +2680,7 @@
   "facade": "P_COMP_4",
   "height": 40.7,
   "tiers": 3,
-  "tris": 836,
+  "tris": 854,
   "lod": 0
  },
  {
@@ -2692,7 +2692,7 @@
   "facade": "P_TOWER_3",
   "height": 49.4,
   "tiers": 3,
-  "tris": 319,
+  "tris": 333,
   "lod": 0
  },
  {
@@ -2705,7 +2705,7 @@
   "facade": "P_COMM_1",
   "height": 74.2,
   "tiers": 4,
-  "tris": 580,
+  "tris": 590,
   "lod": 2
  },
  {
@@ -2730,7 +2730,7 @@
   "facade": "P_COMM_0",
   "height": 86.0,
   "tiers": 3,
-  "tris": 745,
+  "tris": 756,
   "lod": 2
  },
  {
@@ -2742,7 +2742,7 @@
   "facade": "P_COMM_1",
   "height": 49.3,
   "tiers": 2,
-  "tris": 336,
+  "tris": 338,
   "lod": 0
  },
  {
@@ -2754,7 +2754,7 @@
   "facade": "P_TL_2",
   "height": 24.5,
   "tiers": 3,
-  "tris": 185,
+  "tris": 198,
   "lod": 0
  },
  {
@@ -2767,7 +2767,7 @@
   "facade": "P_COMM_1",
   "height": 77.3,
   "tiers": 3,
-  "tris": 958,
+  "tris": 982,
   "lod": 1
  },
  {
@@ -2779,7 +2779,7 @@
   "facade": "P_COMP_1",
   "height": 32.2,
   "tiers": 1,
-  "tris": 122,
+  "tris": 132,
   "lod": 0
  },
  {
@@ -2791,7 +2791,7 @@
   "facade": "P_TL_5",
   "height": 18.1,
   "tiers": 1,
-  "tris": 142,
+  "tris": 150,
   "lod": 0
  },
  {
@@ -2803,7 +2803,7 @@
   "facade": "P_TL_4",
   "height": 18.5,
   "tiers": 1,
-  "tris": 88,
+  "tris": 104,
   "lod": 0
  },
  {
@@ -2815,7 +2815,7 @@
   "facade": "P_COMP_5",
   "height": 32.2,
   "tiers": 1,
-  "tris": 335,
+  "tris": 346,
   "lod": 0
  },
  {
@@ -2827,7 +2827,7 @@
   "facade": "P_COMP_2",
   "height": 32.5,
   "tiers": 1,
-  "tris": 490,
+  "tris": 508,
   "lod": 0
  },
  {
@@ -2840,7 +2840,7 @@
   "facade": "P_COMM_3",
   "height": 48.0,
   "tiers": 4,
-  "tris": 665,
+  "tris": 690,
   "lod": 0
  },
  {
@@ -2853,7 +2853,7 @@
   "facade": "P_COMM_2",
   "height": 69.4,
   "tiers": 2,
-  "tris": 787,
+  "tris": 811,
   "lod": 0
  },
  {
@@ -2865,7 +2865,7 @@
   "facade": "P_TL_4",
   "height": 14.5,
   "tiers": 2,
-  "tris": 209,
+  "tris": 234,
   "lod": 0
  },
  {
@@ -2877,7 +2877,7 @@
   "facade": "P_COMP_5",
   "height": 37.6,
   "tiers": 2,
-  "tris": 251,
+  "tris": 258,
   "lod": 0
  },
  {
@@ -2902,7 +2902,7 @@
   "facade": "P_COMM_0",
   "height": 73.9,
   "tiers": 2,
-  "tris": 738,
+  "tris": 744,
   "lod": 0
  },
  {
@@ -2914,7 +2914,7 @@
   "facade": "P_COMP_3",
   "height": 13.3,
   "tiers": 2,
-  "tris": 325,
+  "tris": 337,
   "lod": 0
  },
  {
@@ -2926,7 +2926,7 @@
   "facade": "P_COMP_1",
   "height": 14.1,
   "tiers": 1,
-  "tris": 130,
+  "tris": 142,
   "lod": 0
  },
  {
@@ -2939,8 +2939,8 @@
   "facade": "P_COMM_1",
   "height": 83.0,
   "tiers": 5,
-  "tris": 995,
-  "lod": 3
+  "tris": 846,
+  "lod": 4
  },
  {
   "id": "B356721965701063C0",
@@ -2952,7 +2952,7 @@
   "facade": "P_COMM_0",
   "height": 69.7,
   "tiers": 2,
-  "tris": 710,
+  "tris": 720,
   "lod": 3
  },
  {
@@ -2965,7 +2965,7 @@
   "facade": "P_COMM_3",
   "height": 78.9,
   "tiers": 3,
-  "tris": 798,
+  "tris": 825,
   "lod": 0
  },
  {
@@ -2977,7 +2977,7 @@
   "facade": "P_COMP_2",
   "height": 31.8,
   "tiers": 2,
-  "tris": 348,
+  "tris": 367,
   "lod": 0
  },
  {
@@ -2989,7 +2989,7 @@
   "facade": "P_COMP_5",
   "height": 31.8,
   "tiers": 2,
-  "tris": 229,
+  "tris": 246,
   "lod": 0
  },
  {
@@ -3001,7 +3001,7 @@
   "facade": "P_COMM_1",
   "height": 42.9,
   "tiers": 3,
-  "tris": 331,
+  "tris": 358,
   "lod": 0
  },
  {
@@ -3013,7 +3013,7 @@
   "facade": "P_COMM_1",
   "height": 41.7,
   "tiers": 3,
-  "tris": 253,
+  "tris": 276,
   "lod": 0
  },
  {
@@ -3025,7 +3025,7 @@
   "facade": "P_COMP_5",
   "height": 22.5,
   "tiers": 3,
-  "tris": 913,
+  "tris": 946,
   "lod": 1
  },
  {
@@ -3037,7 +3037,7 @@
   "facade": "P_COMP_1",
   "height": 23.8,
   "tiers": 3,
-  "tris": 795,
+  "tris": 814,
   "lod": 0
  },
  {
@@ -3049,7 +3049,7 @@
   "facade": "P_TL_1",
   "height": 5.3,
   "tiers": 1,
-  "tris": 36,
+  "tris": 40,
   "lod": 0
  },
  {
@@ -3063,7 +3063,7 @@
   "facade": "P_COMM_3",
   "height": 82.0,
   "tiers": 3,
-  "tris": 683,
+  "tris": 689,
   "lod": 3
  },
  {
@@ -3075,7 +3075,7 @@
   "facade": "P_TL_4",
   "height": 8.3,
   "tiers": 1,
-  "tris": 68,
+  "tris": 74,
   "lod": 0
  },
  {
@@ -3100,7 +3100,7 @@
   "facade": "P_COMM_1",
   "height": 83.8,
   "tiers": 3,
-  "tris": 914,
+  "tris": 919,
   "lod": 3
  },
  {
@@ -3113,7 +3113,7 @@
   "facade": "P_COMM_3",
   "height": 77.8,
   "tiers": 2,
-  "tris": 968,
+  "tris": 978,
   "lod": 2
  },
  {
@@ -3125,7 +3125,7 @@
   "facade": "P_COMP_0",
   "height": 38.1,
   "tiers": 1,
-  "tris": 372,
+  "tris": 382,
   "lod": 0
  },
  {
@@ -3137,7 +3137,7 @@
   "facade": "P_COMP_4",
   "height": 38.1,
   "tiers": 1,
-  "tris": 234,
+  "tris": 246,
   "lod": 0
  },
  {
@@ -3149,7 +3149,7 @@
   "facade": "P_COMP_4",
   "height": 38.0,
   "tiers": 3,
-  "tris": 551,
+  "tris": 584,
   "lod": 0
  },
  {
@@ -3163,7 +3163,7 @@
   "facade": "P_COMM_2",
   "height": 80.2,
   "tiers": 5,
-  "tris": 907,
+  "tris": 910,
   "lod": 4
  },
  {
@@ -3175,7 +3175,7 @@
   "facade": "P_COMP_1",
   "height": 27.0,
   "tiers": 3,
-  "tris": 774,
+  "tris": 785,
   "lod": 0
  },
  {
@@ -3187,7 +3187,7 @@
   "facade": "P_TL_0",
   "height": 10.8,
   "tiers": 1,
-  "tris": 110,
+  "tris": 118,
   "lod": 0
  },
  {
@@ -3199,7 +3199,7 @@
   "facade": "P_TL_5",
   "height": 23.1,
   "tiers": 2,
-  "tris": 202,
+  "tris": 221,
   "lod": 0
  },
  {
@@ -3212,7 +3212,7 @@
   "facade": "P_COMM_1",
   "height": 80.2,
   "tiers": 5,
-  "tris": 889,
+  "tris": 899,
   "lod": 2
  },
  {
@@ -3224,7 +3224,7 @@
   "facade": "P_COMP_5",
   "height": 36.1,
   "tiers": 2,
-  "tris": 857,
+  "tris": 871,
   "lod": 1
  },
  {
@@ -3236,7 +3236,7 @@
   "facade": "P_TL_4",
   "height": 21.2,
   "tiers": 2,
-  "tris": 266,
+  "tris": 284,
   "lod": 0
  },
  {
@@ -3251,7 +3251,7 @@
   "facade": "P_COMP_1",
   "height": 18.2,
   "tiers": 4,
-  "tris": 570,
+  "tris": 575,
   "lod": 0
  },
  {
@@ -3275,7 +3275,7 @@
   "facade": "P_COMP_5",
   "height": 10.8,
   "tiers": 2,
-  "tris": 270,
+  "tris": 280,
   "lod": 0
  },
  {
@@ -3288,7 +3288,7 @@
   "facade": "P_COMM_0",
   "height": 54.3,
   "tiers": 3,
-  "tris": 669,
+  "tris": 672,
   "lod": 0
  },
  {
@@ -3300,7 +3300,7 @@
   "facade": "P_GLASS_0",
   "height": 86.6,
   "tiers": 4,
-  "tris": 932,
+  "tris": 939,
   "lod": 6
  },
  {
@@ -3313,7 +3313,7 @@
   "facade": "P_COMM_1",
   "height": 85.2,
   "tiers": 3,
-  "tris": 841,
+  "tris": 847,
   "lod": 3
  },
  {
@@ -3326,7 +3326,7 @@
   "facade": "P_COMM_2",
   "height": 83.9,
   "tiers": 3,
-  "tris": 939,
+  "tris": 942,
   "lod": 0
  },
  {
@@ -3339,7 +3339,7 @@
   "facade": "P_COMM_0",
   "height": 74.9,
   "tiers": 3,
-  "tris": 600,
+  "tris": 609,
   "lod": 2
  },
  {
@@ -3351,7 +3351,7 @@
   "facade": "P_TL_1",
   "height": 7.1,
   "tiers": 1,
-  "tris": 349,
+  "tris": 372,
   "lod": 0
  },
  {
@@ -3364,7 +3364,7 @@
   "facade": "P_COMM_0",
   "height": 87.1,
   "tiers": 4,
-  "tris": 866,
+  "tris": 873,
   "lod": 6
  }
 ]

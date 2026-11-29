@@ -22,6 +22,10 @@
   - 每棟喺自己款式家族（唐樓、商住、大廈、商場、玻璃幕牆）入面揀色板最接近真實牆色嗰款；
     裙樓＋塔樓分開揀；天台都係。冇相片數據就照舊隨機揀
   - 每幅牆按實際長度計放幾多格窗（四捨五入），貼圖輕微伸縮，牆角唔會切開半隻窗
+
+切矮（客戶端將玩家前面嘅大廈切到地面以上 4.55m，見 BuildingOcclusionSystem）：
+  - 4.5m 加一塊「天花」，切咗就似實心單層舖；平時喺大廈入面，睇唔到
+  - 貼住隔籬嘅牆 4.5m 以上照畫：隔籬被切矮時唔會見到窿
 """
 
 import argparse
@@ -58,6 +62,9 @@ STRAIGHT_DEG = 8.0      # 轉角細過 8° 嘅頂點拉直（幾段差唔多同�
 CORNER_DEG = 25.0       # 轉角大過 25° 先畫牆角墨線
 PARTY_WINDOWS = 6.0     # 貼住隔籬嘅牆露出超過 6m → 有窗（後巷款），唔係成幅白牆
 MIN_BAY = 0.5           # 牆闊過半格窗先按整數格窗伸縮；再窄就只顯示窗與窗之間嘅牆身
+# 切矮（客戶端 BuildingOcclusionSystem 將玩家前面嘅大廈切到地面以上 4.55m）：
+CAP_Y = 4.5             # 喺呢個高度加一塊「天花」，切咗就似實心單層舖；平時喺大廈入面睇唔到
+CAP_MIN = 0.3           # 嗰一級高過天花至少咁多先加
 
 
 # ------------------------------------------------------------------ 讀體量
@@ -353,13 +360,17 @@ def build(bld, ctx, lod=0):
                 n = np.array([d[1], -d[0]])  # 逆時針外圈 / 順時針天井 → 都係向外
                 kind, nh = classify(Aw, Bw, n, bid, neigh, roads)
                 start = y_base
+                A, B = local(Aw), local(Bw)
                 if kind == "party":
+                    # 隔籬遮住嗰截平時睇唔到，唔使畫；但隔籬被切矮時，CAP_Y 以上會露出嚟，所以照畫一幅實牆
+                    h0, h1 = max(y_base, CAP_Y), min(nh, H)
+                    if h1 - h0 > 0.05:
+                        add_wall(mesh, atlas, A, B, n, h0, h1, "BLANK", (h32(bid, k, ri, ei, "p") % 2400) / 100.0)
                     if nh >= H - 0.05:
                         continue
                     start = max(start, nh)
                     if H - start > PARTY_WINDOWS:
                         kind = "lane"  # 高過隔籬好多：露出嘅牆有窗
-                A, B = local(Aw), local(Bw)
                 phase = (h32(bid, k, ri, ei) % 2400) / 100.0
                 phase_i = h32(bid, k, ri, ei)
 
@@ -443,6 +454,12 @@ def build(bld, ctx, lod=0):
         for p in polys_of(roof):
             if p.area > 0.5:
                 roof_tris(mesh, atlas, p, H, roof_region, origin)
+
+        # 切矮天花：跨過 CAP_Y 嗰一級，成個輪廓喺 CAP_Y 加一塊頂（用返天台貼圖）
+        if (tiers[k - 1][1] if k else 0.0) <= CAP_Y and H > CAP_Y + CAP_MIN:
+            for p in polys_of(geom):
+                if p.area > 0.5:
+                    roof_tris(mesh, atlas, p, CAP_Y, roof_region, origin)
 
     return mesh, origin, style, upper
 

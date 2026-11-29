@@ -415,7 +415,9 @@ Firestore: map_overrides          Firestore: building_assets
   - `sample_facades.py`：每棟（裙樓／塔樓分開）抽牆色、玻璃幕牆、天台色 → `data/11-NW-19D_facades.json`
   - `make_atlas.py`：貼圖 1024×1024 → 1024×2048，下半 32 格按真實顏色 k-means 出嚟嘅色板；上半唔變
   - `bake_gov.py`：每棟揀家族入面最接近嘅色款；每幅牆按長度計整數格窗（參考 Pocket City），牆角唔會切開半隻窗
-  - 275 棟有 268 棟用真實顏色（7 棟單層舖冇相片數據）；最多 996、平均 353 三角面；三個步驟重跑結果一模一樣
+  - 275 棟有 268 棟用真實顏色（7 棟單層舖冇相片數據）；三個步驟重跑結果一模一樣
+  - 遮擋改為「切矮」：玩家前面嘅大廈切到地舖（客戶端 `BuildingOcclusionSystem`）；`bake_gov.py` 喺 4.5m 加天花、
+    貼住隔籬嘅牆 4.5m 以上照畫，切咗唔會空心、唔會穿窿。最多 985、平均 366 三角面，底圖 9.0MB
 
 ### 地圖來源（同源 /maps）
 後台預設以同源 `/maps` 供應底圖，免第二個 server、無 CORS：

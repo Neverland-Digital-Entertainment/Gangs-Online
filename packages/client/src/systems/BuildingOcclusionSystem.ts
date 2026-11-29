@@ -18,6 +18,13 @@ const CUT_MAX_DEPTH = 150;
 const CUT_HYSTERESIS = 1.5;
 /** 切矮／還原動畫：每秒趨近比例（約 0.25 秒完成） */
 const CUT_RATE = 12;
+/**
+ * 射線射到玩家位置之後再多幾遠（米）。
+ * 開始淡出：玩家身體半徑（碰撞橢球 0.5m）；再長就會撞到玩家身後嘅大廈，企喺舖頭門口身後成棟無故淡出。
+ * 已經淡出：放寬到 5m 先還原 —— 沿街喺簷篷、直招牌下面行，時遮時唔遮，唔放寬就會不停閃
+ */
+const RAY_PAST_PLAYER = 0.5;
+const RAY_PAST_PLAYER_KEEP = 5;
 /** 遮住玩家時嘅透明度 */
 const GHOST_ALPHA = 0.2;
 /** 唔切嘅時候切割面放喺呢個高度以上（即係唔切） */
@@ -248,24 +255,28 @@ export class BuildingOcclusionSystem {
         const covering = new Set<GroupState>();
         if (candidates.length === 0) return covering;
 
-        const verticalOffsets = [0, 0.5, 1.0, 1.5, 2.0, 3.0, 5.0];
+        // 腳到頭頂上面嘅名同血條（約 2.6m）；再高會撞到頭頂嘅直招牌，身後大廈無故淡出
+        const verticalOffsets = [0, 0.5, 1.0, 1.5, 2.0, 2.6];
         const horizontalOffsets = [0, -0.5, 0.5];  // 中間、左、右
         const isOrtho = camera.mode === BABYLON.Camera.ORTHOGRAPHIC_CAMERA;
         // 正交相機會畫埋相機「後面」嘅嘢（minZ 係負數），所以射線要由視線後方好遠開始，
         // 沿相機方向平行射向玩家，否則 40m 以上嘅大廈永遠唔會淡出
         const forward = isOrtho ? camera.getForwardRay(1).direction : null;
-        const rays: BABYLON.Ray[] = [];
+        // [開始淡出用, 已經淡出用]
+        const rays: [BABYLON.Ray[], BABYLON.Ray[]] = [[], []];
         for (const vOffset of verticalOffsets) {
             for (const hOffset of horizontalOffsets) {
                 const target = playerPosition.add(new BABYLON.Vector3(0, vOffset, 0)).add(rightDir.scale(hOffset));
-                if (forward) {
-                    rays.push(new BABYLON.Ray(target.subtract(forward.scale(ORTHO_RAY_BACKTRACK)), forward,
-                        ORTHO_RAY_BACKTRACK + 5));
-                } else {
-                    const cameraPos = camera.globalPosition;
-                    rays.push(new BABYLON.Ray(cameraPos, target.subtract(cameraPos).normalize(),
-                        BABYLON.Vector3.Distance(cameraPos, target) + 5));
-                }
+                [RAY_PAST_PLAYER, RAY_PAST_PLAYER_KEEP].forEach((past, i) => {
+                    if (forward) {
+                        rays[i].push(new BABYLON.Ray(target.subtract(forward.scale(ORTHO_RAY_BACKTRACK)), forward,
+                            ORTHO_RAY_BACKTRACK + past));
+                    } else {
+                        const cameraPos = camera.globalPosition;
+                        rays[i].push(new BABYLON.Ray(cameraPos, target.subtract(cameraPos).normalize(),
+                            BABYLON.Vector3.Distance(cameraPos, target) + past));
+                    }
+                });
             }
         }
 
@@ -279,16 +290,20 @@ export class BuildingOcclusionSystem {
                 const localCut = state.cutY === null ? Infinity
                     : BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(c.x, state.cutY, c.z), inv).y;
                 const normals = mesh.getVerticesData(BABYLON.VertexBuffer.NormalKind);
+                // 只計畫面上睇到嘅面：面向鏡頭，而且撞點喺切位以下。
+                // 要逐點計：一幅牆可以一截喺切位以下、一截切走咗；如果撞中切走咗嗰截，要繼續搵後面嘅面（例如切矮天花）
                 const visibleFace: BABYLON.TrianglePickingPredicate = (p0, p1, p2, ray, i0) => {
-                    if (Math.min(p0.y, p1.y, p2.y) >= localCut) return false;  // 已經切走
+                    if (Math.min(p0.y, p1.y, p2.y) >= localCut) return false;  // 成塊已經切走
                     if (normals) {
                         const k = i0 * 3;
                         const d = ray.direction;
                         if (normals[k] * d.x + normals[k + 1] * d.y + normals[k + 2] * d.z >= 0) return false;  // 背面
                     }
-                    return true;
+                    if (localCut === Infinity) return true;
+                    const info = ray.intersectsTriangle(p0, p1, p2);
+                    return !!info && ray.origin.y + ray.direction.y * info.distance <= localCut + 0.01;
                 };
-                for (const ray of rays) {
+                for (const ray of rays[state.ghost ? 1 : 0]) {
                     const hit = mesh.intersects(BABYLON.Ray.Transform(ray, inv), false, visibleFace, false, world);
                     if (hit.hit && hit.pickedPoint && (state.cutY === null || hit.pickedPoint.y <= state.cutY + 0.05)) {
                         covering.add(state);
