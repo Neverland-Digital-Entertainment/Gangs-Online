@@ -21,6 +21,7 @@ import { HUDManager } from "./systems/HUDManager"; // Phase 9.1
 import { SceneManager } from "./world/SceneManager"; // Phase 15: 取代 CityGenerator
 import { MapOverrideSystem } from "./systems/MapOverrideSystem"; // Map Editor P5
 import { DebugUISystem } from "./systems/DebugUISystem"; // Phase 15: Debug UI
+import { MinimapUI } from "./ui/MinimapUI";
 import { PlayerManager } from "./entities/PlayerManager";
 import { EnemyManager } from "./entities/EnemyManager";
 import { LootManager } from "./entities/LootManager"; // Phase 8
@@ -124,6 +125,10 @@ const createScene = async (loginResult: LoginResult): Promise<BABYLON.Scene> => 
     } catch (error) {
         console.error("❌ Failed to load scene:", error);
     }
+
+    // 小地圖（右上角）：地圖同後台編輯都載入完，先用地形同大廈畫底圖
+    const minimap = new MinimapUI(scene, camera);
+    minimap.build();
 
     // --- UI Layer ---
     const uiTexture = GUI.AdvancedDynamicTexture.CreateFullscreenUI("UI");
@@ -1041,6 +1046,13 @@ const createScene = async (loginResult: LoginResult): Promise<BABYLON.Scene> => 
 
                     // Phase 15: 更新 Debug UI 座標
                     debugUI.setPlayerPosition(myEntity.mesh.position);
+
+                    // 小地圖：自己 + 同一場景嘅其他玩家；坐監時收埋
+                    const others: BABYLON.Vector3[] = [];
+                    for (const [sid, ent] of Object.entries(playerManager.getAllEntities())) {
+                        if (sid !== mySessionId && ent.mesh.isEnabled()) others.push(ent.mesh.position);
+                    }
+                    minimap.update(myEntity.mesh.position, others, sceneManager.isInPrisonScene());
 
                     // Phase 15: 檢查並更新建築物透明度（當玩家在建築物後面時）
                     sceneManager.updateBuildingOcclusion(myEntity.mesh.position, camera);
