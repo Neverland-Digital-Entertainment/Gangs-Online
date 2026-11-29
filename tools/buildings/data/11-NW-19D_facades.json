@@ -1,0 +1,4372 @@
+{
+ "format": "gangs-online/facade-colours@1",
+ "chunkId": "11-NW-19D",
+ "source": "地政總署 3D 空間數據（FBX，有貼圖）外牆相片，只抽顏色",
+ "buildings": {
+  "B353651967401063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#c4af9f",
+    "photo": "#807968",
+    "glass": 0.01,
+    "lit": 0.59
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#bababa",
+    "photo": "#a2a19c"
+   }
+  },
+  "B353661966501063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#a3b7c8",
+    "photo": "#777c77",
+    "glass": 0.11,
+    "lit": 0.63
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b6acaf",
+    "photo": "#8f8c87"
+   }
+  },
+  "B353661967001063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#b8a8aa",
+    "photo": "#767469",
+    "glass": 0.0,
+    "lit": 0.63
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b2aea7",
+    "photo": "#8d8c84"
+   }
+  },
+  "B353671965501063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#95a6af",
+    "photo": "#6a6e66",
+    "glass": 0.11,
+    "lit": 0.63
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a8b1b7",
+    "photo": "#8a8f8c"
+   }
+  },
+  "B353671966001063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#d9d1dd",
+    "photo": "#b8b6ad",
+    "glass": 0.06,
+    "lit": 0.82
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b8b1ad",
+    "photo": "#938f89"
+   }
+  },
+  "B353681965101063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#c0c8d6",
+    "photo": "#959891",
+    "glass": 0.06,
+    "lit": 0.77
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#99b7c0",
+    "photo": "#879493"
+   }
+  },
+  "B353691964601063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#b7bfcd",
+    "photo": "#868882",
+    "glass": 0.06,
+    "lit": 0.53
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a8a8a8",
+    "photo": "#85857f"
+   }
+  },
+  "B353701964201063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#c4d1e6",
+    "photo": "#a8adaa",
+    "glass": 0.04,
+    "lit": 0.62
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b5abae",
+    "photo": "#8d8a85"
+   }
+  },
+  "B353711963701063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#9ba3b0",
+    "photo": "#6a6c67",
+    "glass": 0.15,
+    "lit": 0.42
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#adb7bc",
+    "photo": "#959996"
+   }
+  },
+  "B353721963201063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#becbe0",
+    "photo": "#959b9b",
+    "glass": 0.05,
+    "lit": 0.71
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#94afb5",
+    "photo": "#7e8a87"
+   }
+  },
+  "B353731962301063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#c7cedb",
+    "photo": "#a7a79d",
+    "glass": 0.03,
+    "lit": 0.8
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#adadad",
+    "photo": "#8b8b85"
+   }
+  },
+  "B353731962701063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#a8b0be",
+    "photo": "#767872",
+    "glass": 0.18,
+    "lit": 0.53
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#aeb2b9",
+    "photo": "#8f918f"
+   }
+  },
+  "B353771960301063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#b1c6d9",
+    "photo": "#849091",
+    "glass": 0.25,
+    "lit": 0.47
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#7c8da0",
+    "photo": "#57636c"
+   }
+  },
+  "B353771960801063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#809dae",
+    "photo": "#5a6765",
+    "glass": 0.18,
+    "lit": 0.57
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#848f98",
+    "photo": "#606564"
+   }
+  },
+  "B353771962001063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#ccc2b8",
+    "photo": "#938f81",
+    "glass": 0.0,
+    "lit": 0.63
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#96928c",
+    "photo": "#6c6b64"
+   }
+  },
+  "B353781959801063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#cad3e7",
+    "photo": "#b0b4b5",
+    "glass": 0.37,
+    "lit": 0.41
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#6f8395",
+    "photo": "#39454d"
+   }
+  },
+  "B353801961501063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#dbcfb6",
+    "photo": "#b1ad99",
+    "glass": 0.02,
+    "lit": 0.3
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#7a8896",
+    "photo": "#4d5355"
+   }
+  },
+  "B353821957801063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#a7a195",
+    "photo": "#6c6b61",
+    "glass": 0.03,
+    "lit": 0.49
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#bfbdc3",
+    "photo": "#b4b2ae"
+   }
+  },
+  "B353821958401063C0": {
+   "style": "low",
+   "body": {
+    "family": "TL",
+    "colour": "#d4c5b3",
+    "photo": "#9d9886",
+    "glass": 0.1,
+    "lit": 0.39
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#65808f",
+    "photo": "#2a3537"
+   }
+  },
+  "B353821959102063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#bdb3a0",
+    "photo": "#7f7c6a",
+    "glass": 0.05,
+    "lit": 0.35
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#7b7e89",
+    "photo": "#3d3d3d"
+   }
+  },
+  "B353831974901063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#d1c7bd",
+    "photo": "#9d998b",
+    "glass": 0.04,
+    "lit": 0.59
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#b0b8c6",
+    "photo": "#7e807a",
+    "glass": 0.03,
+    "lit": 0.82
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#9b9791",
+    "photo": "#717069"
+   }
+  },
+  "B353841957101063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#ccb896",
+    "photo": "#8a826c",
+    "glass": 0.0,
+    "lit": 0.53
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a09d96",
+    "photo": "#79786f"
+   }
+  },
+  "B353871973001063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#b29772",
+    "photo": "#6e644e",
+    "glass": 0.01,
+    "lit": 0.84
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b8b8b8",
+    "photo": "#9e9e99"
+   }
+  },
+  "B353881972501063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#b19b71",
+    "photo": "#716850",
+    "glass": 0.04,
+    "lit": 0.7
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a8a199",
+    "photo": "#807b71"
+   }
+  },
+  "B353891971101063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#99adb2",
+    "photo": "#6c726a",
+    "glass": 0.09,
+    "lit": 0.58
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b8b5ae",
+    "photo": "#9a9992"
+   }
+  },
+  "B353901971701063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#b3a59f",
+    "photo": "#737064",
+    "glass": 0.09,
+    "lit": 0.61
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#c4bfba",
+    "photo": "#c4bfb7"
+   }
+  },
+  "B353901972201063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#c2ad9d",
+    "photo": "#7f7867",
+    "glass": 0.02,
+    "lit": 0.26
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b6bac1",
+    "photo": "#a1a29d"
+   }
+  },
+  "B353961975601063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#ad9b70",
+    "photo": "#6d674e",
+    "glass": 0.08,
+    "lit": 0.67
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#8e8880",
+    "photo": "#5c574e"
+   }
+  },
+  "B353961976201063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#879bae",
+    "photo": "#5f6562",
+    "glass": 0.18,
+    "lit": 0.37
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#8f8b84",
+    "photo": "#61605a"
+   }
+  },
+  "B353971975101063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#aea184",
+    "photo": "#706c58",
+    "glass": 0.19,
+    "lit": 0.37
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#8c8880",
+    "photo": "#5b594f"
+   }
+  },
+  "B353991974101063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#8698ab",
+    "photo": "#5a6262",
+    "glass": 0.1,
+    "lit": 0.36
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#8d8981",
+    "photo": "#605d54"
+   }
+  },
+  "B353991974601063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#aca189",
+    "photo": "#706c59",
+    "glass": 0.08,
+    "lit": 0.57
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#8d877f",
+    "photo": "#5b564d"
+   }
+  },
+  "B354011966001063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#d1a5b7",
+    "photo": "#857570",
+    "glass": 0.0,
+    "lit": 0.68
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#988b81",
+    "photo": "#696258"
+   }
+  },
+  "B354011972801063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#b9b09d",
+    "photo": "#7c7967",
+    "glass": 0.03,
+    "lit": 0.33
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#918d86",
+    "photo": "#66645c"
+   }
+  },
+  "B354021965501063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#acaea2",
+    "photo": "#757667",
+    "glass": 0.06,
+    "lit": 0.73
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#9e9991",
+    "photo": "#757368"
+   }
+  },
+  "B354021973501063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#9ba2ad",
+    "photo": "#6b6b62",
+    "glass": 0.0,
+    "lit": 0.91
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#9a9391",
+    "photo": "#706c66"
+   }
+  },
+  "B354031964701063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#e0d5cc",
+    "photo": "#cecabb",
+    "glass": 0.07,
+    "lit": 0.52
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b5b9c0",
+    "photo": "#9f9f9b"
+   }
+  },
+  "B354031965101063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#9eb2b8",
+    "photo": "#75786e",
+    "glass": 0.06,
+    "lit": 0.52
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#9d9584",
+    "photo": "#736f60"
+   }
+  },
+  "B354031968201063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#d8ccd5",
+    "photo": "#aba79e",
+    "glass": 0.05,
+    "lit": 0.76
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#b7a8a6",
+    "photo": "#787368",
+    "glass": 0.04,
+    "lit": 0.67
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#7d898a",
+    "photo": "#4f5450"
+   }
+  },
+  "B354031972501063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#c0b3a5",
+    "photo": "#807b6c",
+    "glass": 0.01,
+    "lit": 0.71
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#8c8782",
+    "photo": "#5a564f"
+   }
+  },
+  "B354041964301063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#dbd5c8",
+    "photo": "#c5c4b6",
+    "glass": 0.03,
+    "lit": 0.93
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a79d8c",
+    "photo": "#7f7869"
+   }
+  },
+  "B354041973801063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#c4a07a",
+    "photo": "#7a6d56",
+    "glass": 0.01,
+    "lit": 0.75
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#ada3a5",
+    "photo": "#84807b"
+   }
+  },
+  "B354071972101063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#d4c5b3",
+    "photo": "#9c9785",
+    "glass": 0.02,
+    "lit": 0.69
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#9f9c95",
+    "photo": "#77766f"
+   }
+  },
+  "B354081963901063C0": {
+   "style": "low",
+   "roof": {
+    "family": "ROOF",
+    "colour": "#8f918b",
+    "photo": "#67685f"
+   }
+  },
+  "B354081971301063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#c6cfdd",
+    "photo": "#a5a7a1",
+    "glass": 0.07,
+    "lit": 0.74
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b2a796",
+    "photo": "#8a8374"
+   }
+  },
+  "B354081971701063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#b5a6a8",
+    "photo": "#737166",
+    "glass": 0.01,
+    "lit": 0.69
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#9a958d",
+    "photo": "#6f6d63"
+   }
+  },
+  "B354101960901063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#d5b089",
+    "photo": "#897c64",
+    "glass": 0.0,
+    "lit": 0.72
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#aaa69f",
+    "photo": "#828179"
+   }
+  },
+  "B354101961401063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#d8b583",
+    "photo": "#91815e",
+    "glass": 0.0,
+    "lit": 0.85
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#878b91",
+    "photo": "#5e5f5b"
+   }
+  },
+  "B354111960401063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#d2b4a0",
+    "photo": "#8a7f6e",
+    "glass": 0.0,
+    "lit": 0.72
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#afbab7",
+    "photo": "#9b9d96"
+   }
+  },
+  "B354121959901063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#f0cc99",
+    "photo": "#c0ae8c",
+    "glass": 0.0,
+    "lit": 0.88
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#9c9c9c",
+    "photo": "#767670"
+   }
+  },
+  "B354141966101063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#d5c8b9",
+    "photo": "#9f9a8a",
+    "glass": 0.01,
+    "lit": 0.51
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#bbcde1",
+    "photo": "#939d9e",
+    "glass": 0.07,
+    "lit": 0.79
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a89e8d",
+    "photo": "#7f7869"
+   }
+  },
+  "B354151965401063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#d1bc8a",
+    "photo": "#8e876b",
+    "glass": 0.03,
+    "lit": 0.77
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b9b3a6",
+    "photo": "#969386"
+   }
+  },
+  "B354161958001063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#b3ada1",
+    "photo": "#77766a",
+    "glass": 0.04,
+    "lit": 0.78
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b3bec7",
+    "photo": "#a9aead"
+   }
+  },
+  "B354161965001063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#cad5e9",
+    "photo": "#b9bdb8",
+    "glass": 0.01,
+    "lit": 0.69
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b6b3ac",
+    "photo": "#949289"
+   }
+  },
+  "B354181964201063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#b7bfcd",
+    "photo": "#858781",
+    "glass": 0.01,
+    "lit": 0.8
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a9a39f",
+    "photo": "#837f77"
+   }
+  },
+  "B354191963601063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#c2b188",
+    "photo": "#7e7961",
+    "glass": 0.0,
+    "lit": 0.59
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#9d9589",
+    "photo": "#726c61"
+   }
+  },
+  "B354201963201063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#c5b9aa",
+    "photo": "#878273",
+    "glass": 0.06,
+    "lit": 0.44
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#979081",
+    "photo": "#6a6659"
+   }
+  },
+  "B354211955501063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#a69e8f",
+    "photo": "#6c695a",
+    "glass": 0.0,
+    "lit": 0.7
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#9cab9e",
+    "photo": "#7e8578"
+   }
+  },
+  "B354211962701063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#a69c93",
+    "photo": "#6c685b",
+    "glass": 0.03,
+    "lit": 0.56
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#9da0a7",
+    "photo": "#797a76"
+   }
+  },
+  "B354221955001063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#acb6a8",
+    "photo": "#787b6c",
+    "glass": 0.04,
+    "lit": 0.59
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#8395a7",
+    "photo": "#626b72"
+   }
+  },
+  "B354221962201063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#b4aea2",
+    "photo": "#78776a",
+    "glass": 0.03,
+    "lit": 0.41
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#7a858e",
+    "photo": "#474c4b"
+   }
+  },
+  "B354231954401063C0": {
+   "style": "tower",
+   "body": {
+    "family": "TOWER",
+    "colour": "#abada1",
+    "photo": "#747566",
+    "glass": 0.05,
+    "lit": 0.6
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#8e8581",
+    "photo": "#58524b"
+   }
+  },
+  "B354231961701063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#a3958f",
+    "photo": "#666357",
+    "glass": 0.12,
+    "lit": 0.41
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a29a8e",
+    "photo": "#797469"
+   }
+  },
+  "B354241953601063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#809691",
+    "photo": "#535a4e",
+    "glass": 0.0,
+    "lit": 0.32
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#859892",
+    "photo": "#656d64"
+   }
+  },
+  "B354241961301063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#c2aea2",
+    "photo": "#7f7869",
+    "glass": 0.11,
+    "lit": 0.28
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#728592",
+    "photo": "#414a4b"
+   }
+  },
+  "B354251953201063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#aaa498",
+    "photo": "#6f6e64",
+    "glass": 0.0,
+    "lit": 0.58
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#bab2a6",
+    "photo": "#989286"
+   }
+  },
+  "B354261952501063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#e0cfb7",
+    "photo": "#b7b19d",
+    "glass": 0.0,
+    "lit": 0.52
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#868c87",
+    "photo": "#5f6059"
+   }
+  },
+  "B354261960601063C0": {
+   "style": "podium_tower",
+   "body": {
+    "family": "TOWER",
+    "colour": "#e6a9ba",
+    "photo": "#917c76",
+    "glass": 0.0,
+    "lit": 0.76
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#c1a592",
+    "photo": "#948575"
+   }
+  },
+  "B354271979101063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#84999a",
+    "photo": "#5c6157",
+    "glass": 0.0,
+    "lit": 0.55
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b8bcc3",
+    "photo": "#a3a5a2"
+   }
+  },
+  "B354281958301063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#d5bcd9",
+    "photo": "#99908e",
+    "glass": 0.0,
+    "lit": 0.73
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#888c92",
+    "photo": "#61625e"
+   }
+  },
+  "B354281978601063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#b4acb8",
+    "photo": "#78776e",
+    "glass": 0.04,
+    "lit": 0.57
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a4acba",
+    "photo": "#86898a"
+   }
+  },
+  "B354291951301063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#cdd3e8",
+    "photo": "#b8b9b5",
+    "glass": 0.04,
+    "lit": 0.83
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b8b8b8",
+    "photo": "#9e9e99"
+   }
+  },
+  "B354291951801063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#88a0aa",
+    "photo": "#616861",
+    "glass": 0.06,
+    "lit": 0.47
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b7b7b7",
+    "photo": "#9b9b95"
+   }
+  },
+  "B354291958901063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#b9adc0",
+    "photo": "#7b7772",
+    "glass": 0.0,
+    "lit": 0.89
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b1a89d",
+    "photo": "#8c867a"
+   }
+  },
+  "B354301978201063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#ccd5a1",
+    "photo": "#abae8d",
+    "glass": 0.1,
+    "lit": 0.66
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#babec5",
+    "photo": "#b1b1ad"
+   }
+  },
+  "B354321957901063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#dad2de",
+    "photo": "#c0bcb5",
+    "glass": 0.0,
+    "lit": 0.62
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#baab9e",
+    "photo": "#938a7e"
+   }
+  },
+  "B354331975801063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#7c9ca4",
+    "photo": "#5a635c",
+    "glass": 0.16,
+    "lit": 0.76
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#6e818d",
+    "photo": "#374041"
+   }
+  },
+  "B354391954901063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#a49f93",
+    "photo": "#6c6a5c",
+    "glass": 0.03,
+    "lit": 0.21
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#b8969f",
+    "photo": "#72675f",
+    "glass": 0.02,
+    "lit": 0.66
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a29f98",
+    "photo": "#7a7972"
+   }
+  },
+  "B354371974901063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#abab99",
+    "photo": "#727261",
+    "glass": 0.01,
+    "lit": 0.72
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#928c80",
+    "photo": "#656257"
+   }
+  },
+  "B354381953401063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#8c9ea7",
+    "photo": "#63665e",
+    "glass": 0.13,
+    "lit": 0.75
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#9b968e",
+    "photo": "#716f65"
+   }
+  },
+  "B354381953901063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#92a6b7",
+    "photo": "#696e69",
+    "glass": 0.03,
+    "lit": 0.68
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a29a8e",
+    "photo": "#787368"
+   }
+  },
+  "B354381973201063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#95a6ba",
+    "photo": "#666e6e",
+    "glass": 0.01,
+    "lit": 0.57
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#708194",
+    "photo": "#373f44"
+   }
+  },
+  "B354381974401063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#dcc0b1",
+    "photo": "#9d9282",
+    "glass": 0.01,
+    "lit": 0.46
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#999290",
+    "photo": "#6f6b65"
+   }
+  },
+  "B354391953001063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#b68e93",
+    "photo": "#6e6058",
+    "glass": 0.05,
+    "lit": 0.49
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#9a9690",
+    "photo": "#706f66"
+   }
+  },
+  "B354391973601063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#d2b0a7",
+    "photo": "#887d6f",
+    "glass": 0.0,
+    "lit": 0.39
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#7b8390",
+    "photo": "#454848"
+   }
+  },
+  "B354401952501063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#bf8b99",
+    "photo": "#72605a",
+    "glass": 0.01,
+    "lit": 0.53
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#94908a",
+    "photo": "#6a6860"
+   }
+  },
+  "B354411952101063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#899cad",
+    "photo": "#606561",
+    "glass": 0.39,
+    "lit": 0.65
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a0a3aa",
+    "photo": "#7c7e7c"
+   }
+  },
+  "B354421951101063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#9dafc2",
+    "photo": "#6e7573",
+    "glass": 0.28,
+    "lit": 0.76
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#908c86",
+    "photo": "#64635c"
+   }
+  },
+  "B354421951501063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#8ea5b7",
+    "photo": "#646e6b",
+    "glass": 0.28,
+    "lit": 0.65
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#768492",
+    "photo": "#43494b"
+   }
+  },
+  "B354421972401063C0": {
+   "style": "podium_tower",
+   "body": {
+    "family": "TOWER",
+    "colour": "#ceb2a4",
+    "photo": "#887e6e",
+    "glass": 0.02,
+    "lit": 0.67
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#aba4a2",
+    "photo": "#838079"
+   }
+  },
+  "B354431950601063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#bfcfdc",
+    "photo": "#9ea39c",
+    "glass": 0.16,
+    "lit": 0.76
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a09d96",
+    "photo": "#78776e"
+   }
+  },
+  "B354441950201063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#c3cbd9",
+    "photo": "#9c9e98",
+    "glass": 0.02,
+    "lit": 0.75
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a7b5a4",
+    "photo": "#8c9283"
+   }
+  },
+  "B354451949701063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#8aa4b5",
+    "photo": "#636c68",
+    "glass": 0.09,
+    "lit": 0.61
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a29088",
+    "photo": "#73695f"
+   }
+  },
+  "B354461949301063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#7da1ae",
+    "photo": "#5d6761",
+    "glass": 0.27,
+    "lit": 0.3
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#9f978b",
+    "photo": "#756f64"
+   }
+  },
+  "B354521966601063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#ddcecc",
+    "photo": "#b4aea2",
+    "glass": 0.01,
+    "lit": 0.8
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#bdb3b5",
+    "photo": "#989590"
+   }
+  },
+  "B354521977601063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#d69d8d",
+    "photo": "#826e5e",
+    "glass": 0.03,
+    "lit": 0.22
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#858585",
+    "photo": "#51514b"
+   }
+  },
+  "B354531978901063C0": {
+   "style": "composite",
+   "body": {
+    "family": "GLASS",
+    "colour": "#7895ac",
+    "photo": "#4f5f6c",
+    "glass": 0.46,
+    "lit": 0.38
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a49c90",
+    "photo": "#7a756a"
+   }
+  },
+  "B354541964301063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#aaaca0",
+    "photo": "#717263",
+    "glass": 0.03,
+    "lit": 0.76
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b5b0ab",
+    "photo": "#918d85"
+   }
+  },
+  "B354581964001063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#afafbc",
+    "photo": "#787770",
+    "glass": 0.12,
+    "lit": 0.48
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b3b7bd",
+    "photo": "#989995"
+   }
+  },
+  "B354601976301063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#7f96a7",
+    "photo": "#535d5d",
+    "glass": 0.05,
+    "lit": 0.21
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#b5c7db",
+    "photo": "#8c979a",
+    "glass": 0.12,
+    "lit": 0.58
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#9b999f",
+    "photo": "#716f6c"
+   }
+  },
+  "B354591963401063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#8193a5",
+    "photo": "#485152",
+    "glass": 0.6,
+    "lit": 0.18
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#708496",
+    "photo": "#3d4950"
+   }
+  },
+  "B354591975101063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#c2bcb0",
+    "photo": "#868578",
+    "glass": 0.0,
+    "lit": 0.62
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b0a697",
+    "photo": "#888275"
+   }
+  },
+  "B354591975601063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#c9c3b6",
+    "photo": "#908f82",
+    "glass": 0.01,
+    "lit": 0.57
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#ada499",
+    "photo": "#857f73"
+   }
+  },
+  "B354601962701063C0": {
+   "style": "composite",
+   "body": {
+    "family": "GLASS",
+    "colour": "#648b9a",
+    "photo": "#435860",
+    "glass": 0.45,
+    "lit": 0.38
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#8499a0",
+    "photo": "#66706d"
+   }
+  },
+  "B354601972701063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#baa0a7",
+    "photo": "#766d65",
+    "glass": 0.03,
+    "lit": 0.52
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#d2b7be",
+    "photo": "#8d847b",
+    "glass": 0.01,
+    "lit": 0.75
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b2a28f",
+    "photo": "#877d6d"
+   }
+  },
+  "B354621961501063C1": {
+   "style": "podium_tower",
+   "body": {
+    "family": "GLASS",
+    "colour": "#6e8cae",
+    "photo": "#47576a",
+    "glass": 0.55,
+    "lit": 0.79
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#9f9aaf",
+    "photo": "#79757b"
+   }
+  },
+  "B354631960501063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#8797a3",
+    "photo": "#5b6059",
+    "glass": 0.1,
+    "lit": 0.43
+   },
+   "body": {
+    "family": "GLASS",
+    "colour": "#678692",
+    "photo": "#48565c",
+    "glass": 0.49,
+    "lit": 0.47
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#8d9082",
+    "photo": "#646558"
+   }
+  },
+  "B354651959201063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#dbaba3",
+    "photo": "#8b7b6c",
+    "glass": 0.0,
+    "lit": 0.57
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#b0aa9e",
+    "photo": "#727165",
+    "glass": 0.17,
+    "lit": 0.54
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b0aba6",
+    "photo": "#8d8981"
+   }
+  },
+  "B354661974001063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#84989d",
+    "photo": "#5b6159",
+    "glass": 0.17,
+    "lit": 0.26
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#6d848e",
+    "photo": "#3d4646"
+   }
+  },
+  "B354661974401063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#91a0ac",
+    "photo": "#656963",
+    "glass": 0.05,
+    "lit": 0.47
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#768488",
+    "photo": "#434845"
+   }
+  },
+  "B354661974901063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#88a0aa",
+    "photo": "#606760",
+    "glass": 0.1,
+    "lit": 0.48
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#bfb3ac",
+    "photo": "#9e978d"
+   }
+  },
+  "B354671967201063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#c5ac91",
+    "photo": "#7f7662",
+    "glass": 0.0,
+    "lit": 0.76
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#bdb6b4",
+    "photo": "#9d9a93"
+   }
+  },
+  "B354681973501063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#e4d0d5",
+    "photo": "#c1b9af",
+    "glass": 0.03,
+    "lit": 0.38
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#6d848e",
+    "photo": "#3d4646"
+   }
+  },
+  "B354701967001063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#d2b696",
+    "photo": "#8a816b",
+    "glass": 0.0,
+    "lit": 0.9
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b0b0b0",
+    "photo": "#8d8d87"
+   }
+  },
+  "B354711956501063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#899da2",
+    "photo": "#62655c",
+    "glass": 0.03,
+    "lit": 0.47
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#838d8a",
+    "photo": "#5e605a"
+   }
+  },
+  "B354711969301063C0": {
+   "style": "podium_tower",
+   "body": {
+    "family": "TOWER",
+    "colour": "#c5cee2",
+    "photo": "#a3a6a5",
+    "glass": 0.03,
+    "lit": 0.85
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#8b8f95",
+    "photo": "#656562"
+   }
+  },
+  "B354721956001063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#98a3b6",
+    "photo": "#6a6d68",
+    "glass": 0.04,
+    "lit": 0.51
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#888888",
+    "photo": "#5a5a55"
+   }
+  },
+  "B354731955501063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#c7c6d4",
+    "photo": "#989790",
+    "glass": 0.12,
+    "lit": 0.65
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#6a8092",
+    "photo": "#303a3e"
+   }
+  },
+  "B354741953301063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#d9be9d",
+    "photo": "#948a74",
+    "glass": 0.0,
+    "lit": 0.49
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#bfb19f",
+    "photo": "#7f7968",
+    "glass": 0.02,
+    "lit": 0.74
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b9a68c",
+    "photo": "#8d826f"
+   }
+  },
+  "B354741955101063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#8a919d",
+    "photo": "#55574f",
+    "glass": 0.05,
+    "lit": 0.26
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#6f808d",
+    "photo": "#31393b"
+   }
+  },
+  "B354751954601063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#aca69a",
+    "photo": "#6f6e64",
+    "glass": 0.03,
+    "lit": 0.41
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#6d8395",
+    "photo": "#3b4549"
+   }
+  },
+  "B354751966801063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#c4d5e1",
+    "photo": "#b0b4ad",
+    "glass": 0.01,
+    "lit": 0.5
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#bfbfbf",
+    "photo": "#b8b8b2"
+   }
+  },
+  "B354781967401063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#cbd3e1",
+    "photo": "#b1b3ac",
+    "glass": 0.02,
+    "lit": 0.96
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#bbbfc6",
+    "photo": "#b7b8b4"
+   }
+  },
+  "B354791964801063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#c9cfe4",
+    "photo": "#aaabac",
+    "glass": 0.14,
+    "lit": 0.76
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#afa8a6",
+    "photo": "#88857e"
+   }
+  },
+  "B354821950401063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#a39b8c",
+    "photo": "#696657",
+    "glass": 0.02,
+    "lit": 0.45
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#717f8d",
+    "photo": "#363c3d"
+   }
+  },
+  "B354821950801063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#a19d83",
+    "photo": "#686754",
+    "glass": 0.0,
+    "lit": 0.73
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#bab0a1",
+    "photo": "#958f82"
+   }
+  },
+  "B354831950001063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#ada79b",
+    "photo": "#717064",
+    "glass": 0.01,
+    "lit": 0.77
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#c7b09b",
+    "photo": "#a09381"
+   }
+  },
+  "B354831967201063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#83979c",
+    "photo": "#5c5f55",
+    "glass": 0.01,
+    "lit": 0.5
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#bdbdbd",
+    "photo": "#adada7"
+   }
+  },
+  "B354841963001063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#b9c9d5",
+    "photo": "#91968f",
+    "glass": 0.1,
+    "lit": 0.67
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a59687",
+    "photo": "#776f61"
+   }
+  },
+  "B354851949501063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#e7d1c0",
+    "photo": "#c3bba9",
+    "glass": 0.0,
+    "lit": 0.84
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a5938b",
+    "photo": "#776d63"
+   }
+  },
+  "B354851979701063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#9e9275",
+    "photo": "#5e5a46",
+    "glass": 0.0,
+    "lit": 0.53
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#808a87",
+    "photo": "#545650"
+   }
+  },
+  "B354871962101063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#849897",
+    "photo": "#5b5e54",
+    "glass": 0.01,
+    "lit": 0.14
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#74848b",
+    "photo": "#404745"
+   }
+  },
+  "B354871979301063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#aaa498",
+    "photo": "#6f6d5f",
+    "glass": 0.02,
+    "lit": 0.4
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a6aab1",
+    "photo": "#858682"
+   }
+  },
+  "B354881960801063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#e3c49a",
+    "photo": "#a2977d",
+    "glass": 0.08,
+    "lit": 0.61
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b1a591",
+    "photo": "#898170"
+   }
+  },
+  "B354881978801063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#9a9384",
+    "photo": "#605e4f",
+    "glass": 0.01,
+    "lit": 0.34
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a4a8ae",
+    "photo": "#818381"
+   }
+  },
+  "B354891947601063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#ac9e8d",
+    "photo": "#6f6a59",
+    "glass": 0.0,
+    "lit": 0.68
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#c0baae",
+    "photo": "#a6a296"
+   }
+  },
+  "B354891959001063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#d3b8bf",
+    "photo": "#8e857c",
+    "glass": 0.03,
+    "lit": 0.69
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a3a3a3",
+    "photo": "#7e7e78"
+   }
+  },
+  "B354891978401063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#d0c0a8",
+    "photo": "#928b78",
+    "glass": 0.07,
+    "lit": 0.33
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#97938d",
+    "photo": "#6c6b64"
+   }
+  },
+  "B354901947101063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#e9c1a9",
+    "photo": "#a49683",
+    "glass": 0.0,
+    "lit": 0.46
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#c4bcac",
+    "photo": "#ada89a"
+   }
+  },
+  "B354931977801063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#c2bcb0",
+    "photo": "#848479",
+    "glass": 0.15,
+    "lit": 0.15
+   },
+   "body": {
+    "family": "GLASS",
+    "colour": "#71939b",
+    "photo": "#4e5a5c",
+    "glass": 0.47,
+    "lit": 0.73
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a5a29b",
+    "photo": "#7d7c73"
+   }
+  },
+  "B354941952501063C0": {
+   "style": "low",
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b9b1a2",
+    "photo": "#959183"
+   }
+  },
+  "B354941953101063C0": {
+   "style": "low",
+   "roof": {
+    "family": "ROOF",
+    "colour": "#9e9a88",
+    "photo": "#747262"
+   }
+  },
+  "B354941956501063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#b8c1d5",
+    "photo": "#868988",
+    "glass": 0.11,
+    "lit": 0.55
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#b9a8a1",
+    "photo": "#787265",
+    "glass": 0.09,
+    "lit": 0.57
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#949088",
+    "photo": "#69675d"
+   }
+  },
+  "B354961951801063C0": {
+   "style": "low",
+   "roof": {
+    "family": "ROOF",
+    "colour": "#94886e",
+    "photo": "#635d4a"
+   }
+  },
+  "B355241975001063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#cabcb6",
+    "photo": "#8a877a",
+    "glass": 0.15,
+    "lit": 0.41
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#cfc0ba",
+    "photo": "#918e81",
+    "glass": 0.05,
+    "lit": 0.59
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b1aca7",
+    "photo": "#8e8a82"
+   }
+  },
+  "B355001954201063C0": {
+   "style": "tower",
+   "body": {
+    "family": "TOWER",
+    "colour": "#a19b8f",
+    "photo": "#676558",
+    "glass": 0.01,
+    "lit": 0.57
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#acacac",
+    "photo": "#888882"
+   }
+  },
+  "B355031952601063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#d1c2c5",
+    "photo": "#979288",
+    "glass": 0.01,
+    "lit": 0.77
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#afafbc",
+    "photo": "#787770",
+    "glass": 0.01,
+    "lit": 0.76
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#9da8a5",
+    "photo": "#7e807a"
+   }
+  },
+  "B355041950501063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#cfbbae",
+    "photo": "#8d8677",
+    "glass": 0.0,
+    "lit": 0.73
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b5ab9c",
+    "photo": "#908a7d"
+   }
+  },
+  "B355041970201063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#92aab4",
+    "photo": "#6a7069",
+    "glass": 0.08,
+    "lit": 0.58
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b7bbc2",
+    "photo": "#a2a4a1"
+   }
+  },
+  "B355041970801063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#a59ea9",
+    "photo": "#6d6963",
+    "glass": 0.12,
+    "lit": 0.52
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b7afa3",
+    "photo": "#928c80"
+   }
+  },
+  "B355081969001063C0": {
+   "style": "low",
+   "body": {
+    "family": "TL",
+    "colour": "#decfd2",
+    "photo": "#b7b2a7",
+    "glass": 0.07,
+    "lit": 0.4
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#aea89c",
+    "photo": "#868376"
+   }
+  },
+  "B355131979501063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#c4cadf",
+    "photo": "#9e9e9a",
+    "glass": 0.13,
+    "lit": 0.25
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#8ea1b2",
+    "photo": "#656a65",
+    "glass": 0.25,
+    "lit": 0.53
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#8c9096",
+    "photo": "#666663"
+   }
+  },
+  "B355141946701063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#d4bca6",
+    "photo": "#8f8774",
+    "glass": 0.03,
+    "lit": 0.52
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a89e9b",
+    "photo": "#7f7971"
+   }
+  },
+  "B355151951201063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#b0a4ad",
+    "photo": "#726e66",
+    "glass": 0.01,
+    "lit": 0.56
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a4adb3",
+    "photo": "#858987"
+   }
+  },
+  "B355161946201063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#cbb4b4",
+    "photo": "#877f74",
+    "glass": 0.04,
+    "lit": 0.3
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#9e988c",
+    "photo": "#737064"
+   }
+  },
+  "B355161962901063C0": {
+   "style": "tower",
+   "body": {
+    "family": "TOWER",
+    "colour": "#a0a9bc",
+    "photo": "#6c7073",
+    "glass": 0.27,
+    "lit": 0.67
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#898d93",
+    "photo": "#62625f"
+   }
+  },
+  "B355171962201063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#a8909c",
+    "photo": "#69615a",
+    "glass": 0.0,
+    "lit": 0.45
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#998c82",
+    "photo": "#6b6459"
+   }
+  },
+  "B355181961701063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#9699a8",
+    "photo": "#64645f",
+    "glass": 0.01,
+    "lit": 0.3
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#7c8086",
+    "photo": "#40403d"
+   }
+  },
+  "B355201961101063C0": {
+   "style": "podium_tower",
+   "body": {
+    "family": "GLASS",
+    "colour": "#587181",
+    "photo": "#404d56",
+    "glass": 0.97,
+    "lit": 0.25
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#bcb6b2",
+    "photo": "#9e9991"
+   }
+  },
+  "B355211963501063C0": {
+   "style": "low",
+   "roof": {
+    "family": "ROOF",
+    "colour": "#6a7e90",
+    "photo": "#1b272e"
+   }
+  },
+  "B355231959701063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#aea89c",
+    "photo": "#717064",
+    "glass": 0.14,
+    "lit": 0.49
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#948f8a",
+    "photo": "#68655d"
+   }
+  },
+  "B355251964401063C0": {
+   "style": "tower",
+   "body": {
+    "family": "TOWER",
+    "colour": "#aebacf",
+    "photo": "#7d8180",
+    "glass": 0.27,
+    "lit": 0.57
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a7a098",
+    "photo": "#7e796f"
+   }
+  },
+  "B355291957301063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#8aa6aa",
+    "photo": "#656d64",
+    "glass": 0.03,
+    "lit": 0.43
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#8f9997",
+    "photo": "#6c7069"
+   }
+  },
+  "B355301956601063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#bbcbd7",
+    "photo": "#959992",
+    "glass": 0.22,
+    "lit": 0.1
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#829393",
+    "photo": "#5f6762"
+   }
+  },
+  "B355311956201063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#84949f",
+    "photo": "#545852",
+    "glass": 0.23,
+    "lit": 0.06
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a5b9c6",
+    "photo": "#919b9c"
+   }
+  },
+  "B355321955701063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#8ca1a6",
+    "photo": "#64675e",
+    "glass": 0.01,
+    "lit": 0.2
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#9aa4a7",
+    "photo": "#797c78"
+   }
+  },
+  "B355321961101063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#a58d99",
+    "photo": "#635b54",
+    "glass": 0.06,
+    "lit": 0.28
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b1a59e",
+    "photo": "#888077"
+   }
+  },
+  "B355331955301063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#8f96a2",
+    "photo": "#5f6057",
+    "glass": 0.44,
+    "lit": 0.34
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#919691",
+    "photo": "#6b6c65"
+   }
+  },
+  "B355341954801063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#9baca6",
+    "photo": "#6f7165",
+    "glass": 0.0,
+    "lit": 0.56
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#99a3a1",
+    "photo": "#787a74"
+   }
+  },
+  "B355351954401063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#9eaea8",
+    "photo": "#717367",
+    "glass": 0.22,
+    "lit": 0.52
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#85959d",
+    "photo": "#646b6a"
+   }
+  },
+  "B355371953701063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#d2ad7c",
+    "photo": "#8a7754",
+    "glass": 0.0,
+    "lit": 0.75
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#768a85",
+    "photo": "#4a524b"
+   }
+  },
+  "B355371966001063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#a69c93",
+    "photo": "#6c685b",
+    "glass": 0.03,
+    "lit": 0.17
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#d0d6eb",
+    "photo": "#c6c8cb",
+    "glass": 0.06,
+    "lit": 0.6
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b7bfcd",
+    "photo": "#b1b5b6"
+   }
+  },
+  "B355371969601063C0": {
+   "style": "podium_tower",
+   "body": {
+    "family": "TOWER",
+    "colour": "#9097a3",
+    "photo": "#616259",
+    "glass": 0.03,
+    "lit": 0.64
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#8a8e94",
+    "photo": "#636360"
+   }
+  },
+  "B355391952501063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#f3cad5",
+    "photo": "#c5b6ae",
+    "glass": 0.01,
+    "lit": 0.42
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#aca59d",
+    "photo": "#858076"
+   }
+  },
+  "B355391953001063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#ab9198",
+    "photo": "#6a6259",
+    "glass": 0.0,
+    "lit": 0.45
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a2a08f",
+    "photo": "#7b796b"
+   }
+  },
+  "B355401957201063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#9bafc2",
+    "photo": "#6f7572",
+    "glass": 0.08,
+    "lit": 0.22
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#a9a397",
+    "photo": "#6e6c5e",
+    "glass": 0.04,
+    "lit": 0.5
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#9c9992",
+    "photo": "#727067"
+   }
+  },
+  "B355421963001063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#d5c1b4",
+    "photo": "#968f80",
+    "glass": 0.03,
+    "lit": 0.48
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#c6a089",
+    "photo": "#7a6d5b",
+    "glass": 0.02,
+    "lit": 0.66
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b8bec9",
+    "photo": "#aeb0b0"
+   }
+  },
+  "B355431964501063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#abb3c0",
+    "photo": "#777973",
+    "glass": 0.2,
+    "lit": 0.65
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#acbed1",
+    "photo": "#7c8484",
+    "glass": 0.18,
+    "lit": 0.37
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#8e938e",
+    "photo": "#686a62"
+   }
+  },
+  "B355431948101063C0": {
+   "style": "composite",
+   "body": {
+    "family": "GLASS",
+    "colour": "#628293",
+    "photo": "#455660",
+    "glass": 0.57,
+    "lit": 0.62
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a2a8a3",
+    "photo": "#808179"
+   }
+  },
+  "B355431951501063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#d0cfdd",
+    "photo": "#adaca4",
+    "glass": 0.0,
+    "lit": 0.88
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#93a58e",
+    "photo": "#737d6a"
+   }
+  },
+  "B355461946501063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#af9e97",
+    "photo": "#706a5d",
+    "glass": 0.01,
+    "lit": 0.46
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#9f9c95",
+    "photo": "#76756e"
+   }
+  },
+  "B355471947401063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#c4b5b3",
+    "photo": "#857f73",
+    "glass": 0.01,
+    "lit": 0.61
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a6a39c",
+    "photo": "#7f7e77"
+   }
+  },
+  "B355471961901063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#859692",
+    "photo": "#585c51",
+    "glass": 0.05,
+    "lit": 0.3
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#858585",
+    "photo": "#51514b"
+   }
+  },
+  "B355491961301063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#978f9a",
+    "photo": "#5a5951",
+    "glass": 0.01,
+    "lit": 0.46
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#838d8a",
+    "photo": "#5c605a"
+   }
+  },
+  "B355501960301063C0": {
+   "style": "tower",
+   "body": {
+    "family": "TOWER",
+    "colour": "#f8cdb1",
+    "photo": "#d2c2ac",
+    "glass": 0.03,
+    "lit": 0.75
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#ce9f8f",
+    "photo": "#9b8071"
+   }
+  },
+  "B355511945601063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#e4bb8b",
+    "photo": "#9c8969",
+    "glass": 0.01,
+    "lit": 0.26
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b2aea7",
+    "photo": "#8d8c83"
+   }
+  },
+  "B355551958001063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#a5b5c1",
+    "photo": "#767b74",
+    "glass": 0.28,
+    "lit": 0.49
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#73888e",
+    "photo": "#464e4c"
+   }
+  },
+  "B355571947201063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#aca0a9",
+    "photo": "#6f6b63",
+    "glass": 0.03,
+    "lit": 0.43
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#8f8f8e",
+    "photo": "#64645f"
+   }
+  },
+  "B355611957001063C0": {
+   "style": "podium_tower",
+   "body": {
+    "family": "TOWER",
+    "colour": "#93a8bb",
+    "photo": "#637074",
+    "glass": 0.42,
+    "lit": 0.34
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#889196",
+    "photo": "#626663"
+   }
+  },
+  "B355591946201063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#d2c3c6",
+    "photo": "#9a958b",
+    "glass": 0.21,
+    "lit": 0.55
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#c0bfc7",
+    "photo": "#bab9b8"
+   }
+  },
+  "B355611955201063C0": {
+   "style": "tower",
+   "body": {
+    "family": "TOWER",
+    "colour": "#93a8bb",
+    "photo": "#696f6c",
+    "glass": 0.13,
+    "lit": 0.59
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a6a299",
+    "photo": "#7e7c71"
+   }
+  },
+  "B355631952701063C0": {
+   "style": "podium_tower",
+   "body": {
+    "family": "TOWER",
+    "colour": "#a5a094",
+    "photo": "#6b6a60",
+    "glass": 0.02,
+    "lit": 0.52
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#959595",
+    "photo": "#6c6c67"
+   }
+  },
+  "B355681951401063C0": {
+   "style": "podium_tower",
+   "body": {
+    "family": "TOWER",
+    "colour": "#b9c1ad",
+    "photo": "#848675",
+    "glass": 0.12,
+    "lit": 0.62
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a7a098",
+    "photo": "#7f7a70"
+   }
+  },
+  "B355691949001063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#91a0ac",
+    "photo": "#656963",
+    "glass": 0.25,
+    "lit": 0.22
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#738898",
+    "photo": "#495255"
+   }
+  },
+  "B355751948201063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "GLASS",
+    "colour": "#486776",
+    "photo": "#314049",
+    "glass": 0.55,
+    "lit": 0.45
+   },
+   "body": {
+    "family": "GLASS",
+    "colour": "#4e6b79",
+    "photo": "#3c474d",
+    "glass": 0.62,
+    "lit": 0.24
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#969aa1",
+    "photo": "#707270"
+   }
+  },
+  "B355771946301063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#9fa5b9",
+    "photo": "#6d6e6a",
+    "glass": 0.36,
+    "lit": 0.39
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#99aabe",
+    "photo": "#697171",
+    "glass": 0.43,
+    "lit": 0.76
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#8b93a1",
+    "photo": "#676a6b"
+   }
+  },
+  "B355771949201063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#c6b5ae",
+    "photo": "#857f72",
+    "glass": 0.01,
+    "lit": 0.3
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#728797",
+    "photo": "#464f52"
+   }
+  },
+  "B355781971301063C0": {
+   "style": "podium_tower",
+   "body": {
+    "family": "TOWER",
+    "colour": "#c1c9d7",
+    "photo": "#969992",
+    "glass": 0.33,
+    "lit": 0.54
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#adb5c3",
+    "photo": "#929596"
+   }
+  },
+  "B355811977001063C0": {
+   "style": "podium_tower",
+   "body": {
+    "family": "TOWER",
+    "colour": "#bcc3cf",
+    "photo": "#8c8d85",
+    "glass": 0.18,
+    "lit": 0.51
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#99948c",
+    "photo": "#6e6c62"
+   }
+  },
+  "B355841970101063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#b4b6aa",
+    "photo": "#7c7c6e",
+    "glass": 0.02,
+    "lit": 0.2
+   },
+   "body": {
+    "family": "GLASS",
+    "colour": "#5b7584",
+    "photo": "#455159",
+    "glass": 0.61,
+    "lit": 0.42
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#74848b",
+    "photo": "#414846"
+   }
+  },
+  "B355891968001063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#bdb5c0",
+    "photo": "#817e77",
+    "glass": 0.02,
+    "lit": 0.24
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#c2a5a7",
+    "photo": "#7a7066",
+    "glass": 0.11,
+    "lit": 0.47
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#909b9e",
+    "photo": "#6d706c"
+   }
+  },
+  "B355951965001063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#b7c0d4",
+    "photo": "#82888e",
+    "glass": 0.42,
+    "lit": 0.34
+   },
+   "body": {
+    "family": "GLASS",
+    "colour": "#537b90",
+    "photo": "#3d5360",
+    "glass": 0.6,
+    "lit": 0.39
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a0988c",
+    "photo": "#756f64"
+   }
+  },
+  "B356011961901063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#dacacc",
+    "photo": "#a7a499",
+    "glass": 0.26,
+    "lit": 0.55
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#a6b6c2",
+    "photo": "#777c75",
+    "glass": 0.11,
+    "lit": 0.66
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#939d9b",
+    "photo": "#72746e"
+   }
+  },
+  "B356061972701063C0": {
+   "style": "podium_tower",
+   "body": {
+    "family": "TOWER",
+    "colour": "#9a9984",
+    "photo": "#656453",
+    "glass": 0.05,
+    "lit": 0.32
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#7d7e85",
+    "photo": "#3e3d3c"
+   }
+  },
+  "B356071959001063C0": {
+   "style": "tower",
+   "body": {
+    "family": "TOWER",
+    "colour": "#c1ada1",
+    "photo": "#7e7768",
+    "glass": 0.03,
+    "lit": 0.59
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#afbcc9",
+    "photo": "#9da3a4"
+   }
+  },
+  "B356081969301063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#9c9586",
+    "photo": "#626051",
+    "glass": 0.22,
+    "lit": 0.04
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#c9d1df",
+    "photo": "#aaada6",
+    "glass": 0.09,
+    "lit": 0.43
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#989d98",
+    "photo": "#74756e"
+   }
+  },
+  "B356091957501063C0": {
+   "style": "podium_tower",
+   "body": {
+    "family": "TOWER",
+    "colour": "#b69d6a",
+    "photo": "#73694d",
+    "glass": 0.04,
+    "lit": 0.5
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#bfb1a3",
+    "photo": "#9a9285"
+   }
+  },
+  "B356121956301063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#c0c7d3",
+    "photo": "#96968d",
+    "glass": 0.03,
+    "lit": 0.49
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#bac6db",
+    "photo": "#8e9391",
+    "glass": 0.38,
+    "lit": 0.52
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a3a099",
+    "photo": "#7b7a73"
+   }
+  },
+  "B356141966901063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#7f93a5",
+    "photo": "#424e50",
+    "glass": 0.92,
+    "lit": 0.05
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#697f91",
+    "photo": "#283236"
+   }
+  },
+  "B356161953401063C0": {
+   "style": "tower",
+   "body": {
+    "family": "TOWER",
+    "colour": "#adacba",
+    "photo": "#76756e",
+    "glass": 0.16,
+    "lit": 0.51
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b7b5bc",
+    "photo": "#9a9995"
+   }
+  },
+  "B356161954801063C0": {
+   "style": "tower",
+   "body": {
+    "family": "TOWER",
+    "colour": "#eeb0c2",
+    "photo": "#9a857f",
+    "glass": 0.03,
+    "lit": 0.46
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a9a29a",
+    "photo": "#817c72"
+   }
+  },
+  "B356181964601063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#c8d4ea",
+    "photo": "#b2b9bb",
+    "glass": 0.15,
+    "lit": 0.52
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#b2c2ce",
+    "photo": "#848982",
+    "glass": 0.31,
+    "lit": 0.58
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#9f9f9f",
+    "photo": "#797973"
+   }
+  },
+  "B356201952501063C0": {
+   "style": "podium_tower",
+   "body": {
+    "family": "TOWER",
+    "colour": "#b4bbc7",
+    "photo": "#818178",
+    "glass": 0.08,
+    "lit": 0.63
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b2a8ab",
+    "photo": "#898681"
+   }
+  },
+  "B356201961601063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#829dac",
+    "photo": "#5d6560",
+    "glass": 0.53,
+    "lit": 0.52
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#bcb3a7",
+    "photo": "#999387"
+   }
+  },
+  "B356231947101063C0": {
+   "style": "tower",
+   "body": {
+    "family": "TOWER",
+    "colour": "#b295a6",
+    "photo": "#6e645f",
+    "glass": 0.02,
+    "lit": 0.54
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b8b9c1",
+    "photo": "#a2a19f"
+   }
+  },
+  "B356231949601063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#90bfa9",
+    "photo": "#71806d",
+    "glass": 0.08,
+    "lit": 0.46
+   },
+   "body": {
+    "family": "GLASS",
+    "colour": "#7b9ba7",
+    "photo": "#55676e",
+    "glass": 0.6,
+    "lit": 0.5
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#7e848e",
+    "photo": "#494b4b"
+   }
+  },
+  "B356251978601063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#a7b9cd",
+    "photo": "#79807e",
+    "glass": 0.33,
+    "lit": 0.62
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b6bfc5",
+    "photo": "#afb3b0"
+   }
+  },
+  "B356261948201063C0": {
+   "style": "tower",
+   "body": {
+    "family": "TOWER",
+    "colour": "#e1cbbb",
+    "photo": "#b0a896",
+    "glass": 0.01,
+    "lit": 0.61
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#aaa498",
+    "photo": "#827f72"
+   }
+  },
+  "B356261961801063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#a5b7cb",
+    "photo": "#757d7d",
+    "glass": 0.41,
+    "lit": 0.71
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#9e9e9e",
+    "photo": "#787872"
+   }
+  },
+  "B356261976001063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#d6cebe",
+    "photo": "#aca998",
+    "glass": 0.14,
+    "lit": 0.82
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#bcb8b1",
+    "photo": "#a1a099"
+   }
+  },
+  "B356291946801063C0": {
+   "style": "tower",
+   "body": {
+    "family": "TOWER",
+    "colour": "#e2afb1",
+    "photo": "#917f75",
+    "glass": 0.01,
+    "lit": 0.51
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#bab3ab",
+    "photo": "#979288"
+   }
+  },
+  "B356401973201063C0": {
+   "style": "podium_tower",
+   "body": {
+    "family": "TOWER",
+    "colour": "#c1b9c5",
+    "photo": "#85827b",
+    "glass": 0.02,
+    "lit": 0.62
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#8c8c8c",
+    "photo": "#63625d"
+   }
+  },
+  "B356421952201063C0": {
+   "style": "low",
+   "body": {
+    "family": "TL",
+    "colour": "#a99c7f",
+    "photo": "#6b6753",
+    "glass": 0.0,
+    "lit": 0.79
+   }
+  },
+  "B356421969701063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#9097a3",
+    "photo": "#61635b",
+    "glass": 0.11,
+    "lit": 0.14
+   },
+   "body": {
+    "family": "GLASS",
+    "colour": "#627d8c",
+    "photo": "#48555c",
+    "glass": 0.54,
+    "lit": 0.24
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#838d90",
+    "photo": "#5e615d"
+   }
+  },
+  "B356441976901063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#9ab1c3",
+    "photo": "#6e7875",
+    "glass": 0.41,
+    "lit": 0.57
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#a6bbce",
+    "photo": "#7b817e",
+    "glass": 0.3,
+    "lit": 0.94
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b0aa9e",
+    "photo": "#8a877a"
+   }
+  },
+  "B356461979501063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#ffb8b8",
+    "photo": "#b3998d",
+    "glass": 0.01,
+    "lit": 0.32
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#84888e",
+    "photo": "#555653"
+   }
+  },
+  "B356471966201063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#b1c3d7",
+    "photo": "#778b99",
+    "glass": 0.35,
+    "lit": 0.39
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#bbcde1",
+    "photo": "#929da0",
+    "glass": 0.45,
+    "lit": 0.8
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#929096",
+    "photo": "#686764"
+   }
+  },
+  "B356471979001063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#8a90a4",
+    "photo": "#4c4f59",
+    "glass": 0.33,
+    "lit": 0.35
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#97a4b0",
+    "photo": "#777d7d"
+   }
+  },
+  "B356481950501063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#cfd6e3",
+    "photo": "#c0c2b9",
+    "glass": 0.03,
+    "lit": 0.6
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#9c907d",
+    "photo": "#6e6757"
+   }
+  },
+  "B356481964501063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#dbd5c8",
+    "photo": "#c5c3b3",
+    "glass": 0.05,
+    "lit": 0.39
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#7d8784",
+    "photo": "#494b46"
+   }
+  },
+  "B356481978501063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#bbb1c9",
+    "photo": "#827981",
+    "glass": 0.19,
+    "lit": 0.54
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#bdb3a4",
+    "photo": "#999285"
+   }
+  },
+  "B356501976201063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#aaa498",
+    "photo": "#6e6d63",
+    "glass": 0.05,
+    "lit": 0.63
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#afa38f",
+    "photo": "#857e6d"
+   }
+  },
+  "B356541973601063C0": {
+   "style": "podium_tower",
+   "body": {
+    "family": "TOWER",
+    "colour": "#c7b8b6",
+    "photo": "#888276",
+    "glass": 0.02,
+    "lit": 0.76
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b2b0b6",
+    "photo": "#8f8d8a"
+   }
+  },
+  "B356531963801063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#dfbb97",
+    "photo": "#948770",
+    "glass": 0.01,
+    "lit": 0.37
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#c0a37a",
+    "photo": "#786e56",
+    "glass": 0.0,
+    "lit": 0.58
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a3b0bd",
+    "photo": "#878d8d"
+   }
+  },
+  "B356551962801063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#d9c9cb",
+    "photo": "#a4a196",
+    "glass": 0.04,
+    "lit": 0.64
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#82847e",
+    "photo": "#494a41"
+   }
+  },
+  "B356561962001063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#d8d0dc",
+    "photo": "#b3b1a8",
+    "glass": 0.04,
+    "lit": 0.92
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b3a99a",
+    "photo": "#8c8679"
+   }
+  },
+  "B356571966701063C0": {
+   "style": "low",
+   "roof": {
+    "family": "ROOF",
+    "colour": "#687f89",
+    "photo": "#283131"
+   }
+  },
+  "B356671969601063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#8b929e",
+    "photo": "#57574f",
+    "glass": 0.05,
+    "lit": 0.24
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#9eb0c3",
+    "photo": "#6f7777",
+    "glass": 0.14,
+    "lit": 0.32
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#808a8d",
+    "photo": "#575a55"
+   }
+  },
+  "B356691953701063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#e6a98d",
+    "photo": "#8e7965",
+    "glass": 0.02,
+    "lit": 0.59
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#9e9788",
+    "photo": "#726f61"
+   }
+  },
+  "B356721952101063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#8798a2",
+    "photo": "#5d6059",
+    "glass": 0.12,
+    "lit": 0.3
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#97927d",
+    "photo": "#6c6958"
+   }
+  },
+  "B356721957301063C0": {
+   "style": "podium_tower",
+   "body": {
+    "family": "TOWER",
+    "colour": "#9aacbf",
+    "photo": "#687174",
+    "glass": 0.39,
+    "lit": 0.48
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#bcbcbc",
+    "photo": "#a4a49e"
+   }
+  },
+  "B356721965701063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#8c9ca8",
+    "photo": "#61655f",
+    "glass": 0.1,
+    "lit": 0.44
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#b3c3cf",
+    "photo": "#868b84",
+    "glass": 0.11,
+    "lit": 0.52
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#728289",
+    "photo": "#39403e"
+   }
+  },
+  "B356771962901063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#c5d7d3",
+    "photo": "#b4b9ac",
+    "glass": 0.11,
+    "lit": 0.55
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#7c99a9",
+    "photo": "#54605d",
+    "glass": 0.17,
+    "lit": 0.46
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b8ab97",
+    "photo": "#928a79"
+   }
+  },
+  "B356811979501063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#b1a39c",
+    "photo": "#716e62",
+    "glass": 0.34,
+    "lit": 0.26
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b6bac1",
+    "photo": "#a1a29d"
+   }
+  },
+  "B356831979001063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#cbcadd",
+    "photo": "#a19f9b",
+    "glass": 0.07,
+    "lit": 0.4
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#aaaeb5",
+    "photo": "#898b89"
+   }
+  },
+  "B356841977901063C0": {
+   "style": "podium_tower",
+   "body": {
+    "family": "TOWER",
+    "colour": "#cbcadd",
+    "photo": "#a39fa5",
+    "glass": 0.25,
+    "lit": 0.87
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b7bfcd",
+    "photo": "#b0b4b5"
+   }
+  },
+  "B356841978401063C0": {
+   "style": "podium_tower",
+   "body": {
+    "family": "TOWER",
+    "colour": "#b1b3c6",
+    "photo": "#787984",
+    "glass": 0.21,
+    "lit": 0.82
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a19e97",
+    "photo": "#797871"
+   }
+  },
+  "B356851948501063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#c5cbe0",
+    "photo": "#a0a19c",
+    "glass": 0.16,
+    "lit": 0.8
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#88a684",
+    "photo": "#6a7d5f"
+   }
+  },
+  "B356881976801063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#acb2bf",
+    "photo": "#797970",
+    "glass": 0.19,
+    "lit": 0.52
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#c1bcb3",
+    "photo": "#acaa9f"
+   }
+  },
+  "B356981957701063C0": {
+   "style": "low",
+   "body": {
+    "family": "TL",
+    "colour": "#a09477",
+    "photo": "#625e4a",
+    "glass": 0.0,
+    "lit": 0.34
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#6d8083",
+    "photo": "#2c3430"
+   }
+  },
+  "B357041968701063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#d7d1c4",
+    "photo": "#afaea3",
+    "glass": 0.04,
+    "lit": 0.46
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#bfcce1",
+    "photo": "#999d9a",
+    "glass": 0.14,
+    "lit": 0.63
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#a1a1a1",
+    "photo": "#7b7b75"
+   }
+  },
+  "B356991960301063C0": {
+   "style": "low",
+   "body": {
+    "family": "TL",
+    "colour": "#cdc3b9",
+    "photo": "#959183",
+    "glass": 0.02,
+    "lit": 0.49
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#8a9398",
+    "photo": "#656966"
+   }
+  },
+  "B357001956501063C0": {
+   "style": "low",
+   "roof": {
+    "family": "ROOF",
+    "colour": "#717f83",
+    "photo": "#2d3230"
+   }
+  },
+  "B357011973601063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#a9b8c5",
+    "photo": "#7a7f78",
+    "glass": 0.03,
+    "lit": 0.32
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#b5bdcb",
+    "photo": "#81837d",
+    "glass": 0.06,
+    "lit": 0.5
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#84888e",
+    "photo": "#565753"
+   }
+  },
+  "B357061965101063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#e3c7bc",
+    "photo": "#aba192",
+    "glass": 0.0,
+    "lit": 0.56
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#d2c3c1",
+    "photo": "#9a9488",
+    "glass": 0.01,
+    "lit": 0.78
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#9e9b94",
+    "photo": "#75746b"
+   }
+  },
+  "B357071978901063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#b99fa6",
+    "photo": "#756c64",
+    "glass": 0.13,
+    "lit": 0.69
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#c3c0b8",
+    "photo": "#bcbab0"
+   }
+  },
+  "B357081978301063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#debcb3",
+    "photo": "#998d7f",
+    "glass": 0.0,
+    "lit": 0.7
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#c4bfb7",
+    "photo": "#bbb8ad"
+   }
+  },
+  "B357091977101063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#d5c8b9",
+    "photo": "#9e9989",
+    "glass": 0.02,
+    "lit": 0.85
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b8bcc3",
+    "photo": "#a5a6a2"
+   }
+  },
+  "B357131971801063C0": {
+   "style": "podium_tower",
+   "body": {
+    "family": "TOWER",
+    "colour": "#cba695",
+    "photo": "#807463",
+    "glass": 0.01,
+    "lit": 0.51
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#7d868b",
+    "photo": "#4d504e"
+   }
+  },
+  "B357211958401063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#9299a5",
+    "photo": "#63645b",
+    "glass": 0.1,
+    "lit": 0.52
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#9f978b",
+    "photo": "#746e63"
+   }
+  },
+  "B357241967501063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#989aa9",
+    "photo": "#64645f",
+    "glass": 0.06,
+    "lit": 0.17
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#69818c",
+    "photo": "#2c3737"
+   }
+  },
+  "B357251963601063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#bacce0",
+    "photo": "#919b9c",
+    "glass": 0.26,
+    "lit": 0.72
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#91878a",
+    "photo": "#5e5c57"
+   }
+  },
+  "B357281966001063C0": {
+   "style": "podium_tower",
+   "body": {
+    "family": "TOWER",
+    "colour": "#bec5d1",
+    "photo": "#909087",
+    "glass": 0.04,
+    "lit": 0.55
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#8d8983",
+    "photo": "#5e5d54"
+   }
+  },
+  "B357281960401063C1": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#bfbacb",
+    "photo": "#85827d",
+    "glass": 0.02,
+    "lit": 0.77
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b9bdc4",
+    "photo": "#acada9"
+   }
+  },
+  "B357341963701063C0": {
+   "style": "tong_lau",
+   "body": {
+    "family": "TL",
+    "colour": "#cfc5bb",
+    "photo": "#999587",
+    "glass": 0.0,
+    "lit": 0.79
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b0b0b0",
+    "photo": "#8d8d87"
+   }
+  },
+  "B357541975001063C0": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#92b4c4",
+    "photo": "#6d7874",
+    "glass": 0.15,
+    "lit": 0.43
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#788899",
+    "photo": "#4e5559"
+   }
+  },
+  "B357411959101063C0": {
+   "style": "low",
+   "body": {
+    "family": "TL",
+    "colour": "#93919d",
+    "photo": "#595950",
+    "glass": 0.03,
+    "lit": 0.36
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#78808d",
+    "photo": "#3c3f40"
+   }
+  },
+  "B357471955401063C1": {
+   "style": "composite",
+   "body": {
+    "family": "COMP",
+    "colour": "#c4cde1",
+    "photo": "#a0a3a2",
+    "glass": 0.0,
+    "lit": 0.79
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#5d8b94",
+    "photo": "#2f4f51"
+   }
+  },
+  "B357541969701063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#a29395",
+    "photo": "#636056",
+    "glass": 0.04,
+    "lit": 0.39
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#8793a8",
+    "photo": "#575b5a",
+    "glass": 0.03,
+    "lit": 0.37
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#cab6a7",
+    "photo": "#ac9f91"
+   }
+  },
+  "B357531949801063C1": {
+   "style": "tower",
+   "body": {
+    "family": "GLASS",
+    "colour": "#516d84",
+    "photo": "#3a4956",
+    "glass": 0.5,
+    "lit": 0.65
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#babbc3",
+    "photo": "#a7a6a5"
+   }
+  },
+  "B357541973001063C0": {
+   "style": "podium_tower",
+   "body": {
+    "family": "TOWER",
+    "colour": "#b5bed2",
+    "photo": "#80858d",
+    "glass": 0.26,
+    "lit": 0.73
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#bcb5ad",
+    "photo": "#9d988e"
+   }
+  },
+  "B357601966601063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#efc5a8",
+    "photo": "#ad9e89",
+    "glass": 0.09,
+    "lit": 0.51
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#e1b6ac",
+    "photo": "#948576",
+    "glass": 0.0,
+    "lit": 0.78
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#b5ada1",
+    "photo": "#918b7f"
+   }
+  },
+  "B357651969801063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#8193a5",
+    "photo": "#454e51",
+    "glass": 0.56,
+    "lit": 0.07
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#b6bcd1",
+    "photo": "#82837f",
+    "glass": 0.12,
+    "lit": 0.56
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#778490",
+    "photo": "#444949"
+   }
+  },
+  "B357881970302063C0": {
+   "style": "low",
+   "body": {
+    "family": "TL",
+    "colour": "#bba9a2",
+    "photo": "#797366",
+    "glass": 0.01,
+    "lit": 0.43
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#7b7e89",
+    "photo": "#3d3d3d"
+   }
+  },
+  "B357931966701063C0": {
+   "style": "podium_tower",
+   "podium": {
+    "family": "COMM",
+    "colour": "#b6a5af",
+    "photo": "#756f67",
+    "glass": 0.03,
+    "lit": 0.23
+   },
+   "body": {
+    "family": "TOWER",
+    "colour": "#c4b6af",
+    "photo": "#837f73",
+    "glass": 0.02,
+    "lit": 0.61
+   },
+   "roof": {
+    "family": "ROOF",
+    "colour": "#7c7f8a",
+    "photo": "#414141"
+   }
+  }
+ }
+}

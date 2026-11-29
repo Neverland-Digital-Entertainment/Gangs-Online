@@ -2,9 +2,12 @@
 港漫風格大廈共用貼圖（atlas）產生器
 
 輸出：
-  tools/buildings/atlas/hk_comic_atlas.png   （1024×1024，原圖，方便人手修改）
+  tools/buildings/atlas/hk_comic_atlas.png   （1024×2048，原圖，方便人手修改）
   tools/buildings/atlas/hk_comic_atlas.webp  （無損 WebP，嵌入 GLB 用）
   tools/buildings/atlas/atlas_layout.json    （每個區域嘅像素範圍 + 實際尺寸，build_buildings.py 讀）
+
+讀（有就用）：
+  tools/buildings/data/*_facades.json        sample_facades.py 由政府相片抽出嘅每棟外牆／天台顏色
 
 版面（像素）：
   y   0–448  上層外牆 14 款，每款 512×64 = 闊 24m × 一層 3m（2 欄 × 7 行）
@@ -13,22 +16,31 @@
   y 848–912  天台 2 款（天台唔放任何物件，遊戲視角睇唔到）
   y 912–928  簷篷邊 + 純墨色（描邊／牆角線／地腳線）
   y 928–1024 直招牌 16 個，每個 64×96
+  y 1024–2048 真實色板 32 格，每格 512×64（2 欄 × 16 行）：每個款式家族用 k-means 將所有大廈嘅
+              真實顏色歸納做幾隻代表色，每隻畫一款外牆／天台；bake_gov.py 每棟揀最接近嗰款
 
 風格：粗黑描邊、平塗色、網點（screentone）同斜線陰影 —— 港漫味。
 """
 
+import glob
 import json
 import math
 import os
 import random
+import sys
 
+import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from build_buildings import hex_to_lab, lab_to_rgb  # noqa: E402
+
 OUT_DIR = os.path.join(HERE, "atlas")
 FONT_PATH = "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc"
 
 SIZE = 1024
+HEIGHT = 2048
 INK = (24, 20, 28)
 WHITE = (250, 248, 240)
 
@@ -246,9 +258,8 @@ def strip_tower(tile):
     return draw
 
 
-def strip_glass():
+def strip_glass(glass=(66, 120, 150)):
     def draw(img, d, w, h):
-        glass = (66, 120, 150)
         d.rectangle((0, 0, w, h), fill=glass)
         # 反光漸層 + 斜白線（港漫速度線）
         for i in range(0, w, 2):
@@ -266,9 +277,8 @@ def strip_glass():
     return draw
 
 
-def strip_stone():
+def strip_stone(stone=(176, 172, 162)):
     def draw(img, d, w, h):
-        stone = (176, 172, 162)
         d.rectangle((0, 0, w, h), fill=stone)
         for x in range(0, w, 16):
             d.line([(x, 0), (x, h)], fill=shade(stone, 0.9))
@@ -576,15 +586,107 @@ def draw_sign(img, d, box, text, bg, fg):
 
 # ---------------------------------------------------------------- 組合
 
+# ---------------------------------------------------------------- 真實色板（下半）
+
+PALETTE_Y = 1024
+PALETTE_SLOTS = {"TL": 6, "COMP": 6, "TOWER": 6, "COMM": 4, "GLASS": 3, "ROOF": 7}   # 合共 32 格
+BAY_M = {"TL": 3.0, "TOWER": 3.0, "COMP": 1.5, "COMM": 1.5, "GLASS": 1.5, "SIGN_1F": 3.0}  # 一格窗幾闊（米）
+FRAMES = [(60, 110, 80), (110, 60, 40), (40, 80, 120)]
+LAUNDRY = [0.25, 0.35, 0.5, 0.2]
+
+
+def load_colours():
+    """所有 data/*_facades.json → {家族: [Lab, …]}（次序固定）"""
+    items = {}
+    for path in sorted(glob.glob(os.path.join(HERE, "data", "*_facades.json"))):
+        with open(path, encoding="utf-8") as f:
+            doc = json.load(f)
+        for bid in sorted(doc["buildings"]):
+            for group in ("podium", "body", "roof"):
+                e = doc["buildings"][bid].get(group)
+                if e:
+                    items.setdefault(e["family"], []).append(hex_to_lab(e["colour"]))
+    return items
+
+
+def kmeans(X, k, seed=0, iters=50, tries=8):
+    """固定種子嘅 k-means（Lab）：同一份輸入永遠同一結果；輸出按光暗排"""
+    X = np.asarray(X, float)
+    uniq = np.unique(np.round(X, 3), axis=0)
+    if len(uniq) <= k:
+        return uniq[np.argsort(uniq[:, 0], kind="stable")]
+    rs = np.random.default_rng(seed)
+    best = None
+    for _ in range(tries):
+        C = [X[rs.integers(len(X))]]
+        while len(C) < k:
+            d2 = np.min(((X[:, None] - np.array(C)[None]) ** 2).sum(2), 1)
+            C.append(X[rs.choice(len(X), p=d2 / d2.sum())])
+        C = np.array(C)
+        for _ in range(iters):
+            lab = np.argmin(((X[:, None] - C[None]) ** 2).sum(2), 1)
+            C2 = np.array([X[lab == j].mean(0) if (lab == j).any() else C[j] for j in range(k)])
+            if np.allclose(C2, C):
+                break
+            C = C2
+        inertia = float(((X - C[lab]) ** 2).sum())
+        if best is None or inertia < best[0]:
+            best = (inertia, C)
+    C = best[1]
+    return C[np.argsort(C[:, 0], kind="stable")]
+
+
+def palette_strip(family, rgb, i):
+    if family == "TL":
+        frame = max(FRAMES, key=lambda f: float(np.sum((hex_to_lab("#%02x%02x%02x" % f) -
+                                                        hex_to_lab("#%02x%02x%02x" % rgb)) ** 2)))
+        return strip_tonglau(rgb, frame, laundry_p=LAUNDRY[i % 4], grille=(30, 120, 120) if i % 3 == 2 else None)
+    if family == "COMP":
+        return strip_composite(rgb, (190, 190, 190) if i % 2 == 0 else (150, 150, 150), grille_cages=i % 2 == 1)
+    if family == "TOWER":
+        return strip_tower(rgb)
+    if family == "COMM":
+        return strip_stone(rgb)
+    if family == "GLASS":
+        return strip_glass(rgb)
+    raise ValueError(family)
+
+
+def draw_palette(img, region):
+    """每個家族 k-means 出幾隻代表色，每隻畫一格；每格用自己嘅隨機種子（改一格唔會影響其他）"""
+    colours = load_colours()
+    slot = 0
+    for family, k in PALETTE_SLOTS.items():
+        if not colours.get(family):
+            continue
+        for i, lab in enumerate(kmeans(colours[family], k)):
+            rgb = lab_to_rgb(lab)
+            name = f"P_{family}_{i}"
+            x, y, w, h = (slot % 2) * 512, PALETTE_Y + (slot // 2) * 64, 512, 64
+            rng.seed(name)
+            tile = Image.new("RGB", (w, h), INK)
+            td = ImageDraw.Draw(tile)
+            if family == "ROOF":
+                draw_roof(tile, td, (0, 0, w - 1, h - 1), rgb)
+            else:
+                palette_strip(family, rgb, i)(tile, td, w, h)
+            img.paste(tile, (x, y))
+            region(name, x, y, w, h, 24.0, 3.0, "roof" if family == "ROOF" else "upper",
+                   family=family, colour="#%02x%02x%02x" % rgb, bayM=BAY_M.get(family))
+            slot += 1
+    return slot
+
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
-    img = Image.new("RGB", (SIZE, SIZE), INK)
+    img = Image.new("RGB", (SIZE, HEIGHT), INK)
     d = ImageDraw.Draw(img)
-    layout = {"size": SIZE, "regions": {}}
+    layout = {"size": SIZE, "height": HEIGHT, "regions": {}}
 
-    def region(name, x, y, w, h, meters_w, meters_h, kind):
+    def region(name, x, y, w, h, meters_w, meters_h, kind, **extra):
         layout["regions"][name] = {"x": x, "y": y, "w": w, "h": h,
-                                   "metersW": meters_w, "metersH": meters_h, "kind": kind}
+                                   "metersW": meters_w, "metersH": meters_h, "kind": kind,
+                                   **{k: v for k, v in extra.items() if v is not None}}
 
     for i, (name, fn) in enumerate(UPPER):
         col, row = i % 2, i // 2
@@ -592,7 +694,8 @@ def main():
         tile = Image.new("RGB", (w, h), INK)
         fn(tile, ImageDraw.Draw(tile), w, h)
         img.paste(tile, (x, y))
-        region(name, x, y, w, h, 24.0, 3.0, "upper")
+        region(name, x, y, w, h, 24.0, 3.0, "upper",
+               bayM=BAY_M.get(name) or BAY_M.get(name.split("_")[0]))
 
     for i, (name, fn) in enumerate(SHOPS):
         col, row = i % 2, i // 2
@@ -630,13 +733,16 @@ def main():
         draw_sign(img, d, (x, y, x + 63, y + 95), text, bg, fg)
         region(f"SIGN_{i:02d}", x, y, 64, 96, 1.6, 2.4, "sign")
 
+    n_palette = draw_palette(img, region)
+
     png = os.path.join(OUT_DIR, "hk_comic_atlas.png")
     webp = os.path.join(OUT_DIR, "hk_comic_atlas.webp")
     img.save(png, optimize=True)
     img.save(webp, lossless=True, method=6)
     with open(os.path.join(OUT_DIR, "atlas_layout.json"), "w", encoding="utf-8") as f:
         json.dump(layout, f, ensure_ascii=False, indent=2)
-    print(f"atlas -> {png} ({os.path.getsize(png)//1024} KB), {webp} ({os.path.getsize(webp)//1024} KB)")
+    print(f"atlas -> {png} ({os.path.getsize(png)//1024} KB), {webp} ({os.path.getsize(webp)//1024} KB)；"
+          f"真實色板 {n_palette} 格")
 
 
 if __name__ == "__main__":

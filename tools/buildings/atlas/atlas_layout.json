@@ -1,5 +1,6 @@
 {
   "size": 1024,
+  "height": 2048,
   "regions": {
     "TL_cream": {
       "x": 0,
@@ -8,7 +9,8 @@
       "h": 64,
       "metersW": 24.0,
       "metersH": 3.0,
-      "kind": "upper"
+      "kind": "upper",
+      "bayM": 3.0
     },
     "TL_green": {
       "x": 512,
@@ -17,7 +19,8 @@
       "h": 64,
       "metersW": 24.0,
       "metersH": 3.0,
-      "kind": "upper"
+      "kind": "upper",
+      "bayM": 3.0
     },
     "TL_yellow": {
       "x": 0,
@@ -26,7 +29,8 @@
       "h": 64,
       "metersW": 24.0,
       "metersH": 3.0,
-      "kind": "upper"
+      "kind": "upper",
+      "bayM": 3.0
     },
     "TL_pink": {
       "x": 512,
@@ -35,7 +39,8 @@
       "h": 64,
       "metersW": 24.0,
       "metersH": 3.0,
-      "kind": "upper"
+      "kind": "upper",
+      "bayM": 3.0
     },
     "COMP_blue": {
       "x": 0,
@@ -44,7 +49,8 @@
       "h": 64,
       "metersW": 24.0,
       "metersH": 3.0,
-      "kind": "upper"
+      "kind": "upper",
+      "bayM": 1.5
     },
     "COMP_grey": {
       "x": 512,
@@ -53,7 +59,8 @@
       "h": 64,
       "metersW": 24.0,
       "metersH": 3.0,
-      "kind": "upper"
+      "kind": "upper",
+      "bayM": 1.5
     },
     "TOWER_beige": {
       "x": 0,
@@ -62,7 +69,8 @@
       "h": 64,
       "metersW": 24.0,
       "metersH": 3.0,
-      "kind": "upper"
+      "kind": "upper",
+      "bayM": 3.0
     },
     "TOWER_pink": {
       "x": 512,
@@ -71,7 +79,8 @@
       "h": 64,
       "metersW": 24.0,
       "metersH": 3.0,
-      "kind": "upper"
+      "kind": "upper",
+      "bayM": 3.0
     },
     "TOWER_teal": {
       "x": 0,
@@ -80,7 +89,8 @@
       "h": 64,
       "metersW": 24.0,
       "metersH": 3.0,
-      "kind": "upper"
+      "kind": "upper",
+      "bayM": 3.0
     },
     "COMM_glass": {
       "x": 512,
@@ -89,7 +99,8 @@
       "h": 64,
       "metersW": 24.0,
       "metersH": 3.0,
-      "kind": "upper"
+      "kind": "upper",
+      "bayM": 1.5
     },
     "COMM_stone": {
       "x": 0,
@@ -98,7 +109,8 @@
       "h": 64,
       "metersW": 24.0,
       "metersH": 3.0,
-      "kind": "upper"
+      "kind": "upper",
+      "bayM": 1.5
     },
     "SIGN_1F": {
       "x": 512,
@@ -107,7 +119,8 @@
       "h": 64,
       "metersW": 24.0,
       "metersH": 3.0,
-      "kind": "upper"
+      "kind": "upper",
+      "bayM": 3.0
     },
     "BLANK": {
       "x": 0,
@@ -378,6 +391,383 @@
       "metersW": 1.6,
       "metersH": 2.4,
       "kind": "sign"
+    },
+    "P_TL_0": {
+      "x": 0,
+      "y": 1024,
+      "w": 512,
+      "h": 64,
+      "metersW": 24.0,
+      "metersH": 3.0,
+      "kind": "upper",
+      "family": "TL",
+      "colour": "#929ea8",
+      "bayM": 3.0
+    },
+    "P_TL_1": {
+      "x": 512,
+      "y": 1024,
+      "w": 512,
+      "h": 64,
+      "metersW": 24.0,
+      "metersH": 3.0,
+      "kind": "upper",
+      "family": "TL",
+      "colour": "#b0a597",
+      "bayM": 3.0
+    },
+    "P_TL_2": {
+      "x": 0,
+      "y": 1088,
+      "w": 512,
+      "h": 64,
+      "metersW": 24.0,
+      "metersH": 3.0,
+      "kind": "upper",
+      "family": "TL",
+      "colour": "#d29da2",
+      "bayM": 3.0
+    },
+    "P_TL_3": {
+      "x": 512,
+      "y": 1088,
+      "w": 512,
+      "h": 64,
+      "metersW": 24.0,
+      "metersH": 3.0,
+      "kind": "upper",
+      "family": "TL",
+      "colour": "#c9b088",
+      "bayM": 3.0
+    },
+    "P_TL_4": {
+      "x": 0,
+      "y": 1152,
+      "w": 512,
+      "h": 64,
+      "metersW": 24.0,
+      "metersH": 3.0,
+      "kind": "upper",
+      "family": "TL",
+      "colour": "#d7c8bb",
+      "bayM": 3.0
+    },
+    "P_TL_5": {
+      "x": 512,
+      "y": 1152,
+      "w": 512,
+      "h": 64,
+      "metersW": 24.0,
+      "metersH": 3.0,
+      "kind": "upper",
+      "family": "TL",
+      "colour": "#c1ccdd",
+      "bayM": 3.0
+    },
+    "P_COMP_0": {
+      "x": 0,
+      "y": 1216,
+      "w": 512,
+      "h": 64,
+      "metersW": 24.0,
+      "metersH": 3.0,
+      "kind": "upper",
+      "family": "COMP",
+      "colour": "#af9aa2",
+      "bayM": 1.5
+    },
+    "P_COMP_1": {
+      "x": 512,
+      "y": 1216,
+      "w": 512,
+      "h": 64,
+      "metersW": 24.0,
+      "metersH": 3.0,
+      "kind": "upper",
+      "family": "COMP",
+      "colour": "#91a4b1",
+      "bayM": 1.5
+    },
+    "P_COMP_2": {
+      "x": 0,
+      "y": 1280,
+      "w": 512,
+      "h": 64,
+      "metersW": 24.0,
+      "metersH": 3.0,
+      "kind": "upper",
+      "family": "COMP",
+      "colour": "#aba597",
+      "bayM": 1.5
+    },
+    "P_COMP_3": {
+      "x": 512,
+      "y": 1280,
+      "w": 512,
+      "h": 64,
+      "metersW": 24.0,
+      "metersH": 3.0,
+      "kind": "upper",
+      "family": "COMP",
+      "colour": "#d8b48a",
+      "bayM": 1.5
+    },
+    "P_COMP_4": {
+      "x": 0,
+      "y": 1344,
+      "w": 512,
+      "h": 64,
+      "metersW": 24.0,
+      "metersH": 3.0,
+      "kind": "upper",
+      "family": "COMP",
+      "colour": "#d5c2b9",
+      "bayM": 1.5
+    },
+    "P_COMP_5": {
+      "x": 512,
+      "y": 1344,
+      "w": 512,
+      "h": 64,
+      "metersW": 24.0,
+      "metersH": 3.0,
+      "kind": "upper",
+      "family": "COMP",
+      "colour": "#c5c7d8",
+      "bayM": 1.5
+    },
+    "P_TOWER_0": {
+      "x": 0,
+      "y": 1408,
+      "w": 512,
+      "h": 64,
+      "metersW": 24.0,
+      "metersH": 3.0,
+      "kind": "upper",
+      "family": "TOWER",
+      "colour": "#95a4b6",
+      "bayM": 3.0
+    },
+    "P_TOWER_1": {
+      "x": 512,
+      "y": 1408,
+      "w": 512,
+      "h": 64,
+      "metersW": 24.0,
+      "metersH": 3.0,
+      "kind": "upper",
+      "family": "TOWER",
+      "colour": "#bfa07a",
+      "bayM": 3.0
+    },
+    "P_TOWER_2": {
+      "x": 0,
+      "y": 1472,
+      "w": 512,
+      "h": 64,
+      "metersW": 24.0,
+      "metersH": 3.0,
+      "kind": "upper",
+      "family": "TOWER",
+      "colour": "#b7aea3",
+      "bayM": 3.0
+    },
+    "P_TOWER_3": {
+      "x": 512,
+      "y": 1472,
+      "w": 512,
+      "h": 64,
+      "metersW": 24.0,
+      "metersH": 3.0,
+      "kind": "upper",
+      "family": "TOWER",
+      "colour": "#d1a7b1",
+      "bayM": 3.0
+    },
+    "P_TOWER_4": {
+      "x": 0,
+      "y": 1536,
+      "w": 512,
+      "h": 64,
+      "metersW": 24.0,
+      "metersH": 3.0,
+      "kind": "upper",
+      "family": "TOWER",
+      "colour": "#b8c2d3",
+      "bayM": 3.0
+    },
+    "P_TOWER_5": {
+      "x": 512,
+      "y": 1536,
+      "w": 512,
+      "h": 64,
+      "metersW": 24.0,
+      "metersH": 3.0,
+      "kind": "upper",
+      "family": "TOWER",
+      "colour": "#ddbbaa",
+      "bayM": 3.0
+    },
+    "P_COMM_0": {
+      "x": 0,
+      "y": 1600,
+      "w": 512,
+      "h": 64,
+      "metersW": 24.0,
+      "metersH": 3.0,
+      "kind": "upper",
+      "family": "COMM",
+      "colour": "#9a9aa1",
+      "bayM": 1.5
+    },
+    "P_COMM_1": {
+      "x": 512,
+      "y": 1600,
+      "w": 512,
+      "h": 64,
+      "metersW": 24.0,
+      "metersH": 3.0,
+      "kind": "upper",
+      "family": "COMM",
+      "colour": "#b3becf",
+      "bayM": 1.5
+    },
+    "P_COMM_2": {
+      "x": 0,
+      "y": 1664,
+      "w": 512,
+      "h": 64,
+      "metersW": 24.0,
+      "metersH": 3.0,
+      "kind": "upper",
+      "family": "COMM",
+      "colour": "#e1baa0",
+      "bayM": 1.5
+    },
+    "P_COMM_3": {
+      "x": 512,
+      "y": 1664,
+      "w": 512,
+      "h": 64,
+      "metersW": 24.0,
+      "metersH": 3.0,
+      "kind": "upper",
+      "family": "COMM",
+      "colour": "#cbc5bd",
+      "bayM": 1.5
+    },
+    "P_GLASS_0": {
+      "x": 0,
+      "y": 1728,
+      "w": 512,
+      "h": 64,
+      "metersW": 24.0,
+      "metersH": 3.0,
+      "kind": "upper",
+      "family": "GLASS",
+      "colour": "#557283",
+      "bayM": 1.5
+    },
+    "P_GLASS_1": {
+      "x": 512,
+      "y": 1728,
+      "w": 512,
+      "h": 64,
+      "metersW": 24.0,
+      "metersH": 3.0,
+      "kind": "upper",
+      "family": "GLASS",
+      "colour": "#6b8d9a",
+      "bayM": 1.5
+    },
+    "P_GLASS_2": {
+      "x": 0,
+      "y": 1792,
+      "w": 512,
+      "h": 64,
+      "metersW": 24.0,
+      "metersH": 3.0,
+      "kind": "upper",
+      "family": "GLASS",
+      "colour": "#7390ad",
+      "bayM": 1.5
+    },
+    "P_ROOF_0": {
+      "x": 512,
+      "y": 1792,
+      "w": 512,
+      "h": 64,
+      "metersW": 24.0,
+      "metersH": 3.0,
+      "kind": "roof",
+      "family": "ROOF",
+      "colour": "#728390"
+    },
+    "P_ROOF_1": {
+      "x": 0,
+      "y": 1856,
+      "w": 512,
+      "h": 64,
+      "metersW": 24.0,
+      "metersH": 3.0,
+      "kind": "roof",
+      "family": "ROOF",
+      "colour": "#878e90"
+    },
+    "P_ROOF_2": {
+      "x": 512,
+      "y": 1856,
+      "w": 512,
+      "h": 64,
+      "metersW": 24.0,
+      "metersH": 3.0,
+      "kind": "roof",
+      "family": "ROOF",
+      "colour": "#989187"
+    },
+    "P_ROOF_3": {
+      "x": 0,
+      "y": 1920,
+      "w": 512,
+      "h": 64,
+      "metersW": 24.0,
+      "metersH": 3.0,
+      "kind": "roof",
+      "family": "ROOF",
+      "colour": "#a1a19c"
+    },
+    "P_ROOF_4": {
+      "x": 512,
+      "y": 1920,
+      "w": 512,
+      "h": 64,
+      "metersW": 24.0,
+      "metersH": 3.0,
+      "kind": "roof",
+      "family": "ROOF",
+      "colour": "#b6aa9b"
+    },
+    "P_ROOF_5": {
+      "x": 0,
+      "y": 1984,
+      "w": 512,
+      "h": 64,
+      "metersW": 24.0,
+      "metersH": 3.0,
+      "kind": "roof",
+      "family": "ROOF",
+      "colour": "#b8b4b0"
+    },
+    "P_ROOF_6": {
+      "x": 512,
+      "y": 1984,
+      "w": 512,
+      "h": 64,
+      "metersW": 24.0,
+      "metersH": 3.0,
+      "kind": "roof",
+      "family": "ROOF",
+      "colour": "#afb6bf"
     }
   }
 }
