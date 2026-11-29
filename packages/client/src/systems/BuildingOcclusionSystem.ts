@@ -6,26 +6,66 @@ import * as BABYLON from "@babylonjs/core";
  */
 const ORTHO_RAY_BACKTRACK = 250;
 
+/** 切矮後保留幾高（米，由地面計）：地舖 4.5m（連簷篷）；直招牌（4.6m 起）同以上樓層切走 */
+const CUT_HEIGHT = 4.55;
+/** 大廈 mesh 向地下延伸嘅裙邊（tools/buildings 嘅 SKIRT）：bounding box 最低點 + 呢個 = 地面 */
+const GROUND_SKIRT = 0.5;
+/** 玩家左右幾闊範圍內（米）、水平線以下嘅大廈會切矮 */
+const CUT_HALF_WIDTH = 12;
+/** 水平線以下幾遠之內先處理（米）；再遠已經喺畫面外 */
+const CUT_MAX_DEPTH = 150;
+/** 緩衝（米）：已經切咗嘅大廈要離開範圍多呢個距離先還原，免得喺邊界不停跳 */
+const CUT_HYSTERESIS = 1.5;
+/** 切矮／還原動畫：每秒趨近比例（約 0.25 秒完成） */
+const CUT_RATE = 12;
+/** 遮住玩家時嘅透明度 */
+const GHOST_ALPHA = 0.2;
+/** 唔切嘅時候切割面放喺呢個高度以上（即係唔切） */
+const NO_CUT_MARGIN = 1;
+
+interface GroupState {
+    meshes: BABYLON.AbstractMesh[];
+    /** 目標：切矮 */
+    cut: boolean;
+    /** 而家切位（世界 y）；null = 完全冇切 */
+    cutY: number | null;
+    /** 遮住玩家，淡出中 */
+    ghost: boolean;
+    /** 所有 mesh 共用嘅切割面（改 d 就得，唔使重新設材質） */
+    plane: BABYLON.Plane;
+    ground: number;
+    top: number;
+}
+
+interface GroupBounds {
+    min: BABYLON.Vector3;
+    max: BABYLON.Vector3;
+}
+
 /**
- * 建築物遮擋系統 (Phase 15)
+ * 建築物遮擋系統
  *
- * 當玩家位於建築物後方（被相機與玩家之間的建築物遮擋）時：
- * - 將遮擋的建築物完全隱藏（但保留碰撞）
- * - 確保玩家始終可見
- * - 同一棟建築的多個部件會被當作整體處理
+ * 等距鏡頭下，玩家前面（離鏡頭近過玩家、畫面上低過玩家）嘅大廈會擋住佢行緊嘅路：
+ * - **切矮**：中心喺玩家水平線以下、同玩家左右相距 CUT_HALF_WIDTH 米內嘅大廈，切到地舖高度
+ *   （材質切割面，唔透明、唔使排序）；保留地舖同簷篷，仍然睇到邊度有牆
+ * - **淡出**：仍然遮住玩家嘅部分（切剩嘅地舖、或者側面伸出嚟嘅大廈）成棟變 20% 透明
+ * - 同一棟建築的多個部件會被當作整體處理；碰撞唔受影響
  *
  * 支援點擊建築物後移動到建築後方的地形座標
  */
 export class BuildingOcclusionSystem {
     private scene: BABYLON.Scene;
     private buildingMeshes: BABYLON.AbstractMesh[] = [];
+    private buildingSet: Set<BABYLON.AbstractMesh> = new Set();
     private terrainMeshes: BABYLON.AbstractMesh[] = [];
-    private occludedBuildings: Set<BABYLON.AbstractMesh> = new Set();
 
     // 建築物分組：base name -> mesh[]
     private buildingGroups: Map<string, BABYLON.AbstractMesh[]> = new Map();
     // mesh -> group base name 的反向查找
     private meshToGroup: Map<BABYLON.AbstractMesh, string> = new Map();
+    // group base name -> 切矮／淡出狀態
+    private groupStates: Map<string, GroupState> = new Map();
+    private clipVariantWarmed = false;
 
     constructor(scene: BABYLON.Scene) {
         this.scene = scene;
@@ -74,21 +114,15 @@ export class BuildingOcclusionSystem {
      * 設定建築物 mesh 列表並建立分組
      */
     setBuildingMeshes(meshes: BABYLON.AbstractMesh[]): void {
-        this.buildingMeshes = meshes;
+        this.restoreAll();
+        this.buildingMeshes = [];
+        this.buildingSet.clear();
         this.buildingGroups.clear();
         this.meshToGroup.clear();
-
-        // 建立分組
+        this.groupStates.clear();
         for (const mesh of meshes) {
-            const baseName = this.extractBuildingBaseName(mesh.name);
-
-            if (!this.buildingGroups.has(baseName)) {
-                this.buildingGroups.set(baseName, []);
-            }
-            this.buildingGroups.get(baseName)!.push(mesh);
-            this.meshToGroup.set(mesh, baseName);
+            this.addBuildingMesh(mesh);
         }
-
     }
 
     /**
@@ -113,8 +147,9 @@ export class BuildingOcclusionSystem {
      *   （例如地舖層與上層樓層分開擺放，但要視為同一棟大廈）。
      */
     addBuildingMesh(mesh: BABYLON.AbstractMesh, groupId?: string): void {
-        if (!this.buildingMeshes.includes(mesh)) {
+        if (!this.buildingSet.has(mesh)) {
             this.buildingMeshes.push(mesh);
+            this.buildingSet.add(mesh);
         }
         const baseName = groupId ?? this.extractBuildingBaseName(mesh.name);
         if (!this.buildingGroups.has(baseName)) {
@@ -125,6 +160,15 @@ export class BuildingOcclusionSystem {
             group.push(mesh);
         }
         this.meshToGroup.set(mesh, baseName);
+        const state = this.groupStates.get(baseName);
+        if (state) {
+            if (!state.meshes.includes(mesh)) state.meshes.push(mesh);
+        } else {
+            this.groupStates.set(baseName, {
+                meshes: group, cut: false, cutY: null, ghost: false,
+                plane: new BABYLON.Plane(0, 1, 0, 0), ground: 0, top: 0,
+            });
+        }
     }
 
     /**
@@ -137,149 +181,231 @@ export class BuildingOcclusionSystem {
     }
 
     /**
-     * 更新建築物遮擋效果
-     * 在每幀調用此方法
+     * 更新建築物遮擋效果，每幀調用
      *
-     * @param playerPosition 玩家位置
+     * @param playerPosition 玩家位置（腳底）
      * @param camera 相機
+     * @param dtSeconds 距離上一幀幾多秒；省略就用引擎嘅 delta time（測試可以傳固定值）
      */
-    update(playerPosition: BABYLON.Vector3, camera: BABYLON.Camera): void {
-        const cameraPos = camera.position;
-        const occludedGroups = new Set<string>();
+    update(playerPosition: BABYLON.Vector3, camera: BABYLON.Camera, dtSeconds?: number): void {
+        const engineDt = this.scene.getEngine().getDeltaTime() / 1000;
+        const dt = Math.min(0.1, dtSeconds ?? (engineDt > 0 ? engineDt : 1 / 60));
+        this.warmClipVariant();
 
-        // 計算相機到玩家的水平方向（用於左右偏移）
-        const toPlayer = playerPosition.subtract(cameraPos);
-        const horizontalDir = new BABYLON.Vector3(toPlayer.x, 0, toPlayer.z).normalize();
-        const rightDir = BABYLON.Vector3.Cross(BABYLON.Vector3.Up(), horizontalDir).normalize();
+        // 鏡頭水平方向：f = 望入去（越大越遠離鏡頭），r = 畫面左右
+        const fwd = camera.getForwardRay(1).direction;
+        const f = new BABYLON.Vector3(fwd.x, 0, fwd.z);
+        if (f.lengthSquared() < 1e-8) f.set(0, 0, 1);
+        f.normalize();
+        const r = new BABYLON.Vector3(f.z, 0, -f.x);
+        const playerDepth = BABYLON.Vector3.Dot(playerPosition, f);
+        const playerLateral = BABYLON.Vector3.Dot(playerPosition, r);
 
-        // 射多條射線來覆蓋玩家的整個身體和周圍區域
-        // 1. 垂直覆蓋：從腳部到頭頂上方（0, 0.5, 1.0, 1.5, 2.0, 3.0, 5.0）
-        // 2. 水平覆蓋：中間、左邊、右邊
-        const verticalOffsets = [0, 0.5, 1.0, 1.5, 2.0, 3.0, 5.0];
-        const horizontalOffsets = [0, -0.5, 0.5];  // 中間、左、右
+        // 1. 切矮：水平線以下、左右範圍內
+        const coverCandidates: GroupState[] = [];
+        for (const state of this.groupStates.values()) {
+            const b = this.groupBounds(state.meshes);
+            if (!b) {
+                state.cut = false;
+                if (state.cutY !== null) this.setCut(state, null);
+                if (state.ghost) this.setGhost(state, false);
+                continue;
+            }
+            state.ground = b.min.y + GROUND_SKIRT;
+            state.top = b.max.y;
+            const { depthMin, depthMax, latMin, latMax } = this.project(b, f, r);
+            const depthCenter = (depthMin + depthMax) / 2;
+            const margin = state.cut ? CUT_HYSTERESIS : 0;
+            const inFront = depthCenter < playerDepth + margin && depthCenter > playerDepth - CUT_MAX_DEPTH;
+            const inBand = latMax > playerLateral - (CUT_HALF_WIDTH + margin)
+                && latMin < playerLateral + (CUT_HALF_WIDTH + margin);
+            state.cut = inFront && inBand && state.top - state.ground > CUT_HEIGHT + 0.2;
+            this.animateCut(state, dt);
 
-        const rayTargets: BABYLON.Vector3[] = [];
-        for (const vOffset of verticalOffsets) {
-            for (const hOffset of horizontalOffsets) {
-                const target = playerPosition.add(
-                    new BABYLON.Vector3(0, vOffset, 0)
-                ).add(rightDir.scale(hOffset));
-                rayTargets.push(target);
+            // 有機會遮住玩家：左右覆蓋玩家、有部分喺玩家前面
+            if (latMax > playerLateral - 1.5 && latMin < playerLateral + 1.5 && depthMin < playerDepth + 0.5) {
+                coverCandidates.push(state);
+            } else if (state.ghost) {
+                this.setGhost(state, false);
             }
         }
 
-        // 正交相機會畫埋相機「後面」嘅嘢（minZ 係負數），所以同一條視線上、比相機
-        // 位置更遠嘅高樓一樣會遮住玩家。射線要由視線後方好遠開始，沿相機方向平行射向
-        // 玩家，否則 40m 以上嘅大廈永遠唔會淡出。
+        // 2. 淡出：切剩嘅部分仍然遮住玩家
+        const covering = this.findCovering(playerPosition, camera, coverCandidates, r);
+        for (const state of coverCandidates) {
+            const ghost = covering.has(state);
+            if (ghost !== state.ghost) this.setGhost(state, ghost);
+        }
+    }
+
+    /** 由玩家身體向鏡頭射線（腳到頭頂以上、左中右），只計畫面上睇得到嘅面：切位以下、面向鏡頭 */
+    private findCovering(
+        playerPosition: BABYLON.Vector3,
+        camera: BABYLON.Camera,
+        candidates: GroupState[],
+        rightDir: BABYLON.Vector3
+    ): Set<GroupState> {
+        const covering = new Set<GroupState>();
+        if (candidates.length === 0) return covering;
+
+        const verticalOffsets = [0, 0.5, 1.0, 1.5, 2.0, 3.0, 5.0];
+        const horizontalOffsets = [0, -0.5, 0.5];  // 中間、左、右
         const isOrtho = camera.mode === BABYLON.Camera.ORTHOGRAPHIC_CAMERA;
+        // 正交相機會畫埋相機「後面」嘅嘢（minZ 係負數），所以射線要由視線後方好遠開始，
+        // 沿相機方向平行射向玩家，否則 40m 以上嘅大廈永遠唔會淡出
         const forward = isOrtho ? camera.getForwardRay(1).direction : null;
-
-        for (const target of rayTargets) {
-            let ray: BABYLON.Ray;
-            if (forward) {
-                const origin = target.subtract(forward.scale(ORTHO_RAY_BACKTRACK));
-                ray = new BABYLON.Ray(origin, forward, ORTHO_RAY_BACKTRACK + 5);
-            } else {
-                const direction = target.subtract(cameraPos).normalize();
-                const distance = BABYLON.Vector3.Distance(cameraPos, target) + 5;
-                ray = new BABYLON.Ray(cameraPos, direction, distance);
+        const rays: BABYLON.Ray[] = [];
+        for (const vOffset of verticalOffsets) {
+            for (const hOffset of horizontalOffsets) {
+                const target = playerPosition.add(new BABYLON.Vector3(0, vOffset, 0)).add(rightDir.scale(hOffset));
+                if (forward) {
+                    rays.push(new BABYLON.Ray(target.subtract(forward.scale(ORTHO_RAY_BACKTRACK)), forward,
+                        ORTHO_RAY_BACKTRACK + 5));
+                } else {
+                    const cameraPos = camera.globalPosition;
+                    rays.push(new BABYLON.Ray(cameraPos, target.subtract(cameraPos).normalize(),
+                        BABYLON.Vector3.Distance(cameraPos, target) + 5));
+                }
             }
+        }
 
-            // 使用 multiPickWithRay 一次找出所有被射線穿過的建築物
-            const hits = this.scene.multiPickWithRay(ray, (mesh) => {
-                return this.buildingMeshes.includes(mesh);
-            });
-
-            if (hits) {
-                for (const hit of hits) {
-                    if (hit.hit && hit.pickedMesh) {
-                        const groupName = this.meshToGroup.get(hit.pickedMesh);
-                        if (groupName) {
-                            occludedGroups.add(groupName);
-                        }
+        for (const state of candidates) {
+            for (const mesh of state.meshes) {
+                if (covering.has(state)) break;
+                if (!mesh.isEnabled() || !mesh.isVisible) continue;
+                const world = mesh.getWorldMatrix();
+                const inv = world.clone().invert();
+                const c = mesh.getBoundingInfo().boundingBox.centerWorld;
+                const localCut = state.cutY === null ? Infinity
+                    : BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(c.x, state.cutY, c.z), inv).y;
+                const normals = mesh.getVerticesData(BABYLON.VertexBuffer.NormalKind);
+                const visibleFace: BABYLON.TrianglePickingPredicate = (p0, p1, p2, ray, i0) => {
+                    if (Math.min(p0.y, p1.y, p2.y) >= localCut) return false;  // 已經切走
+                    if (normals) {
+                        const k = i0 * 3;
+                        const d = ray.direction;
+                        if (normals[k] * d.x + normals[k + 1] * d.y + normals[k + 2] * d.z >= 0) return false;  // 背面
+                    }
+                    return true;
+                };
+                for (const ray of rays) {
+                    const hit = mesh.intersects(BABYLON.Ray.Transform(ray, inv), false, visibleFace, false, world);
+                    if (hit.hit && hit.pickedPoint && (state.cutY === null || hit.pickedPoint.y <= state.cutY + 0.05)) {
+                        covering.add(state);
+                        break;
                     }
                 }
             }
         }
-
-        // 計算新的遮擋 mesh 集合（整個群組）
-        const newlyOccluded = new Set<BABYLON.AbstractMesh>();
-        for (const groupName of occludedGroups) {
-            const group = this.buildingGroups.get(groupName);
-            if (group) {
-                for (const mesh of group) {
-                    newlyOccluded.add(mesh);
-                }
-            }
-        }
-
-        // 設定透明度
-        for (const building of newlyOccluded) {
-            if (!this.occludedBuildings.has(building)) {
-                this.setBuildingVisibility(building, false);
-            }
-        }
-
-        // 恢復不再遮擋的建築物
-        for (const building of this.occludedBuildings) {
-            if (!newlyOccluded.has(building)) {
-                this.setBuildingVisibility(building, true);
-            }
-        }
-
-        // 更新遮擋列表
-        this.occludedBuildings = newlyOccluded;
+        return covering;
     }
 
-    /**
-     * 設定建築物透明度（遮擋時變為 20% 透明）
-     */
-    private setBuildingVisibility(building: BABYLON.AbstractMesh, visible: boolean): void {
-        const targetAlpha = visible ? 1.0 : 0.2;
+    /** 一組 mesh 嘅世界 bounding box（只計啟用咗嘅）；全部隱藏就 null */
+    private groupBounds(meshes: BABYLON.AbstractMesh[]): GroupBounds | null {
+        let min: BABYLON.Vector3 | null = null;
+        let max: BABYLON.Vector3 | null = null;
+        for (const mesh of meshes) {
+            if (!mesh.isEnabled()) continue;
+            const bb = mesh.getBoundingInfo().boundingBox;
+            if (min && max) {
+                min.minimizeInPlace(bb.minimumWorld);
+                max.maximizeInPlace(bb.maximumWorld);
+            } else {
+                min = bb.minimumWorld.clone();
+                max = bb.maximumWorld.clone();
+            }
+        }
+        return min && max ? { min, max } : null;
+    }
 
-        // 設定主 mesh 透明度
-        this.setMeshAlpha(building, targetAlpha);
+    /** bounding box 四個底角投影到鏡頭水平方向（深度）同左右 */
+    private project(b: GroupBounds, f: BABYLON.Vector3, r: BABYLON.Vector3) {
+        let depthMin = Infinity, depthMax = -Infinity, latMin = Infinity, latMax = -Infinity;
+        for (const x of [b.min.x, b.max.x]) {
+            for (const z of [b.min.z, b.max.z]) {
+                const d = x * f.x + z * f.z;
+                const l = x * r.x + z * r.z;
+                depthMin = Math.min(depthMin, d);
+                depthMax = Math.max(depthMax, d);
+                latMin = Math.min(latMin, l);
+                latMax = Math.max(latMax, l);
+            }
+        }
+        return { depthMin, depthMax, latMin, latMax };
+    }
 
-        // 處理子 mesh
-        building.getChildMeshes().forEach((child) => {
-            this.setMeshAlpha(child, targetAlpha);
+    /** 切位向目標移動（切矮：頂 → 地舖；還原：地舖 → 頂，到頂就移除切割面） */
+    private animateCut(state: GroupState, dt: number): void {
+        const full = state.top + NO_CUT_MARGIN;
+        if (state.cutY === null && !state.cut) return;
+        const from = state.cutY ?? full;  // 啱啱開始切：由頂開始落
+        const target = state.cut ? state.ground + CUT_HEIGHT : full;
+        let y = from + (target - from) * (1 - Math.exp(-CUT_RATE * dt));
+        if (Math.abs(target - y) < 0.05) y = target;
+        this.setCut(state, !state.cut && y >= full - 0.05 ? null : y);
+    }
+
+    private setCut(state: GroupState, y: number | null): void {
+        const had = state.cutY !== null;
+        state.cutY = y;
+        if (y !== null) state.plane.d = -y;  // Babylon 會 discard 正面嗰邊：y - cutY > 0 即係切位以上
+        if (had === (y !== null)) return;    // 只係郁切位，材質已經指住同一個 plane
+        this.forEachMaterial(state, (mat) => {
+            mat.clipPlane = y === null ? null : state.plane;
         });
     }
 
-    /**
-     * 設定單個 mesh 的透明度
-     *
-     * Phase 2（量產大廈 instancing）：MapOverrideSystem 擺放的資產同款會
-     * 共用同一份材質（InstancedMesh），若像底圖大廈咁樣直接改
-     * `material.alpha`，會令全地圖同款資產一齊變透明。故先判斷是否
-     * instance（有已註冊的 `instancedBuffers.color`），是就改寫該
-     * instance 專屬的 vertex color alpha；否則行返底圖大廈原有的
-     * material.alpha 路徑（行為完全不變）。
-     */
-    private setMeshAlpha(mesh: BABYLON.AbstractMesh, alpha: number): void {
-        // 擺放的資產是 InstancedMesh，本身冇材質，材質在 source mesh 上。
-        // MapOverrideSystem 為「每個遮擋群組」建立獨立樣板（因此獨立材質），
-        // 所以改 source 的 material.alpha 只會影響同一群組的實例。
-        const target: BABYLON.AbstractMesh =
-            mesh instanceof BABYLON.InstancedMesh ? mesh.sourceMesh : mesh;
-
-        if (!target.material) return;
-        const mesh_ = target;
-
-        // 設定透明度
-        if (mesh_.material instanceof BABYLON.PBRMaterial) {
-            mesh_.material.alpha = alpha;
-            mesh_.material.transparencyMode = alpha < 1.0
-                ? BABYLON.Material.MATERIAL_ALPHABLEND
-                : BABYLON.Material.MATERIAL_OPAQUE;
-        } else if (mesh_.material instanceof BABYLON.StandardMaterial) {
-            mesh_.material.alpha = alpha;
-            mesh_.material.transparencyMode = alpha < 1.0
-                ? BABYLON.Material.MATERIAL_ALPHABLEND
-                : BABYLON.Material.MATERIAL_OPAQUE;
-        }
+    private setGhost(state: GroupState, ghost: boolean): void {
+        state.ghost = ghost;
+        const alpha = ghost ? GHOST_ALPHA : 1.0;
+        this.forEachMaterial(state, (mat) => {
+            if (mat instanceof BABYLON.PBRMaterial || mat instanceof BABYLON.StandardMaterial) {
+                mat.alpha = alpha;
+                mat.transparencyMode = alpha < 1.0
+                    ? BABYLON.Material.MATERIAL_ALPHABLEND
+                    : BABYLON.Material.MATERIAL_OPAQUE;
+            }
+        });
         // 註：透明度與碰撞無關，不在此變更 checkCollisions
-        // （既有建築在載入時已設好碰撞；新增建築改用獨立方塊碰撞體）
+    }
+
+    /**
+     * 對一組（連子 mesh）嘅材質做嘢。
+     * 擺放的資產是 InstancedMesh，本身冇材質，材質在 source mesh 上；
+     * MapOverrideSystem 為「每個遮擋群組」建立獨立樣板（因此獨立材質），
+     * 所以改 source 的材質只會影響同一群組的實例。底圖大廈每棟都有自己複製嘅材質。
+     */
+    private forEachMaterial(state: GroupState, fn: (mat: BABYLON.Material) => void): void {
+        const seen = new Set<BABYLON.Material>();
+        const visit = (mesh: BABYLON.AbstractMesh) => {
+            const target = mesh instanceof BABYLON.InstancedMesh ? mesh.sourceMesh : mesh;
+            const mat = target.material;
+            if (mat && !seen.has(mat)) {
+                seen.add(mat);
+                fn(mat);
+            }
+        };
+        for (const mesh of state.meshes) {
+            visit(mesh);
+            mesh.getChildMeshes().forEach(visit);
+        }
+    }
+
+    /** 預先編譯「有切割面」嘅 shader（所有大廈材質一樣，編譯一次就全部共用），免得第一次切矮嗰下閃一閃 */
+    private warmClipVariant(): void {
+        if (this.clipVariantWarmed) return;
+        const mesh = this.buildingMeshes.find((m) => !(m instanceof BABYLON.InstancedMesh) && m.material);
+        if (!mesh || !mesh.material) return;
+        this.clipVariantWarmed = true;
+        mesh.material.forceCompilationAsync(mesh, { clipPlane: true }).catch(() => undefined);
+    }
+
+    private restoreAll(): void {
+        for (const state of this.groupStates.values()) {
+            state.cut = false;
+            if (state.cutY !== null) this.setCut(state, null);
+            if (state.ghost) this.setGhost(state, false);
+        }
     }
 
     /**
@@ -348,7 +474,7 @@ export class BuildingOcclusionSystem {
      * 檢查一個 mesh 是否是建築物
      */
     isBuilding(mesh: BABYLON.AbstractMesh): boolean {
-        return this.buildingMeshes.includes(mesh);
+        return this.buildingSet.has(mesh);
     }
 
     /**
@@ -358,16 +484,28 @@ export class BuildingOcclusionSystem {
         return this.terrainMeshes.includes(mesh);
     }
 
+    /** 而家切矮咗／淡出緊嘅建築群組（除錯、測試用） */
+    getDebugState(): { cut: string[]; ghost: string[] } {
+        const cut: string[] = [];
+        const ghost: string[] = [];
+        for (const [name, state] of this.groupStates) {
+            if (state.cutY !== null) cut.push(name);
+            if (state.ghost) ghost.push(name);
+        }
+        return { cut, ghost };
+    }
+
     /**
      * 清理資源
      */
     dispose(): void {
-        // 恢復所有建築物為可見
-        for (const building of this.occludedBuildings) {
-            this.setBuildingVisibility(building, true);
-        }
-        this.occludedBuildings.clear();
+        // 恢復所有建築物
+        this.restoreAll();
+        this.groupStates.clear();
+        this.buildingGroups.clear();
+        this.meshToGroup.clear();
         this.buildingMeshes = [];
+        this.buildingSet.clear();
         this.terrainMeshes = [];
     }
 }
