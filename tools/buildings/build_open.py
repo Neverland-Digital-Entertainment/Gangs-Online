@@ -5,7 +5,7 @@
 
 讀：
   data/<pack>.json             休憩處、街市、圍欄設定（本地街道座標 u/v，同大廈 data 一樣）
-  data/<builtFrom>.json        已砌嘅大廈：有大廈嘅街段唔會圍
+  data/<builtFrom>.json        已砌嘅大廈：有大廈嘅街段唔會圍（大廈包 data JSON，或者 bake_city.py 嘅 footprints.json）
   atlas/hk_props_atlas.webp    道具貼圖（make_props_atlas.py 產生）
   底圖 GLB                     材質 road = 馬路、walk = 街段（連行人路）
 
@@ -468,6 +468,9 @@ def main():
     built = []
     for name in data.get("builtFrom", []):
         bd = json.load(open(os.path.join(os.path.dirname(data_path), name), encoding="utf-8"))
+        if bd.get("format") == "gangs-online/footprints@1":   # bake_city.py 砌咗嘅真實大廈輪廓
+            built += [Polygon(p).buffer(0) for p in bd["polygons"]]
+            continue
         for b in bd["buildings"]:
             for p in b["parts"]:
                 if p.get("base", 0) <= 0:
@@ -595,6 +598,27 @@ def main():
                 for hole in piece.interiors:
                     railing(g, list(hole.coords)[:-1], va.get("railing", "METAL_GREY"))
                 emit(vid, f"未砌街段 {k} 圍欄", "prop", g, gy, ["vacant", "fence"])
+
+        # 有大廈嘅街段入面嘅空地：逐塊對過航拍圖先寫入 data 嘅 "lots"（唔會自動圍：
+        # 底圖將部分行人街都當 walk，自動搵空位會連街都圍埋）
+        inset_all = unary_union([b.buffer(-va["inset"], join_style="mitre") for b in blocks])
+        for lt in va.get("lots", []):
+            r = lt["rect"]
+            lot = inset_all.intersection(box(r[0], r[2], r[1], r[3])).difference(built.buffer(1.0))
+            for p in park_polys:
+                lot = lot.difference(p.buffer(1.0))
+            lot = lot.buffer(-1.0, join_style="mitre").buffer(1.0, join_style="mitre").simplify(0.5)
+            pieces = sorted([q for q in polys_of(lot) if q.area >= va.get("minArea", 150)], key=lambda q: -q.area)
+            for j, piece in enumerate(pieces):
+                vid = lt["id"] + (f"_{j + 1}" if j else "")
+                c = piece.centroid
+                origin = (round(c.x, 2), round(c.y, 2))
+                gd = Geo(atlas, origin)
+                ground(gd, piece, "VACANT")
+                emit(vid + "_ground", f"{lt['name']} 地面（{piece.area:.0f}m²）", "decal", gd, gy, ["vacant", "ground"])
+                g = Geo(atlas, origin)
+                railing(g, list(piece.exterior.coords)[:-1], va.get("railing", "METAL_GREY"))   # 入面嘅大廈唔使圍
+                emit(vid, f"{lt['name']} 圍欄", "prop", g, gy, ["vacant", "fence"])
 
     with open(os.path.join(out_dir, "manifest.json"), "w", encoding="utf-8") as f:
         json.dump(manifest, f, ensure_ascii=False, indent=2)

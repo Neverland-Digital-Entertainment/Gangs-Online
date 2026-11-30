@@ -1,3 +1,7 @@
 __pycache__/
 # lookdev 試驗包：可以由 data/11-NW-19D_lookdev_*.json 重新產生（寫實版每包約 37MB），唔入 git
 out/*-lookdev*/
+# 地政總署原始數據（解壓咗嘅 FBX，好大，唔入 repo）
+source/
+# 樓高壓縮版城市大廈（bake_city.py --hscale 產生）
+out/*-city/*_h[0-9]*

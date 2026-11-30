@@ -1,0 +1,2318 @@
+[
+ {
+  "id": "B354271979101063C0",
+  "members": [
+   "B354271979101063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_green",
+  "height": 24.2,
+  "tiers": 2,
+  "tris": 189,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354281978601063C0",
+  "members": [
+   "B354281978601063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_pink",
+  "height": 22.2,
+  "tiers": 1,
+  "tris": 60,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354301978201063C0",
+  "members": [
+   "B354301978201063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_yellow",
+  "height": 23.2,
+  "tiers": 3,
+  "tris": 198,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354331975801063C0",
+  "members": [
+   "B354331975801063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_green",
+  "height": 22.3,
+  "tiers": 2,
+  "tris": 109,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354371974901063C0",
+  "members": [
+   "B354371974901063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_grey",
+  "height": 33.3,
+  "tiers": 2,
+  "tris": 191,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354381973201063C0",
+  "members": [
+   "B354381973201063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_blue",
+  "height": 38.2,
+  "tiers": 2,
+  "tris": 565,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354381974401063C0",
+  "members": [
+   "B354381974401063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_grey",
+  "height": 39.0,
+  "tiers": 1,
+  "tris": 278,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354391973601063C0",
+  "members": [
+   "B354391973601063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_grey",
+  "height": 38.2,
+  "tiers": 3,
+  "tris": 375,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354421972401063C0",
+  "members": [
+   "B354421972401063C0",
+   "B354421972402063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_pink",
+  "height": 81.0,
+  "tiers": 4,
+  "tris": 557,
+  "lod": 2,
+  "features": []
+ },
+ {
+  "id": "B354521966601063C0",
+  "members": [
+   "B354521966601063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_blue",
+  "height": 36.1,
+  "tiers": 1,
+  "tris": 474,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354521977601063C0",
+  "members": [
+   "B354521977601063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_pink",
+  "height": 11.0,
+  "tiers": 2,
+  "tris": 104,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354531978901063C0",
+  "members": [
+   "B354531978901063C0"
+  ],
+  "style": "composite",
+  "facade": "LM_GREYGLASS_UP",
+  "height": 16.2,
+  "tiers": 1,
+  "tris": 194,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354541964301063C0",
+  "members": [
+   "B354541964301063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_cream",
+  "height": 23.1,
+  "tiers": 2,
+  "tris": 223,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354581964001063C0",
+  "members": [
+   "B354581964001063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_pink",
+  "height": 23.1,
+  "tiers": 3,
+  "tris": 216,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354601976301063C0",
+  "members": [
+   "B354581976502063C0",
+   "B354601976301063C0",
+   "B354611977101063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_teal",
+  "height": 87.0,
+  "tiers": 4,
+  "tris": 711,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354591963401063C0",
+  "members": [
+   "B354591963401063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_green",
+  "height": 22.5,
+  "tiers": 2,
+  "tris": 140,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354591975101063C0",
+  "members": [
+   "B354591975101063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_grey",
+  "height": 28.2,
+  "tiers": 2,
+  "tris": 129,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354591975601063C0",
+  "members": [
+   "B354591975601063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_grey",
+  "height": 28.3,
+  "tiers": 2,
+  "tris": 131,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354601962701063C0",
+  "members": [
+   "B354601962701063C0"
+  ],
+  "style": "composite",
+  "facade": "LM_GREYGLASS_UP",
+  "height": 32.4,
+  "tiers": 4,
+  "tris": 557,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354601972701063C0",
+  "members": [
+   "B354601972701063C0",
+   "B354651972702063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_pink",
+  "height": 77.7,
+  "tiers": 2,
+  "tris": 513,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354621961501063C1",
+  "members": [
+   "B354621961501063C1",
+   "B354621961702063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "LM_GREYGLASS_UP",
+  "height": 66.1,
+  "tiers": 3,
+  "tris": 559,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354631960501063C0",
+  "members": [
+   "B354631960501063C0",
+   "B354641960602063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "LM_GREYGLASS_UP",
+  "height": 74.5,
+  "tiers": 3,
+  "tris": 629,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354651959201063C0",
+  "members": [
+   "B354651959201063C0",
+   "B354671959202063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_pink",
+  "height": 82.6,
+  "tiers": 5,
+  "tris": 613,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354661974001063C0",
+  "members": [
+   "B354661974001063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_blue",
+  "height": 30.2,
+  "tiers": 2,
+  "tris": 224,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354661974401063C0",
+  "members": [
+   "B354661974401063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_blue",
+  "height": 30.1,
+  "tiers": 2,
+  "tris": 217,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354661974901063C0",
+  "members": [
+   "B354661974901063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_blue",
+  "height": 30.1,
+  "tiers": 1,
+  "tris": 92,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354671967201063C0",
+  "members": [
+   "B354671967201063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_cream",
+  "height": 23.1,
+  "tiers": 1,
+  "tris": 170,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354681973501063C0",
+  "members": [
+   "B354681973501063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_blue",
+  "height": 30.5,
+  "tiers": 3,
+  "tris": 252,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354701967001063C0",
+  "members": [
+   "B354701967001063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_yellow",
+  "height": 23.0,
+  "tiers": 1,
+  "tris": 108,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354711956501063C0",
+  "members": [
+   "B354711956501063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_green",
+  "height": 24.2,
+  "tiers": 1,
+  "tris": 412,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354711969301063C0",
+  "members": [
+   "B354711969301063C0",
+   "B354711969302063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_teal",
+  "height": 68.9,
+  "tiers": 3,
+  "tris": 968,
+  "lod": 2,
+  "features": []
+ },
+ {
+  "id": "B354721956001063C0",
+  "members": [
+   "B354721956001063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_blue",
+  "height": 29.9,
+  "tiers": 3,
+  "tris": 210,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354731955501063C0",
+  "members": [
+   "B354731955501063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_blue",
+  "height": 29.9,
+  "tiers": 2,
+  "tris": 234,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354741953301063C0",
+  "members": [
+   "B354741953301063C0",
+   "B354771953702063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_beige",
+  "height": 81.6,
+  "tiers": 3,
+  "tris": 872,
+  "lod": 1,
+  "features": []
+ },
+ {
+  "id": "B354741955101063C0",
+  "members": [
+   "B354741955101063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_pink",
+  "height": 24.3,
+  "tiers": 2,
+  "tris": 222,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354751954601063C0",
+  "members": [
+   "B354751954601063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_cream",
+  "height": 24.4,
+  "tiers": 2,
+  "tris": 197,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354751966801063C0",
+  "members": [
+   "B354751966801063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_cream",
+  "height": 23.7,
+  "tiers": 1,
+  "tris": 150,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354781967401063C0",
+  "members": [
+   "B354781967401063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_cream",
+  "height": 23.7,
+  "tiers": 3,
+  "tris": 196,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354791964801063C0",
+  "members": [
+   "B354791964801063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_blue",
+  "height": 34.8,
+  "tiers": 3,
+  "tris": 550,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354821950401063C0",
+  "members": [
+   "B354821950401063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_cream",
+  "height": 20.7,
+  "tiers": 3,
+  "tris": 329,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354821950801063C0",
+  "members": [
+   "B354821950801063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_green",
+  "height": 20.7,
+  "tiers": 3,
+  "tris": 394,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354831950001063C0",
+  "members": [
+   "B354831950001063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_grey",
+  "height": 36.2,
+  "tiers": 3,
+  "tris": 303,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354831967201063C0",
+  "members": [
+   "B354831967201063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_green",
+  "height": 23.0,
+  "tiers": 2,
+  "tris": 172,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354841963001063C0",
+  "members": [
+   "B354841963001063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_blue",
+  "height": 33.5,
+  "tiers": 4,
+  "tris": 450,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354851949501063C0",
+  "members": [
+   "B354851949501063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_grey",
+  "height": 36.2,
+  "tiers": 1,
+  "tris": 392,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354851979701063C0",
+  "members": [
+   "B354851979701063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_grey",
+  "height": 26.5,
+  "tiers": 2,
+  "tris": 172,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354871962101063C0",
+  "members": [
+   "B354871962101063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_blue",
+  "height": 25.1,
+  "tiers": 3,
+  "tris": 171,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354871979301063C0",
+  "members": [
+   "B354871979301063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_grey",
+  "height": 26.5,
+  "tiers": 2,
+  "tris": 229,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354881960801063C0",
+  "members": [
+   "B354881960801063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_grey",
+  "height": 32.0,
+  "tiers": 1,
+  "tris": 362,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354881978801063C0",
+  "members": [
+   "B354881978801063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_grey",
+  "height": 26.4,
+  "tiers": 2,
+  "tris": 146,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354891959001063C0",
+  "members": [
+   "B354891959001063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_blue",
+  "height": 34.9,
+  "tiers": 1,
+  "tris": 836,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354891978401063C0",
+  "members": [
+   "B354891978401063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_grey",
+  "height": 26.4,
+  "tiers": 2,
+  "tris": 245,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354931977801063C0",
+  "members": [
+   "B354921977802063C0",
+   "B354931977801063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "LM_GREYGLASS_UP",
+  "height": 84.1,
+  "tiers": 2,
+  "tris": 502,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354941952501063C0",
+  "members": [
+   "B354941952501063C0"
+  ],
+  "style": "low",
+  "facade": "TL_cream",
+  "height": 3.0,
+  "tiers": 1,
+  "tris": 30,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354941953101063C0",
+  "members": [
+   "B354941953101063C0"
+  ],
+  "style": "low",
+  "facade": "BACK",
+  "height": 3.3,
+  "tiers": 1,
+  "tris": 20,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B354941956501063C0",
+  "members": [
+   "B354941956501063C0",
+   "B354961956002063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_pink",
+  "height": 87.5,
+  "tiers": 3,
+  "tris": 673,
+  "lod": 3,
+  "features": []
+ },
+ {
+  "id": "B354961951801063C0",
+  "members": [
+   "B354961951801063C0"
+  ],
+  "style": "low",
+  "facade": "TL_yellow",
+  "height": 3.5,
+  "tiers": 1,
+  "tris": 36,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B355241975001063C0",
+  "members": [
+   "B354981975102063C0",
+   "B355201976002063C0",
+   "B355241975001063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_pink",
+  "height": 66.0,
+  "tiers": 5,
+  "tris": 850,
+  "lod": 4,
+  "features": []
+ },
+ {
+  "id": "B355001954201063C0",
+  "members": [
+   "B355001954201063C0",
+   "B355001954202063C0"
+  ],
+  "style": "tower",
+  "facade": "TOWER_pink",
+  "height": 46.1,
+  "tiers": 2,
+  "tris": 551,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B355031952601063C0",
+  "members": [
+   "B355031952601063C0",
+   "B355031952602063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_pink",
+  "height": 51.7,
+  "tiers": 2,
+  "tris": 428,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B355041950501063C0",
+  "members": [
+   "B355041950501063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_grey",
+  "height": 34.2,
+  "tiers": 2,
+  "tris": 475,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B355041970201063C0",
+  "members": [
+   "B355041970201063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_green",
+  "height": 22.3,
+  "tiers": 3,
+  "tris": 155,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B355041970801063C0",
+  "members": [
+   "B355041970801063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_pink",
+  "height": 10.3,
+  "tiers": 1,
+  "tris": 86,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B355081969001063C0",
+  "members": [
+   "B355081969001063C0"
+  ],
+  "style": "low",
+  "facade": "TL_cream",
+  "height": 9.4,
+  "tiers": 1,
+  "tris": 92,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B355131979501063C0",
+  "members": [
+   "B355131979501063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_teal",
+  "height": 92.7,
+  "tiers": 3,
+  "tris": 776,
+  "lod": 0,
+  "features": [
+   "billboard"
+  ]
+ },
+ {
+  "id": "B355151951201063C0",
+  "members": [
+   "B355151951201063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_pink",
+  "height": 22.5,
+  "tiers": 1,
+  "tris": 208,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B355161962901063C0",
+  "members": [
+   "B355161962802063C0",
+   "B355161962901063C0"
+  ],
+  "style": "tower",
+  "facade": "TOWER_teal",
+  "height": 71.8,
+  "tiers": 2,
+  "tris": 786,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B355171962201063C0",
+  "members": [
+   "B355171962201063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_pink",
+  "height": 20.9,
+  "tiers": 2,
+  "tris": 144,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B355181961701063C0",
+  "members": [
+   "B355181961701063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_pink",
+  "height": 20.9,
+  "tiers": 2,
+  "tris": 199,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B355201961101063C0",
+  "members": [
+   "B355201961101063C0",
+   "B355201961102063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "COMM_glass",
+  "height": 60.5,
+  "tiers": 3,
+  "tris": 550,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B355211963501063C0",
+  "members": [
+   "B355211963501063C0"
+  ],
+  "style": "low",
+  "facade": "TL_yellow",
+  "height": 3.2,
+  "tiers": 1,
+  "tris": 43,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B355231959701063C0",
+  "members": [
+   "B355231959701063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_cream",
+  "height": 22.8,
+  "tiers": 3,
+  "tris": 362,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B355251964401063C0",
+  "members": [
+   "B355251964401063C0",
+   "B355281963302063C0"
+  ],
+  "style": "tower",
+  "facade": "TOWER_teal",
+  "height": 67.9,
+  "tiers": 2,
+  "tris": 480,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B355291957301063C0",
+  "members": [
+   "B355291957301063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_green",
+  "height": 22.3,
+  "tiers": 2,
+  "tris": 278,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B355301956601063C0",
+  "members": [
+   "B355301956601063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_cream",
+  "height": 23.9,
+  "tiers": 2,
+  "tris": 166,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B355311956201063C0",
+  "members": [
+   "B355311956201063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_green",
+  "height": 23.8,
+  "tiers": 2,
+  "tris": 197,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B355321955701063C0",
+  "members": [
+   "B355321955701063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_green",
+  "height": 22.1,
+  "tiers": 2,
+  "tris": 114,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B355321961101063C0",
+  "members": [
+   "B355321961101063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_grey",
+  "height": 35.6,
+  "tiers": 2,
+  "tris": 324,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B355331955301063C0",
+  "members": [
+   "B355331955301063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_pink",
+  "height": 22.1,
+  "tiers": 3,
+  "tris": 216,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B355341954801063C0",
+  "members": [
+   "B355341954801063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_blue",
+  "height": 25.3,
+  "tiers": 2,
+  "tris": 206,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B355351954401063C0",
+  "members": [
+   "B355351954401063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_blue",
+  "height": 25.3,
+  "tiers": 3,
+  "tris": 329,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B355371953701063C0",
+  "members": [
+   "B355371953701063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_yellow",
+  "height": 23.4,
+  "tiers": 3,
+  "tris": 201,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B355371966001063C0",
+  "members": [
+   "B355371966001063C0",
+   "B355391965902063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_teal",
+  "height": 69.2,
+  "tiers": 3,
+  "tris": 622,
+  "lod": 0,
+  "features": [
+   "billboard"
+  ]
+ },
+ {
+  "id": "B355371969601063C0",
+  "members": [
+   "B355371969601063C0",
+   "B355401969702063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_teal",
+  "height": 86.7,
+  "tiers": 4,
+  "tris": 831,
+  "lod": 2,
+  "features": []
+ },
+ {
+  "id": "B355391952501063C0",
+  "members": [
+   "B355391952501063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_blue",
+  "height": 31.3,
+  "tiers": 3,
+  "tris": 394,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B355391953001063C0",
+  "members": [
+   "B355391953001063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_grey",
+  "height": 31.3,
+  "tiers": 3,
+  "tris": 268,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B355401957201063C0",
+  "members": [
+   "B355401957201063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_pink",
+  "height": 69.0,
+  "tiers": 2,
+  "tris": 624,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B355421963001063C0",
+  "members": [
+   "B355421963001063C0",
+   "B355451962902063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_pink",
+  "height": 88.5,
+  "tiers": 4,
+  "tris": 899,
+  "lod": 1,
+  "features": [
+   "billboard"
+  ]
+ },
+ {
+  "id": "B355431964501063C0",
+  "members": [
+   "B355421964502063C0",
+   "B355431964501063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_teal",
+  "height": 54.6,
+  "tiers": 4,
+  "tris": 577,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B355431951501063C0",
+  "members": [
+   "B355431951501063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_blue",
+  "height": 24.7,
+  "tiers": 3,
+  "tris": 556,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B355471961901063C0",
+  "members": [
+   "B355471961901063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_green",
+  "height": 24.7,
+  "tiers": 2,
+  "tris": 354,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B355491961301063C0",
+  "members": [
+   "B355491961301063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_pink",
+  "height": 22.6,
+  "tiers": 2,
+  "tris": 241,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B355501960301063C0",
+  "members": [
+   "B355501960301063C0",
+   "B355511960302063C0"
+  ],
+  "style": "tower",
+  "facade": "TOWER_beige",
+  "height": 71.9,
+  "tiers": 2,
+  "tris": 498,
+  "lod": 0,
+  "features": [
+   "billboard"
+  ]
+ },
+ {
+  "id": "B355551958001063C0",
+  "members": [
+   "B355551958001063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_blue",
+  "height": 41.6,
+  "tiers": 2,
+  "tris": 318,
+  "lod": 0,
+  "features": [
+   "nameSign"
+  ],
+  "landmark": "高氏大樓"
+ },
+ {
+  "id": "B355611957001063C0",
+  "members": [
+   "B355581957002063C0",
+   "B355611957001063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_teal",
+  "height": 90.6,
+  "tiers": 5,
+  "tris": 615,
+  "lod": 0,
+  "features": [
+   "nameSign"
+  ],
+  "landmark": "駿盈中心"
+ },
+ {
+  "id": "B355611955201063C0",
+  "members": [
+   "B355611955102063C0",
+   "B355611955201063C0"
+  ],
+  "style": "tower",
+  "facade": "TOWER_teal",
+  "height": 86.2,
+  "tiers": 3,
+  "tris": 695,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B355631952701063C0",
+  "members": [
+   "B355631952701063C0",
+   "B355651952802063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_pink",
+  "height": 83.0,
+  "tiers": 3,
+  "tris": 938,
+  "lod": 2,
+  "features": []
+ },
+ {
+  "id": "B355681951401063C0",
+  "members": [
+   "B355681951401063C0",
+   "B355681951502063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_beige",
+  "height": 69.6,
+  "tiers": 4,
+  "tris": 602,
+  "lod": 2,
+  "features": [
+   "billboard"
+  ]
+ },
+ {
+  "id": "B355781971301063C0",
+  "members": [
+   "B355781971301063C0",
+   "B355831971602063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "LM_PRES_UP",
+  "height": 72.1,
+  "tiers": 5,
+  "tris": 1070,
+  "lod": 0,
+  "features": [
+   "nameSign",
+   "billboard"
+  ],
+  "landmark": "總統商業大廈"
+ },
+ {
+  "id": "B355811977001063C0",
+  "members": [
+   "B355811976702063C0",
+   "B355811977001063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "LM_HOLLY_UP",
+  "height": 76.8,
+  "tiers": 5,
+  "tris": 1442,
+  "lod": 0,
+  "features": [
+   "nameSign",
+   "billboard"
+  ],
+  "landmark": "荷李活商業中心"
+ },
+ {
+  "id": "B355841970101063C0",
+  "members": [
+   "B355841970101063C0",
+   "B355861969902063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "COMM_glass",
+  "height": 81.9,
+  "tiers": 4,
+  "tris": 537,
+  "lod": 0,
+  "features": [
+   "billboard"
+  ]
+ },
+ {
+  "id": "B355891968001063C0",
+  "members": [
+   "B355891968001063C0",
+   "B355911967802063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "LM_SINO_UP",
+  "height": 81.4,
+  "tiers": 4,
+  "tris": 999,
+  "lod": 0,
+  "features": [
+   "nameSign",
+   "billboard"
+  ],
+  "landmark": "信和中心"
+ },
+ {
+  "id": "B355951965001063C0",
+  "members": [
+   "B355951965001063C0",
+   "B355961965102063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "LM_GOLD_UP",
+  "height": 87.2,
+  "tiers": 4,
+  "tris": 1493,
+  "lod": 0,
+  "features": [
+   "nameSign"
+  ],
+  "landmark": "彌敦中心"
+ },
+ {
+  "id": "B356011961901063C0",
+  "members": [
+   "B356011961901063C0",
+   "B356011962402063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "LM_GREYGLASS_UP",
+  "height": 87.7,
+  "tiers": 5,
+  "tris": 1170,
+  "lod": 0,
+  "features": [
+   "band",
+   "nameSign"
+  ],
+  "landmark": "潮流特區"
+ },
+ {
+  "id": "B356061972701063C0",
+  "members": [
+   "B356011972502063C0",
+   "B356061972701063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_beige",
+  "height": 46.3,
+  "tiers": 4,
+  "tris": 431,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356071959001063C0",
+  "members": [
+   "B356071959001063C0"
+  ],
+  "style": "tower",
+  "facade": "TOWER_pink",
+  "height": 51.4,
+  "tiers": 2,
+  "tris": 626,
+  "lod": 0,
+  "features": [
+   "nameSign"
+  ],
+  "landmark": "恒隆大廈"
+ },
+ {
+  "id": "B356081969301063C0",
+  "members": [
+   "B356081969301063C0",
+   "B356091969502063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_teal",
+  "height": 69.1,
+  "tiers": 2,
+  "tris": 712,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356091957501063C0",
+  "members": [
+   "B356091957501063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_beige",
+  "height": 81.0,
+  "tiers": 4,
+  "tris": 717,
+  "lod": 2,
+  "features": [
+   "billboard"
+  ]
+ },
+ {
+  "id": "B356121956301063C0",
+  "members": [
+   "B356121956301063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_teal",
+  "height": 69.9,
+  "tiers": 2,
+  "tris": 388,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356141966901063C0",
+  "members": [
+   "B356141966901063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_green",
+  "height": 21.7,
+  "tiers": 3,
+  "tris": 308,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356161953401063C0",
+  "members": [
+   "B356161953401063C0"
+  ],
+  "style": "tower",
+  "facade": "TOWER_pink",
+  "height": 48.6,
+  "tiers": 2,
+  "tris": 386,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356161954801063C0",
+  "members": [
+   "B356161954801063C0"
+  ],
+  "style": "tower",
+  "facade": "TOWER_pink",
+  "height": 63.5,
+  "tiers": 3,
+  "tris": 964,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356181964601063C0",
+  "members": [
+   "B356181964601063C0",
+   "B356191964302063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_teal",
+  "height": 84.3,
+  "tiers": 2,
+  "tris": 788,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356201952501063C0",
+  "members": [
+   "B356201952501063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_teal",
+  "height": 51.1,
+  "tiers": 4,
+  "tris": 781,
+  "lod": 2,
+  "features": []
+ },
+ {
+  "id": "B356201961601063C0",
+  "members": [
+   "B356201961601063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_green",
+  "height": 16.9,
+  "tiers": 3,
+  "tris": 234,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356231947101063C0",
+  "members": [
+   "B356231947101063C0"
+  ],
+  "style": "tower",
+  "facade": "TOWER_pink",
+  "height": 49.3,
+  "tiers": 3,
+  "tris": 281,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356231949601063C0",
+  "members": [
+   "B356231949601063C0",
+   "B356251949802063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "LM_GREYGLASS_UP",
+  "height": 98.3,
+  "tiers": 4,
+  "tris": 648,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356251978601063C0",
+  "members": [
+   "B356251978601063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_blue",
+  "height": 41.6,
+  "tiers": 2,
+  "tris": 450,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356261948201063C0",
+  "members": [
+   "B356261948201063C0"
+  ],
+  "style": "tower",
+  "facade": "TOWER_beige",
+  "height": 49.2,
+  "tiers": 3,
+  "tris": 442,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356261961801063C0",
+  "members": [
+   "B356261961801063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_green",
+  "height": 16.9,
+  "tiers": 2,
+  "tris": 270,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356261976001063C0",
+  "members": [
+   "B356261976001063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_grey",
+  "height": 40.7,
+  "tiers": 3,
+  "tris": 922,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356291946801063C0",
+  "members": [
+   "B356291946801063C0"
+  ],
+  "style": "tower",
+  "facade": "TOWER_pink",
+  "height": 49.4,
+  "tiers": 3,
+  "tris": 293,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356321945201063C0",
+  "members": [
+   "B356321945201063C0"
+  ],
+  "style": "tower",
+  "facade": "TOWER_beige",
+  "height": 53.8,
+  "tiers": 1,
+  "tris": 914,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356401973201063C0",
+  "members": [
+   "B356371972902063C0",
+   "B356401973201063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_pink",
+  "height": 74.2,
+  "tiers": 4,
+  "tris": 598,
+  "lod": 2,
+  "features": []
+ },
+ {
+  "id": "B356421952201063C0",
+  "members": [
+   "B356421952201063C0"
+  ],
+  "style": "low",
+  "facade": "TL_yellow",
+  "height": 4.4,
+  "tiers": 1,
+  "tris": 42,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356421969701063C0",
+  "members": [
+   "B356421969701063C0",
+   "B356421969802063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "LM_GREYGLASS_UP",
+  "height": 86.0,
+  "tiers": 3,
+  "tris": 1432,
+  "lod": 0,
+  "features": [
+   "band",
+   "nameSign"
+  ],
+  "landmark": "銀城廣場"
+ },
+ {
+  "id": "B356441976901063C0",
+  "members": [
+   "B356441976901063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "COMM_stone",
+  "height": 49.3,
+  "tiers": 2,
+  "tris": 364,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356461979501063C0",
+  "members": [
+   "B356461979501063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_pink",
+  "height": 24.5,
+  "tiers": 3,
+  "tris": 195,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356471966201063C0",
+  "members": [
+   "B356471966201063C0",
+   "B356481966302063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_teal",
+  "height": 77.3,
+  "tiers": 3,
+  "tris": 992,
+  "lod": 1,
+  "features": []
+ },
+ {
+  "id": "B356471979001063C0",
+  "members": [
+   "B356471979001063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_blue",
+  "height": 32.2,
+  "tiers": 1,
+  "tris": 132,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356481950501063C0",
+  "members": [
+   "B356481950501063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_cream",
+  "height": 18.1,
+  "tiers": 1,
+  "tris": 150,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356481964501063C0",
+  "members": [
+   "B356481964501063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_cream",
+  "height": 18.5,
+  "tiers": 1,
+  "tris": 104,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356481978501063C0",
+  "members": [
+   "B356481978501063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_blue",
+  "height": 32.2,
+  "tiers": 1,
+  "tris": 362,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356501976201063C0",
+  "members": [
+   "B356501976201063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_grey",
+  "height": 32.5,
+  "tiers": 1,
+  "tris": 544,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356541973601063C0",
+  "members": [
+   "B356521972902063C0",
+   "B356541973601063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_pink",
+  "height": 48.0,
+  "tiers": 4,
+  "tris": 706,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356531963801063C0",
+  "members": [
+   "B356531963801063C0",
+   "B356541963802063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_beige",
+  "height": 69.4,
+  "tiers": 2,
+  "tris": 817,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356551962801063C0",
+  "members": [
+   "B356551962801063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_cream",
+  "height": 14.5,
+  "tiers": 2,
+  "tris": 234,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356561962001063C0",
+  "members": [
+   "B356561962001063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_blue",
+  "height": 37.6,
+  "tiers": 2,
+  "tris": 258,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356571966701063C0",
+  "members": [
+   "B356571966701063C0"
+  ],
+  "style": "low",
+  "facade": "BACK",
+  "height": 3.5,
+  "tiers": 1,
+  "tris": 34,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356671969601063C0",
+  "members": [
+   "B356641969602063C0",
+   "B356671969601063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_teal",
+  "height": 73.9,
+  "tiers": 2,
+  "tris": 732,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356691953701063C0",
+  "members": [
+   "B356691953701063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_grey",
+  "height": 13.3,
+  "tiers": 2,
+  "tris": 343,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356721952101063C0",
+  "members": [
+   "B356721952101063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_blue",
+  "height": 14.1,
+  "tiers": 1,
+  "tris": 142,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356721957301063C0",
+  "members": [
+   "B356721957301063C0",
+   "B356741957902063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "LM_GALA_UP",
+  "height": 83.0,
+  "tiers": 5,
+  "tris": 1501,
+  "lod": 2,
+  "features": [
+   "band",
+   "nameSign"
+  ],
+  "landmark": "家樂坊"
+ },
+ {
+  "id": "B356721965701063C0",
+  "members": [
+   "B356721965602063C0",
+   "B356721965701063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_teal",
+  "height": 69.7,
+  "tiers": 2,
+  "tris": 712,
+  "lod": 3,
+  "features": []
+ },
+ {
+  "id": "B356771962901063C0",
+  "members": [
+   "B356771962901063C0",
+   "B356771963002063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_teal",
+  "height": 78.9,
+  "tiers": 3,
+  "tris": 825,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356811979501063C0",
+  "members": [
+   "B356811979501063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_grey",
+  "height": 31.8,
+  "tiers": 2,
+  "tris": 369,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356831979001063C0",
+  "members": [
+   "B356831979001063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_blue",
+  "height": 31.8,
+  "tiers": 2,
+  "tris": 250,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356841977901063C0",
+  "members": [
+   "B356841977901063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_pink",
+  "height": 42.9,
+  "tiers": 3,
+  "tris": 366,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356841978401063C0",
+  "members": [
+   "B356841978401063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_pink",
+  "height": 41.7,
+  "tiers": 3,
+  "tris": 284,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356851948501063C0",
+  "members": [
+   "B356851948501063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_blue",
+  "height": 22.5,
+  "tiers": 3,
+  "tris": 984,
+  "lod": 1,
+  "features": []
+ },
+ {
+  "id": "B356881976801063C0",
+  "members": [
+   "B356881976801063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_blue",
+  "height": 23.8,
+  "tiers": 3,
+  "tris": 838,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B356981957701063C0",
+  "members": [
+   "B356981957701063C0"
+  ],
+  "style": "low",
+  "facade": "TL_yellow",
+  "height": 5.3,
+  "tiers": 1,
+  "tris": 40,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B357041968701063C0",
+  "members": [
+   "B356981969902063C0",
+   "B356981971701063C0",
+   "B357041968701063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_teal",
+  "height": 82.0,
+  "tiers": 3,
+  "tris": 695,
+  "lod": 3,
+  "features": []
+ },
+ {
+  "id": "B356991960301063C0",
+  "members": [
+   "B356991960301063C0"
+  ],
+  "style": "low",
+  "facade": "TL_cream",
+  "height": 8.3,
+  "tiers": 1,
+  "tris": 74,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B357001956501063C0",
+  "members": [
+   "B357001956501063C0"
+  ],
+  "style": "low",
+  "facade": "TL_cream",
+  "height": 3.4,
+  "tiers": 1,
+  "tris": 46,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B357011973601063C0",
+  "members": [
+   "B357011973601063C0",
+   "B357011974202063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_teal",
+  "height": 83.8,
+  "tiers": 3,
+  "tris": 923,
+  "lod": 3,
+  "features": []
+ },
+ {
+  "id": "B357061965101063C0",
+  "members": [
+   "B357061965101063C0",
+   "B357071965002063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_pink",
+  "height": 77.8,
+  "tiers": 2,
+  "tris": 984,
+  "lod": 2,
+  "features": []
+ },
+ {
+  "id": "B357071978901063C0",
+  "members": [
+   "B357071978901063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_grey",
+  "height": 38.1,
+  "tiers": 1,
+  "tris": 422,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B357081978301063C0",
+  "members": [
+   "B357081978301063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_grey",
+  "height": 38.1,
+  "tiers": 1,
+  "tris": 246,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B357091977101063C0",
+  "members": [
+   "B357091977101063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_grey",
+  "height": 38.0,
+  "tiers": 3,
+  "tris": 578,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B357131971801063C0",
+  "members": [
+   "B357131971801063C0",
+   "B357181970502063C0",
+   "B357201969201063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_pink",
+  "height": 80.2,
+  "tiers": 5,
+  "tris": 914,
+  "lod": 4,
+  "features": []
+ },
+ {
+  "id": "B357211958401063C0",
+  "members": [
+   "B357211958401063C0"
+  ],
+  "style": "composite",
+  "facade": "COMP_blue",
+  "height": 27.0,
+  "tiers": 3,
+  "tris": 785,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B357241967501063C0",
+  "members": [
+   "B357241967501063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_pink",
+  "height": 10.8,
+  "tiers": 1,
+  "tris": 118,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B357251963601063C0",
+  "members": [
+   "B357251963601063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_cream",
+  "height": 23.1,
+  "tiers": 2,
+  "tris": 221,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B357281966001063C0",
+  "members": [
+   "B357271966002063C0",
+   "B357281966001063C0"
+  ],
+  "style": "podium_tower",
+  "facade": "TOWER_teal",
+  "height": 80.2,
+  "tiers": 5,
+  "tris": 895,
+  "lod": 2,
+  "features": []
+ },
+ {
+  "id": "B357281960401063C1",
+  "members": [
+   "B357281960401063C1"
+  ],
+  "style": "composite",
+  "facade": "COMP_blue",
+  "height": 36.1,
+  "tiers": 2,
+  "tris": 871,
+  "lod": 1,
+  "features": []
+ },
+ {
+  "id": "B357341963701063C0",
+  "members": [
+   "B357341963701063C0"
+  ],
+  "style": "tong_lau",
+  "facade": "TL_cream",
+  "height": 21.2,
+  "tiers": 2,
+  "tris": 284,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B357411959101063C0",
+  "members": [
+   "B357411959101063C0"
+  ],
+  "style": "low",
+  "facade": "TL_pink",
+  "height": 3.7,
+  "tiers": 1,
+  "tris": 24,
+  "lod": 0,
+  "features": []
+ },
+ {
+  "id": "B357471955401063C1",
+  "members": [
+   "B357471955401063C1"
+  ],
+  "style": "twgh",
+  "facade": "LM_TWGH_WALL",
+  "height": 10.8,
+  "tiers": 2,
+  "tris": 68,
+  "lod": 0,
+  "features": [
+   "twgh"
+  ],
+  "landmark": "東華三院文物館（廣華醫院舊大堂）"
+ },
+ {
+  "id": "B357531949801063C1",
+  "members": [
+   "B357531949801063C1"
+  ],
+  "style": "tower",
+  "facade": "COMM_glass",
+  "height": 86.6,
+  "tiers": 4,
+  "tris": 939,
+  "lod": 6,
+  "features": []
+ }
+]

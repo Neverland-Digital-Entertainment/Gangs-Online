@@ -1,0 +1,845 @@
+{
+ "size": 1024,
+ "height": 2048,
+ "note": "hk_real_city_atlas：上半 = hk_real_atlas（atlas_layout.json 版面），下半 = make_atlas_city.py 地標",
+ "regions": {
+  "TL_cream": {
+   "x": 0,
+   "y": 0,
+   "w": 512,
+   "h": 64,
+   "metersW": 24.0,
+   "metersH": 3.0,
+   "kind": "upper",
+   "bayM": 3.0,
+   "family": "TL",
+   "colour": "#bcb29c"
+  },
+  "TL_green": {
+   "x": 512,
+   "y": 0,
+   "w": 512,
+   "h": 64,
+   "metersW": 24.0,
+   "metersH": 3.0,
+   "kind": "upper",
+   "bayM": 3.0,
+   "family": "TL",
+   "colour": "#93a38f"
+  },
+  "TL_yellow": {
+   "x": 0,
+   "y": 64,
+   "w": 512,
+   "h": 64,
+   "metersW": 24.0,
+   "metersH": 3.0,
+   "kind": "upper",
+   "bayM": 3.0,
+   "family": "TL",
+   "colour": "#baa87d"
+  },
+  "TL_pink": {
+   "x": 512,
+   "y": 64,
+   "w": 512,
+   "h": 64,
+   "metersW": 24.0,
+   "metersH": 3.0,
+   "kind": "upper",
+   "bayM": 3.0,
+   "family": "TL",
+   "colour": "#b49490"
+  },
+  "COMP_blue": {
+   "x": 0,
+   "y": 128,
+   "w": 512,
+   "h": 64,
+   "metersW": 24.0,
+   "metersH": 3.0,
+   "kind": "upper",
+   "family": "COMP",
+   "colour": "#93a1aa"
+  },
+  "COMP_grey": {
+   "x": 512,
+   "y": 128,
+   "w": 512,
+   "h": 64,
+   "metersW": 24.0,
+   "metersH": 3.0,
+   "kind": "upper",
+   "family": "COMP",
+   "colour": "#97948c"
+  },
+  "TOWER_beige": {
+   "x": 0,
+   "y": 192,
+   "w": 512,
+   "h": 64,
+   "metersW": 24.0,
+   "metersH": 3.0,
+   "kind": "upper",
+   "bayM": 3.0,
+   "family": "TOWER",
+   "colour": "#c1bba8"
+  },
+  "TOWER_pink": {
+   "x": 512,
+   "y": 192,
+   "w": 512,
+   "h": 64,
+   "metersW": 24.0,
+   "metersH": 3.0,
+   "kind": "upper",
+   "bayM": 3.0,
+   "family": "TOWER",
+   "colour": "#beaba7"
+  },
+  "TOWER_teal": {
+   "x": 0,
+   "y": 256,
+   "w": 512,
+   "h": 64,
+   "metersW": 24.0,
+   "metersH": 3.0,
+   "kind": "upper",
+   "bayM": 3.0,
+   "family": "TOWER",
+   "colour": "#9db4af"
+  },
+  "COMM_glass": {
+   "x": 512,
+   "y": 256,
+   "w": 512,
+   "h": 64,
+   "metersW": 24.0,
+   "metersH": 3.0,
+   "kind": "upper",
+   "bayM": 1.5,
+   "family": "GLASS",
+   "colour": "#607280"
+  },
+  "COMM_stone": {
+   "x": 0,
+   "y": 320,
+   "w": 512,
+   "h": 64,
+   "metersW": 24.0,
+   "metersH": 3.0,
+   "kind": "upper",
+   "bayM": 2.25,
+   "family": "COMM",
+   "colour": "#999c95"
+  },
+  "SIGN_1F": {
+   "x": 512,
+   "y": 320,
+   "w": 512,
+   "h": 64,
+   "metersW": 24.0,
+   "metersH": 3.0,
+   "kind": "upper",
+   "bayM": 3.0
+  },
+  "BLANK": {
+   "x": 0,
+   "y": 384,
+   "w": 512,
+   "h": 64,
+   "metersW": 24.0,
+   "metersH": 3.0,
+   "kind": "upper"
+  },
+  "BACK": {
+   "x": 512,
+   "y": 384,
+   "w": 512,
+   "h": 64,
+   "metersW": 24.0,
+   "metersH": 3.0,
+   "kind": "upper"
+  },
+  "SHOP_old": {
+   "x": 0,
+   "y": 448,
+   "w": 512,
+   "h": 128,
+   "metersW": 18.0,
+   "metersH": 4.5,
+   "kind": "ground"
+  },
+  "SHOP_cafe": {
+   "x": 512,
+   "y": 448,
+   "w": 512,
+   "h": 128,
+   "metersW": 18.0,
+   "metersH": 4.5,
+   "kind": "ground"
+  },
+  "SHOP_pawn": {
+   "x": 0,
+   "y": 576,
+   "w": 512,
+   "h": 128,
+   "metersW": 18.0,
+   "metersH": 4.5,
+   "kind": "ground"
+  },
+  "SHOP_lobby": {
+   "x": 512,
+   "y": 576,
+   "w": 512,
+   "h": 128,
+   "metersW": 18.0,
+   "metersH": 4.5,
+   "kind": "ground"
+  },
+  "SHOP_mall": {
+   "x": 0,
+   "y": 704,
+   "w": 512,
+   "h": 128,
+   "metersW": 18.0,
+   "metersH": 4.5,
+   "kind": "ground"
+  },
+  "SHOP_night": {
+   "x": 512,
+   "y": 704,
+   "w": 512,
+   "h": 128,
+   "metersW": 18.0,
+   "metersH": 4.5,
+   "kind": "ground"
+  },
+  "PARAPET_plain": {
+   "x": 0,
+   "y": 832,
+   "w": 512,
+   "h": 16,
+   "metersW": 24.0,
+   "metersH": 1.0,
+   "kind": "parapet"
+  },
+  "PARAPET_tiled": {
+   "x": 512,
+   "y": 832,
+   "w": 512,
+   "h": 16,
+   "metersW": 24.0,
+   "metersH": 1.0,
+   "kind": "parapet"
+  },
+  "ROOF_concrete": {
+   "x": 0,
+   "y": 848,
+   "w": 512,
+   "h": 64,
+   "metersW": 24.0,
+   "metersH": 3.0,
+   "kind": "roof",
+   "family": "ROOF",
+   "colour": "#93928b"
+  },
+  "ROOF_green": {
+   "x": 512,
+   "y": 848,
+   "w": 512,
+   "h": 64,
+   "metersW": 24.0,
+   "metersH": 3.0,
+   "kind": "roof",
+   "family": "ROOF",
+   "colour": "#66836e"
+  },
+  "CANOPY": {
+   "x": 0,
+   "y": 912,
+   "w": 512,
+   "h": 16,
+   "metersW": 24.0,
+   "metersH": 0.5,
+   "kind": "trim"
+  },
+  "INK": {
+   "x": 512,
+   "y": 912,
+   "w": 512,
+   "h": 16,
+   "metersW": 24.0,
+   "metersH": 1.0,
+   "kind": "trim"
+  },
+  "SIGN_00": {
+   "x": 0,
+   "y": 928,
+   "w": 64,
+   "h": 96,
+   "metersW": 1.6,
+   "metersH": 2.4,
+   "kind": "sign"
+  },
+  "SIGN_01": {
+   "x": 64,
+   "y": 928,
+   "w": 64,
+   "h": 96,
+   "metersW": 1.6,
+   "metersH": 2.4,
+   "kind": "sign"
+  },
+  "SIGN_02": {
+   "x": 128,
+   "y": 928,
+   "w": 64,
+   "h": 96,
+   "metersW": 1.6,
+   "metersH": 2.4,
+   "kind": "sign"
+  },
+  "SIGN_03": {
+   "x": 192,
+   "y": 928,
+   "w": 64,
+   "h": 96,
+   "metersW": 1.6,
+   "metersH": 2.4,
+   "kind": "sign"
+  },
+  "SIGN_04": {
+   "x": 256,
+   "y": 928,
+   "w": 64,
+   "h": 96,
+   "metersW": 1.6,
+   "metersH": 2.4,
+   "kind": "sign"
+  },
+  "SIGN_05": {
+   "x": 320,
+   "y": 928,
+   "w": 64,
+   "h": 96,
+   "metersW": 1.6,
+   "metersH": 2.4,
+   "kind": "sign"
+  },
+  "SIGN_06": {
+   "x": 384,
+   "y": 928,
+   "w": 64,
+   "h": 96,
+   "metersW": 1.6,
+   "metersH": 2.4,
+   "kind": "sign"
+  },
+  "SIGN_07": {
+   "x": 448,
+   "y": 928,
+   "w": 64,
+   "h": 96,
+   "metersW": 1.6,
+   "metersH": 2.4,
+   "kind": "sign"
+  },
+  "SIGN_08": {
+   "x": 512,
+   "y": 928,
+   "w": 64,
+   "h": 96,
+   "metersW": 1.6,
+   "metersH": 2.4,
+   "kind": "sign"
+  },
+  "SIGN_09": {
+   "x": 576,
+   "y": 928,
+   "w": 64,
+   "h": 96,
+   "metersW": 1.6,
+   "metersH": 2.4,
+   "kind": "sign"
+  },
+  "SIGN_10": {
+   "x": 640,
+   "y": 928,
+   "w": 64,
+   "h": 96,
+   "metersW": 1.6,
+   "metersH": 2.4,
+   "kind": "sign"
+  },
+  "SIGN_11": {
+   "x": 704,
+   "y": 928,
+   "w": 64,
+   "h": 96,
+   "metersW": 1.6,
+   "metersH": 2.4,
+   "kind": "sign"
+  },
+  "SIGN_12": {
+   "x": 768,
+   "y": 928,
+   "w": 64,
+   "h": 96,
+   "metersW": 1.6,
+   "metersH": 2.4,
+   "kind": "sign"
+  },
+  "SIGN_13": {
+   "x": 832,
+   "y": 928,
+   "w": 64,
+   "h": 96,
+   "metersW": 1.6,
+   "metersH": 2.4,
+   "kind": "sign"
+  },
+  "SIGN_14": {
+   "x": 896,
+   "y": 928,
+   "w": 64,
+   "h": 96,
+   "metersW": 1.6,
+   "metersH": 2.4,
+   "kind": "sign"
+  },
+  "SIGN_15": {
+   "x": 960,
+   "y": 928,
+   "w": 64,
+   "h": 96,
+   "metersW": 1.6,
+   "metersH": 2.4,
+   "kind": "sign"
+  },
+  "LM_SINO_UP": {
+   "x": 0,
+   "y": 1024,
+   "w": 512,
+   "h": 64,
+   "metersW": 24.0,
+   "metersH": 3.0,
+   "kind": "upper",
+   "bayM": 6.0
+  },
+  "LM_HOLLY_UP": {
+   "x": 512,
+   "y": 1024,
+   "w": 512,
+   "h": 64,
+   "metersW": 24.0,
+   "metersH": 3.0,
+   "kind": "upper",
+   "bayM": 1.5
+  },
+  "LM_GOLD_UP": {
+   "x": 0,
+   "y": 1088,
+   "w": 512,
+   "h": 64,
+   "metersW": 24.0,
+   "metersH": 3.0,
+   "kind": "upper",
+   "bayM": 1.5
+  },
+  "LM_GREYGLASS_UP": {
+   "x": 512,
+   "y": 1088,
+   "w": 512,
+   "h": 64,
+   "metersW": 24.0,
+   "metersH": 3.0,
+   "kind": "upper",
+   "bayM": 1.5,
+   "family": "GLASS",
+   "colour": "#657686"
+  },
+  "LM_GALA_UP": {
+   "x": 0,
+   "y": 1152,
+   "w": 512,
+   "h": 64,
+   "metersW": 24.0,
+   "metersH": 3.0,
+   "kind": "upper",
+   "bayM": 3.0
+  },
+  "LM_PRES_UP": {
+   "x": 512,
+   "y": 1152,
+   "w": 512,
+   "h": 64,
+   "metersW": 24.0,
+   "metersH": 3.0,
+   "kind": "upper",
+   "bayM": 3.0
+  },
+  "LM_SINO_POD": {
+   "x": 0,
+   "y": 1216,
+   "w": 512,
+   "h": 64,
+   "metersW": 24.0,
+   "metersH": 3.0,
+   "kind": "upper",
+   "bayM": 6.0
+  },
+  "LM_TRENDY_POD": {
+   "x": 512,
+   "y": 1216,
+   "w": 512,
+   "h": 64,
+   "metersW": 24.0,
+   "metersH": 3.0,
+   "kind": "upper"
+  },
+  "LM_GALA_POD": {
+   "x": 0,
+   "y": 1280,
+   "w": 512,
+   "h": 64,
+   "metersW": 24.0,
+   "metersH": 3.0,
+   "kind": "upper"
+  },
+  "LM_NATHAN_POD": {
+   "x": 512,
+   "y": 1280,
+   "w": 512,
+   "h": 64,
+   "metersW": 24.0,
+   "metersH": 3.0,
+   "kind": "upper",
+   "bayM": 6.0
+  },
+  "BB_0": {
+   "x": 0,
+   "y": 1344,
+   "w": 256,
+   "h": 128,
+   "metersW": 12.0,
+   "metersH": 6.0,
+   "kind": "billboard"
+  },
+  "BB_1": {
+   "x": 256,
+   "y": 1344,
+   "w": 256,
+   "h": 128,
+   "metersW": 12.0,
+   "metersH": 6.0,
+   "kind": "billboard"
+  },
+  "BB_2": {
+   "x": 512,
+   "y": 1344,
+   "w": 256,
+   "h": 128,
+   "metersW": 12.0,
+   "metersH": 6.0,
+   "kind": "billboard"
+  },
+  "BB_3": {
+   "x": 768,
+   "y": 1344,
+   "w": 256,
+   "h": 128,
+   "metersW": 12.0,
+   "metersH": 6.0,
+   "kind": "billboard"
+  },
+  "BB_4": {
+   "x": 0,
+   "y": 1472,
+   "w": 256,
+   "h": 128,
+   "metersW": 12.0,
+   "metersH": 6.0,
+   "kind": "billboard"
+  },
+  "BB_5": {
+   "x": 256,
+   "y": 1472,
+   "w": 256,
+   "h": 128,
+   "metersW": 12.0,
+   "metersH": 6.0,
+   "kind": "billboard"
+  },
+  "BB_6": {
+   "x": 512,
+   "y": 1472,
+   "w": 256,
+   "h": 128,
+   "metersW": 12.0,
+   "metersH": 6.0,
+   "kind": "billboard"
+  },
+  "BB_7": {
+   "x": 768,
+   "y": 1472,
+   "w": 256,
+   "h": 128,
+   "metersW": 12.0,
+   "metersH": 6.0,
+   "kind": "billboard"
+  },
+  "NS_SINO": {
+   "x": 0,
+   "y": 1600,
+   "w": 48,
+   "h": 192,
+   "metersW": 2.0,
+   "metersH": 8.0,
+   "kind": "sign"
+  },
+  "NS_TRENDY": {
+   "x": 48,
+   "y": 1600,
+   "w": 48,
+   "h": 192,
+   "metersW": 2.0,
+   "metersH": 8.0,
+   "kind": "sign"
+  },
+  "NS_NATHANC": {
+   "x": 96,
+   "y": 1600,
+   "w": 48,
+   "h": 192,
+   "metersW": 2.0,
+   "metersH": 8.0,
+   "kind": "sign"
+  },
+  "NS_PRES": {
+   "x": 144,
+   "y": 1600,
+   "w": 48,
+   "h": 192,
+   "metersW": 2.0,
+   "metersH": 8.0,
+   "kind": "sign"
+  },
+  "NS_HOLLY": {
+   "x": 192,
+   "y": 1600,
+   "w": 48,
+   "h": 192,
+   "metersW": 2.0,
+   "metersH": 8.0,
+   "kind": "sign"
+  },
+  "NS_GALA": {
+   "x": 240,
+   "y": 1600,
+   "w": 48,
+   "h": 192,
+   "metersW": 2.0,
+   "metersH": 8.0,
+   "kind": "sign"
+  },
+  "NS_GINZA": {
+   "x": 288,
+   "y": 1600,
+   "w": 48,
+   "h": 192,
+   "metersW": 2.0,
+   "metersH": 8.0,
+   "kind": "sign"
+  },
+  "NS_CALLTON": {
+   "x": 336,
+   "y": 1600,
+   "w": 48,
+   "h": 192,
+   "metersW": 2.0,
+   "metersH": 8.0,
+   "kind": "sign"
+  },
+  "NS_KOS": {
+   "x": 384,
+   "y": 1600,
+   "w": 48,
+   "h": 192,
+   "metersW": 2.0,
+   "metersH": 8.0,
+   "kind": "sign"
+  },
+  "NS_HANGLUNG": {
+   "x": 432,
+   "y": 1600,
+   "w": 48,
+   "h": 192,
+   "metersW": 2.0,
+   "metersH": 8.0,
+   "kind": "sign"
+  },
+  "NEON_0": {
+   "x": 480,
+   "y": 1600,
+   "w": 48,
+   "h": 192,
+   "metersW": 2.0,
+   "metersH": 8.0,
+   "kind": "sign"
+  },
+  "NEON_1": {
+   "x": 528,
+   "y": 1600,
+   "w": 48,
+   "h": 192,
+   "metersW": 2.0,
+   "metersH": 8.0,
+   "kind": "sign"
+  },
+  "NEON_2": {
+   "x": 576,
+   "y": 1600,
+   "w": 48,
+   "h": 192,
+   "metersW": 2.0,
+   "metersH": 8.0,
+   "kind": "sign"
+  },
+  "NEON_3": {
+   "x": 624,
+   "y": 1600,
+   "w": 48,
+   "h": 192,
+   "metersW": 2.0,
+   "metersH": 8.0,
+   "kind": "sign"
+  },
+  "NEON_4": {
+   "x": 672,
+   "y": 1600,
+   "w": 48,
+   "h": 192,
+   "metersW": 2.0,
+   "metersH": 8.0,
+   "kind": "sign"
+  },
+  "NEON_5": {
+   "x": 720,
+   "y": 1600,
+   "w": 48,
+   "h": 192,
+   "metersW": 2.0,
+   "metersH": 8.0,
+   "kind": "sign"
+  },
+  "NEON_6": {
+   "x": 768,
+   "y": 1600,
+   "w": 48,
+   "h": 192,
+   "metersW": 2.0,
+   "metersH": 8.0,
+   "kind": "sign"
+  },
+  "NEON_7": {
+   "x": 816,
+   "y": 1600,
+   "w": 48,
+   "h": 192,
+   "metersW": 2.0,
+   "metersH": 8.0,
+   "kind": "sign"
+  },
+  "NEON_8": {
+   "x": 864,
+   "y": 1600,
+   "w": 48,
+   "h": 192,
+   "metersW": 2.0,
+   "metersH": 8.0,
+   "kind": "sign"
+  },
+  "NEON_9": {
+   "x": 912,
+   "y": 1600,
+   "w": 48,
+   "h": 192,
+   "metersW": 2.0,
+   "metersH": 8.0,
+   "kind": "sign"
+  },
+  "LM_STEEL": {
+   "x": 960,
+   "y": 1600,
+   "w": 64,
+   "h": 64,
+   "metersW": 3.0,
+   "metersH": 3.0,
+   "kind": "metal"
+  },
+  "HS_GALA": {
+   "x": 0,
+   "y": 1792,
+   "w": 512,
+   "h": 32,
+   "metersW": 16.0,
+   "metersH": 1.0,
+   "kind": "sign"
+  },
+  "HS_GINZA": {
+   "x": 512,
+   "y": 1792,
+   "w": 512,
+   "h": 32,
+   "metersW": 16.0,
+   "metersH": 1.0,
+   "kind": "sign"
+  },
+  "HS_TWGH": {
+   "x": 0,
+   "y": 1824,
+   "w": 512,
+   "h": 32,
+   "metersW": 16.0,
+   "metersH": 1.0,
+   "kind": "sign"
+  },
+  "HS_TRENDY": {
+   "x": 512,
+   "y": 1824,
+   "w": 512,
+   "h": 32,
+   "metersW": 16.0,
+   "metersH": 1.0,
+   "kind": "sign"
+  },
+  "LM_TWGH_WALL": {
+   "x": 0,
+   "y": 1856,
+   "w": 512,
+   "h": 128,
+   "metersW": 24.0,
+   "metersH": 6.0,
+   "kind": "upper"
+  },
+  "LM_TWGH_ROOF": {
+   "x": 512,
+   "y": 1856,
+   "w": 512,
+   "h": 64,
+   "metersW": 24.0,
+   "metersH": 3.0,
+   "kind": "roof"
+  },
+  "LM_BB_BACK": {
+   "x": 512,
+   "y": 1920,
+   "w": 512,
+   "h": 64,
+   "metersW": 24.0,
+   "metersH": 3.0,
+   "kind": "metal"
+  }
+ }
+}

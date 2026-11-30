@@ -7,7 +7,7 @@
   "atlas": "shared:hk_props_atlas:e24e7b99fe",
   "notes": [
     "按航拍圖（11-NW-19D.zip 嘅 TERRAIN 正射影像）同地政總署 3D 大廈數據判斷：試點附近真正冇樓嘅只有兩個休憩處；另外有一條街擺滿街市檔。",
-    "其他未砌大廈嘅街段（現實有樓）暫時用欄杆圍住、鋪碎石雜草，唔畀玩家入去；之後補返大廈就刪走對應嘅 VL_ 圍欄。",
+    "真實大廈由 bake_city.py 砌（builtFrom = 佢嘅 footprints.json）；有大廈嘅街段唔會圍，剩返真係冇樓嘅地先用欄杆圍住、鋪碎石雜草。",
     "休憩處入面嘅樹、長椅、花槽位置係按航拍圖估，唔係實地量度。"
   ],
   "buildings": [
@@ -26,9 +26,9 @@
       "key": "add:11-NW-19D-open:PK_A_ground",
       "transform": {
         "position": {
-          "x": 835507.936,
+          "x": 835508.018,
           "y": 0.2,
-          "z": -819674.502
+          "z": -819674.151
         },
         "rotation": {
           "x": 0.0,
@@ -41,9 +41,9 @@
           "z": 1.0
         }
       },
-      "tris": 93,
+      "tris": 83,
       "colliders": 0,
-      "bytes": 135000
+      "bytes": 133980
     },
     {
       "id": "PK_A",
@@ -59,9 +59,9 @@
       "key": "add:11-NW-19D-open:PK_A",
       "transform": {
         "position": {
-          "x": 835507.936,
+          "x": 835508.018,
           "y": 0.2,
-          "z": -819674.502
+          "z": -819674.151
         },
         "rotation": {
           "x": 0.0,
@@ -74,9 +74,9 @@
           "z": 1.0
         }
       },
-      "tris": 4156,
-      "colliders": 46,
-      "bytes": 372652
+      "tris": 3868,
+      "colliders": 36,
+      "bytes": 344408
     },
     {
       "id": "PK_B_ground",
@@ -93,9 +93,9 @@
       "key": "add:11-NW-19D-open:PK_B_ground",
       "transform": {
         "position": {
-          "x": 835512.941,
+          "x": 835512.263,
           "y": 0.2,
-          "z": -819645.308
+          "z": -819645.411
         },
         "rotation": {
           "x": 0.0,
@@ -108,9 +108,9 @@
           "z": 1.0
         }
       },
-      "tris": 144,
+      "tris": 154,
       "colliders": 0,
-      "bytes": 140204
+      "bytes": 141220
     },
     {
       "id": "PK_B",
@@ -126,9 +126,9 @@
       "key": "add:11-NW-19D-open:PK_B",
       "transform": {
         "position": {
-          "x": 835512.941,
+          "x": 835512.263,
           "y": 0.2,
-          "z": -819645.308
+          "z": -819645.411
         },
         "rotation": {
           "x": 0.0,
@@ -141,9 +141,76 @@
           "z": 1.0
         }
       },
-      "tris": 3226,
-      "colliders": 36,
-      "bytes": 334824
+      "tris": 4016,
+      "colliders": 64,
+      "bytes": 412672
+    },
+    {
+      "id": "PK_C_ground",
+      "file": "PK_C_ground.glb",
+      "name": "11-NW-19D PK_C_ground 休憩處 C（登打士街南長條花園） 地面",
+      "kind": "decal",
+      "category": "11-NW-19D",
+      "tags": [
+        "11-NW-19D",
+        "11-NW-19D-open",
+        "park",
+        "ground"
+      ],
+      "key": "add:11-NW-19D-open:PK_C_ground",
+      "transform": {
+        "position": {
+          "x": 835636.304,
+          "y": 0.2,
+          "z": -819571.031
+        },
+        "rotation": {
+          "x": 0.0,
+          "y": 0.174533,
+          "z": 0.0
+        },
+        "scale": {
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.0
+        }
+      },
+      "tris": 391,
+      "colliders": 0,
+      "bytes": 165408
+    },
+    {
+      "id": "PK_C",
+      "file": "PK_C.glb",
+      "name": "11-NW-19D PK_C 休憩處 C（登打士街南長條花園）",
+      "kind": "prop",
+      "category": "11-NW-19D",
+      "tags": [
+        "11-NW-19D",
+        "11-NW-19D-open",
+        "park"
+      ],
+      "key": "add:11-NW-19D-open:PK_C",
+      "transform": {
+        "position": {
+          "x": 835636.304,
+          "y": 0.2,
+          "z": -819571.031
+        },
+        "rotation": {
+          "x": 0.0,
+          "y": 0.174533,
+          "z": 0.0
+        },
+        "scale": {
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.0
+        }
+      },
+      "tris": 10448,
+      "colliders": 189,
+      "bytes": 904412
     },
     {
       "id": "MK_0",
@@ -212,9 +279,9 @@
       "bytes": 186484
     },
     {
-      "id": "VL_01_ground",
-      "file": "VL_01_ground.glb",
-      "name": "11-NW-19D VL_01_ground 未砌街段 1 地面（3546m²）",
+      "id": "VL_H_ground",
+      "file": "VL_H_ground.glb",
+      "name": "11-NW-19D VL_H_ground 廣華醫院範圍（醫院大樓、重建地盤，未砌） 地面（9683m²）",
       "kind": "decal",
       "category": "11-NW-19D",
       "tags": [
@@ -223,12 +290,12 @@
         "vacant",
         "ground"
       ],
-      "key": "add:11-NW-19D-open:VL_01_ground",
+      "key": "add:11-NW-19D-open:VL_H_ground",
       "transform": {
         "position": {
-          "x": 835443.723,
+          "x": 835805.484,
           "y": 0.2,
-          "z": -819757.411
+          "z": -819591.875
         },
         "rotation": {
           "x": 0.0,
@@ -241,14 +308,14 @@
           "z": 1.0
         }
       },
-      "tris": 126,
+      "tris": 432,
       "colliders": 0,
-      "bytes": 138368
+      "bytes": 169588
     },
     {
-      "id": "VL_01",
-      "file": "VL_01.glb",
-      "name": "11-NW-19D VL_01 未砌街段 1 圍欄",
+      "id": "VL_H",
+      "file": "VL_H.glb",
+      "name": "11-NW-19D VL_H 廣華醫院範圍（醫院大樓、重建地盤，未砌） 圍欄",
       "kind": "prop",
       "category": "11-NW-19D",
       "tags": [
@@ -257,12 +324,12 @@
         "vacant",
         "fence"
       ],
-      "key": "add:11-NW-19D-open:VL_01",
+      "key": "add:11-NW-19D-open:VL_H",
       "transform": {
         "position": {
-          "x": 835443.723,
+          "x": 835805.484,
           "y": 0.2,
-          "z": -819757.411
+          "z": -819591.875
         },
         "rotation": {
           "x": 0.0,
@@ -275,14 +342,14 @@
           "z": 1.0
         }
       },
-      "tris": 3918,
-      "colliders": 47,
-      "bytes": 437732
+      "tris": 17890,
+      "colliders": 881,
+      "bytes": 2100256
     },
     {
-      "id": "VL_02_ground",
-      "file": "VL_02_ground.glb",
-      "name": "11-NW-19D VL_02_ground 未砌街段 2 地面（1838m²）",
+      "id": "VL_C_ground",
+      "file": "VL_C_ground.glb",
+      "name": "11-NW-19D VL_C_ground 球場（學校／遊樂場，未砌） 地面（1037m²）",
       "kind": "decal",
       "category": "11-NW-19D",
       "tags": [
@@ -291,12 +358,12 @@
         "vacant",
         "ground"
       ],
-      "key": "add:11-NW-19D-open:VL_02_ground",
+      "key": "add:11-NW-19D-open:VL_C_ground",
       "transform": {
         "position": {
-          "x": 835634.355,
+          "x": 835667.305,
           "y": 0.2,
-          "z": -819774.138
+          "z": -819468.984
         },
         "rotation": {
           "x": 0.0,
@@ -309,14 +376,14 @@
           "z": 1.0
         }
       },
-      "tris": 87,
+      "tris": 69,
       "colliders": 0,
-      "bytes": 134392
+      "bytes": 132556
     },
     {
-      "id": "VL_02",
-      "file": "VL_02.glb",
-      "name": "11-NW-19D VL_02 未砌街段 2 圍欄",
+      "id": "VL_C",
+      "file": "VL_C.glb",
+      "name": "11-NW-19D VL_C 球場（學校／遊樂場，未砌） 圍欄",
       "kind": "prop",
       "category": "11-NW-19D",
       "tags": [
@@ -325,12 +392,12 @@
         "vacant",
         "fence"
       ],
-      "key": "add:11-NW-19D-open:VL_02",
+      "key": "add:11-NW-19D-open:VL_C",
       "transform": {
         "position": {
-          "x": 835634.355,
+          "x": 835667.305,
           "y": 0.2,
-          "z": -819774.138
+          "z": -819468.984
         },
         "rotation": {
           "x": 0.0,
@@ -343,14 +410,14 @@
           "z": 1.0
         }
       },
-      "tris": 3372,
-      "colliders": 67,
-      "bytes": 415804
+      "tris": 2400,
+      "colliders": 21,
+      "bytes": 310320
     },
     {
-      "id": "VL_03_ground",
-      "file": "VL_03_ground.glb",
-      "name": "11-NW-19D VL_03_ground 未砌街段 3 地面（1374m²）",
+      "id": "VL_W_ground",
+      "file": "VL_W_ground.glb",
+      "name": "11-NW-19D VL_W_ground 矮屋群（政府 3D 數據冇） 地面（863m²）",
       "kind": "decal",
       "category": "11-NW-19D",
       "tags": [
@@ -359,12 +426,12 @@
         "vacant",
         "ground"
       ],
-      "key": "add:11-NW-19D-open:VL_03_ground",
+      "key": "add:11-NW-19D-open:VL_W_ground",
       "transform": {
         "position": {
-          "x": 835693.808,
+          "x": 835448.851,
           "y": 0.2,
-          "z": -819779.839
+          "z": -819685.54
         },
         "rotation": {
           "x": 0.0,
@@ -377,14 +444,14 @@
           "z": 1.0
         }
       },
-      "tris": 71,
+      "tris": 54,
       "colliders": 0,
-      "bytes": 132760
+      "bytes": 131008
     },
     {
-      "id": "VL_03",
-      "file": "VL_03.glb",
-      "name": "11-NW-19D VL_03 未砌街段 3 圍欄",
+      "id": "VL_W",
+      "file": "VL_W.glb",
+      "name": "11-NW-19D VL_W 矮屋群（政府 3D 數據冇） 圍欄",
       "kind": "prop",
       "category": "11-NW-19D",
       "tags": [
@@ -393,12 +460,12 @@
         "vacant",
         "fence"
       ],
-      "key": "add:11-NW-19D-open:VL_03",
+      "key": "add:11-NW-19D-open:VL_W",
       "transform": {
         "position": {
-          "x": 835693.808,
+          "x": 835448.851,
           "y": 0.2,
-          "z": -819779.839
+          "z": -819685.54
         },
         "rotation": {
           "x": 0.0,
@@ -411,14 +478,14 @@
           "z": 1.0
         }
       },
-      "tris": 2924,
-      "colliders": 61,
-      "bytes": 379532
+      "tris": 2522,
+      "colliders": 33,
+      "bytes": 328560
     },
     {
-      "id": "VL_04_ground",
-      "file": "VL_04_ground.glb",
-      "name": "11-NW-19D VL_04_ground 未砌街段 4 地面（1849m²）",
+      "id": "VL_N_ground",
+      "file": "VL_N_ground.glb",
+      "name": "11-NW-19D VL_N_ground 空置地盤 地面（439m²）",
       "kind": "decal",
       "category": "11-NW-19D",
       "tags": [
@@ -427,12 +494,12 @@
         "vacant",
         "ground"
       ],
-      "key": "add:11-NW-19D-open:VL_04_ground",
+      "key": "add:11-NW-19D-open:VL_N_ground",
       "transform": {
         "position": {
-          "x": 835458.203,
+          "x": 835431.969,
           "y": 0.2,
-          "z": -819683.472
+          "z": -819770.692
         },
         "rotation": {
           "x": 0.0,
@@ -445,14 +512,14 @@
           "z": 1.0
         }
       },
-      "tris": 75,
+      "tris": 29,
       "colliders": 0,
-      "bytes": 133168
+      "bytes": 128468
     },
     {
-      "id": "VL_04",
-      "file": "VL_04.glb",
-      "name": "11-NW-19D VL_04 未砌街段 4 圍欄",
+      "id": "VL_N",
+      "file": "VL_N.glb",
+      "name": "11-NW-19D VL_N 空置地盤 圍欄",
       "kind": "prop",
       "category": "11-NW-19D",
       "tags": [
@@ -461,12 +528,12 @@
         "vacant",
         "fence"
       ],
-      "key": "add:11-NW-19D-open:VL_04",
+      "key": "add:11-NW-19D-open:VL_N",
       "transform": {
         "position": {
-          "x": 835458.203,
+          "x": 835431.969,
           "y": 0.2,
-          "z": -819683.472
+          "z": -819770.692
         },
         "rotation": {
           "x": 0.0,
@@ -479,14 +546,14 @@
           "z": 1.0
         }
       },
-      "tris": 2524,
-      "colliders": 13,
-      "bytes": 312592
+      "tris": 1650,
+      "colliders": 27,
+      "bytes": 262600
     },
     {
-      "id": "VL_05_ground",
-      "file": "VL_05_ground.glb",
-      "name": "11-NW-19D VL_05_ground 未砌街段 5 地面（5072m²）",
+      "id": "VL_T_ground",
+      "file": "VL_T_ground.glb",
+      "name": "11-NW-19D VL_T_ground 有樹空地 地面（422m²）",
       "kind": "decal",
       "category": "11-NW-19D",
       "tags": [
@@ -495,12 +562,12 @@
         "vacant",
         "ground"
       ],
-      "key": "add:11-NW-19D-open:VL_05_ground",
+      "key": "add:11-NW-19D-open:VL_T_ground",
       "transform": {
         "position": {
-          "x": 835708.493,
+          "x": 835480.087,
           "y": 0.2,
-          "z": -819690.166
+          "z": -819521.41
         },
         "rotation": {
           "x": 0.0,
@@ -513,14 +580,14 @@
           "z": 1.0
         }
       },
-      "tris": 212,
+      "tris": 32,
       "colliders": 0,
-      "bytes": 147144
+      "bytes": 128772
     },
     {
-      "id": "VL_05",
-      "file": "VL_05.glb",
-      "name": "11-NW-19D VL_05 未砌街段 5 圍欄",
+      "id": "VL_T",
+      "file": "VL_T.glb",
+      "name": "11-NW-19D VL_T 有樹空地 圍欄",
       "kind": "prop",
       "category": "11-NW-19D",
       "tags": [
@@ -529,12 +596,12 @@
         "vacant",
         "fence"
       ],
-      "key": "add:11-NW-19D-open:VL_05",
+      "key": "add:11-NW-19D-open:VL_T",
       "transform": {
         "position": {
-          "x": 835708.493,
+          "x": 835480.087,
           "y": 0.2,
-          "z": -819690.166
+          "z": -819521.41
         },
         "rotation": {
           "x": 0.0,
@@ -547,281 +614,9 @@
           "z": 1.0
         }
       },
-      "tris": 5998,
-      "colliders": 97,
-      "bytes": 623904
-    },
-    {
-      "id": "VL_06_ground",
-      "file": "VL_06_ground.glb",
-      "name": "11-NW-19D VL_06_ground 未砌街段 6 地面（2913m²）",
-      "kind": "decal",
-      "category": "11-NW-19D",
-      "tags": [
-        "11-NW-19D",
-        "11-NW-19D-open",
-        "vacant",
-        "ground"
-      ],
-      "key": "add:11-NW-19D-open:VL_06_ground",
-      "transform": {
-        "position": {
-          "x": 835471.991,
-          "y": 0.2,
-          "z": -819616.387
-        },
-        "rotation": {
-          "x": 0.0,
-          "y": 0.174533,
-          "z": 0.0
-        },
-        "scale": {
-          "x": 1.0,
-          "y": 1.0,
-          "z": 1.0
-        }
-      },
-      "tris": 149,
-      "colliders": 0,
-      "bytes": 140716
-    },
-    {
-      "id": "VL_06",
-      "file": "VL_06.glb",
-      "name": "11-NW-19D VL_06 未砌街段 6 圍欄",
-      "kind": "prop",
-      "category": "11-NW-19D",
-      "tags": [
-        "11-NW-19D",
-        "11-NW-19D-open",
-        "vacant",
-        "fence"
-      ],
-      "key": "add:11-NW-19D-open:VL_06",
-      "transform": {
-        "position": {
-          "x": 835471.991,
-          "y": 0.2,
-          "z": -819616.387
-        },
-        "rotation": {
-          "x": 0.0,
-          "y": 0.174533,
-          "z": 0.0
-        },
-        "scale": {
-          "x": 1.0,
-          "y": 1.0,
-          "z": 1.0
-        }
-      },
-      "tris": 3664,
-      "colliders": 42,
-      "bytes": 415844
-    },
-    {
-      "id": "VL_07_ground",
-      "file": "VL_07_ground.glb",
-      "name": "11-NW-19D VL_07_ground 未砌街段 7 地面（3373m²）",
-      "kind": "decal",
-      "category": "11-NW-19D",
-      "tags": [
-        "11-NW-19D",
-        "11-NW-19D-open",
-        "vacant",
-        "ground"
-      ],
-      "key": "add:11-NW-19D-open:VL_07_ground",
-      "transform": {
-        "position": {
-          "x": 835487.99,
-          "y": 0.2,
-          "z": -819533.253
-        },
-        "rotation": {
-          "x": 0.0,
-          "y": 0.174533,
-          "z": 0.0
-        },
-        "scale": {
-          "x": 1.0,
-          "y": 1.0,
-          "z": 1.0
-        }
-      },
-      "tris": 163,
-      "colliders": 0,
-      "bytes": 142148
-    },
-    {
-      "id": "VL_07",
-      "file": "VL_07.glb",
-      "name": "11-NW-19D VL_07 未砌街段 7 圍欄",
-      "kind": "prop",
-      "category": "11-NW-19D",
-      "tags": [
-        "11-NW-19D",
-        "11-NW-19D-open",
-        "vacant",
-        "fence"
-      ],
-      "key": "add:11-NW-19D-open:VL_07",
-      "transform": {
-        "position": {
-          "x": 835487.99,
-          "y": 0.2,
-          "z": -819533.253
-        },
-        "rotation": {
-          "x": 0.0,
-          "y": 0.174533,
-          "z": 0.0
-        },
-        "scale": {
-          "x": 1.0,
-          "y": 1.0,
-          "z": 1.0
-        }
-      },
-      "tris": 4044,
-      "colliders": 46,
-      "bytes": 445716
-    },
-    {
-      "id": "VL_08_ground",
-      "file": "VL_08_ground.glb",
-      "name": "11-NW-19D VL_08_ground 未砌街段 8 地面（3537m²）",
-      "kind": "decal",
-      "category": "11-NW-19D",
-      "tags": [
-        "11-NW-19D",
-        "11-NW-19D-open",
-        "vacant",
-        "ground"
-      ],
-      "key": "add:11-NW-19D-open:VL_08_ground",
-      "transform": {
-        "position": {
-          "x": 835547.669,
-          "y": 0.2,
-          "z": -819544.415
-        },
-        "rotation": {
-          "x": 0.0,
-          "y": 0.174533,
-          "z": 0.0
-        },
-        "scale": {
-          "x": 1.0,
-          "y": 1.0,
-          "z": 1.0
-        }
-      },
-      "tris": 157,
-      "colliders": 0,
-      "bytes": 141536
-    },
-    {
-      "id": "VL_08",
-      "file": "VL_08.glb",
-      "name": "11-NW-19D VL_08 未砌街段 8 圍欄",
-      "kind": "prop",
-      "category": "11-NW-19D",
-      "tags": [
-        "11-NW-19D",
-        "11-NW-19D-open",
-        "vacant",
-        "fence"
-      ],
-      "key": "add:11-NW-19D-open:VL_08",
-      "transform": {
-        "position": {
-          "x": 835547.669,
-          "y": 0.2,
-          "z": -819544.415
-        },
-        "rotation": {
-          "x": 0.0,
-          "y": 0.174533,
-          "z": 0.0
-        },
-        "scale": {
-          "x": 1.0,
-          "y": 1.0,
-          "z": 1.0
-        }
-      },
-      "tris": 4178,
-      "colliders": 52,
-      "bytes": 459956
-    },
-    {
-      "id": "VL_09_ground",
-      "file": "VL_09_ground.glb",
-      "name": "11-NW-19D VL_09_ground 未砌街段 9 地面（34660m²）",
-      "kind": "decal",
-      "category": "11-NW-19D",
-      "tags": [
-        "11-NW-19D",
-        "11-NW-19D-open",
-        "vacant",
-        "ground"
-      ],
-      "key": "add:11-NW-19D-open:VL_09_ground",
-      "transform": {
-        "position": {
-          "x": 835723.518,
-          "y": 0.2,
-          "z": -819548.229
-        },
-        "rotation": {
-          "x": 0.0,
-          "y": 0.174533,
-          "z": 0.0
-        },
-        "scale": {
-          "x": 1.0,
-          "y": 1.0,
-          "z": 1.0
-        }
-      },
-      "tris": 1243,
-      "colliders": 0,
-      "bytes": 252316
-    },
-    {
-      "id": "VL_09",
-      "file": "VL_09.glb",
-      "name": "11-NW-19D VL_09 未砌街段 9 圍欄",
-      "kind": "prop",
-      "category": "11-NW-19D",
-      "tags": [
-        "11-NW-19D",
-        "11-NW-19D-open",
-        "vacant",
-        "fence"
-      ],
-      "key": "add:11-NW-19D-open:VL_09",
-      "transform": {
-        "position": {
-          "x": 835723.518,
-          "y": 0.2,
-          "z": -819548.229
-        },
-        "rotation": {
-          "x": 0.0,
-          "y": 0.174533,
-          "z": 0.0
-        },
-        "scale": {
-          "x": 1.0,
-          "y": 1.0,
-          "z": 1.0
-        }
-      },
-      "tris": 21142,
-      "colliders": 721,
-      "bytes": 2198644
+      "tris": 1902,
+      "colliders": 43,
+      "bytes": 293232
     }
   ]
 }

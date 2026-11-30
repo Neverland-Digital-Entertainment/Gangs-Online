@@ -1,0 +1,42 @@
+{
+ "format": "gangs-online/city@1",
+ "chunkId": "11-NW-19D",
+ "terrain": "packages/client/public/maps/11-NW-19D.glb",
+ "massing": "11-NW-19D_gov.json",
+ "colours": "11-NW-19D_facades.json",
+ "frame": {"originE": 835575.4, "originN": 819658.9, "angleDeg": 10.0,
+           "note": "同 11-NW-19D_pilot.json 一樣：本地街道座標 (u, v)，原點 = 出生點（彌敦道東邊行人路），u 沿街道網格向東，v 向北"},
+ "roi": [-150, 150, -150, 150],
+ "roiNote": "街段中心喺 roi 入面嘅成個街段都砌（同 build_open.py 圍欄嘅範圍一樣），唔會切開半個街段",
+ "nathan": {"centre": [-11.9, -0.0152], "halfWidth": 11.5,
+            "note": "彌敦道中線 u = centre[0] + centre[1] × v（底圖馬路量出嚟：車路 u ≈ -22 至 -1.5）"},
+ "atlas": "hk_real_city_atlas",
+ "layout": "real_city_layout.json",
+ "notes": [
+  "地標位置由 OpenStreetMap（大廈名、門牌）對地政總署記錄；外觀參考 Wikimedia Commons 相片，招牌同廣告用虛構店名",
+  "潮流特區（580A，登打士街口）同彌敦中心（580G-K，信和中心隔籬）係按門牌次序同相片推斷"
+ ],
+ "landmarks": [
+  {"name": "信和中心", "ids": ["B355891968001063C0", "B355911967802063C0"],
+   "upper": "LM_SINO_UP", "podium": "LM_SINO_POD", "ground": "SHOP_mall", "nameSign": "NS_SINO", "billboard": "BB_0"},
+  {"name": "潮流特區", "ids": ["B356011961901063C0", "B356011962402063C0"],
+   "upper": "LM_GREYGLASS_UP", "podium": "LM_TRENDY_POD", "ground": "SHOP_mall", "band": "HS_TRENDY",
+   "nameSign": "NS_TRENDY"},
+  {"name": "彌敦中心", "ids": ["B355951965001063C0", "B355961965102063C0"],
+   "upper": "LM_GOLD_UP", "podium": "LM_NATHAN_POD", "nameSign": "NS_NATHANC", "billboard": "BB_1"},
+  {"name": "總統商業大廈", "ids": ["B355781971301063C0", "B355831971602063C0"],
+   "upper": "LM_PRES_UP", "podium": "LM_NATHAN_POD", "nameSign": "NS_PRES", "billboard": "BB_3"},
+  {"name": "荷李活商業中心", "ids": ["B355811977001063C0", "B355811976702063C0"],
+   "upper": "LM_HOLLY_UP", "podium": "LM_NATHAN_POD", "ground": "SHOP_mall", "nameSign": "NS_HOLLY",
+   "billboard": "BB_2"},
+  {"name": "家樂坊", "ids": ["B356721957301063C0", "B356741957902063C0"],
+   "upper": "LM_GALA_UP", "podium": "LM_GALA_POD", "ground": "SHOP_mall", "band": "HS_GALA", "nameSign": "NS_GALA",
+   "billboard": "BB_4"},
+  {"name": "銀城廣場", "ids": ["B356421969701063C0", "B356421969802063C0"],
+   "ground": "SHOP_mall", "band": "HS_GINZA", "nameSign": "NS_GINZA"},
+  {"name": "駿盈中心", "ids": ["B355611957001063C0", "B355581957002063C0"], "nameSign": "NS_CALLTON"},
+  {"name": "高氏大樓", "ids": ["B355551958001063C0"], "nameSign": "NS_KOS"},
+  {"name": "恒隆大廈", "ids": ["B356071959001063C0"], "nameSign": "NS_HANGLUNG"},
+  {"name": "東華三院文物館（廣華醫院舊大堂）", "ids": ["B357471955401063C1"], "special": "twgh", "band": "HS_TWGH"}
+ ]
+}

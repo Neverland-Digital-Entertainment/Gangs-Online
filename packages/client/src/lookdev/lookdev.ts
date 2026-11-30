@@ -23,6 +23,9 @@
  *   tu / tv            鏡頭目標用本地街道座標（data JSON 嘅 u/v，米）；有就蓋過 dx/dz
  *   fade=0|1           遮擋淡出（同遊戲 BuildingOcclusionSystem 咁：擋住鏡頭目標嘅大廈變半透明）；open=1 時預設開
  *   open=1             載入空地包 out/11-NW-19D-open（休憩處、街市檔、未砌街段圍欄；build_open.py 產生）
+ *   city=1|h55         載入地政總署真實大廈（out/11-NW-19D-city/city.glb，bake_city.py 產生；h55 = 樓高壓縮版
+ *                      city_h55.glb，要先跑 bake_city.py --hscale 0.55）。有 city 時預設唔載 pack（pack=none）
+ *   persp=1            透視鏡頭（睇街景／地標正面用，唔係遊戲鏡頭）：fov=度、dist=距離（米）、ty=望向幾高（米）
  *   ui=0               隱藏左上角資訊欄（截圖用）
  */
 import * as BABYLON from "@babylonjs/core";
@@ -34,7 +37,8 @@ const num = (k: string, d: number) => (q.has(k) ? parseFloat(q.get(k)!) : d);
 const look = q.get("look") ?? "now";
 const camMode = q.get("cam") ?? look;
 const lightMode = q.get("light") ?? look;
-const packId = q.get("pack") ?? "pilot";
+const cityMode = q.get("city") ?? "";
+const packId = q.get("pack") ?? (cityMode ? "none" : "pilot");
 
 /** 街道網格相對世界軸嘅角度（11-NW-19D 試點包 frame.angleDeg = 10） */
 const GRID_DEG = 10;
@@ -80,6 +84,10 @@ const openGlbUrls = import.meta.glob("../../../../tools/buildings/out/11-NW-19D-
 const openManifest = Object.values(import.meta.glob("../../../../tools/buildings/out/11-NW-19D-open/manifest.json",
     { import: "default", eager: true }))[0] as PackManifest | undefined;
 const showOpen = num("open", 0) > 0;
+
+// 地政總署真實大廈（tools/buildings/bake_city.py）：一個 GLB，每棟一個 B<編號> node，座標同底圖一樣
+const cityUrls = import.meta.glob("../../../../tools/buildings/out/11-NW-19D-city/city*.glb",
+    { query: "?url", import: "default", eager: true }) as Record<string, string>;
 /** kind = building 嘅 mesh（遮擋淡出用；prop / decal 唔淡出，同遊戲一樣） */
 const fadeable: BABYLON.AbstractMesh[] = [];
 
@@ -116,9 +124,17 @@ async function main() {
     // 2) 大廈 + 空地包
     const buildingMeshes: BABYLON.AbstractMesh[] = [];
     const groundMeshes: BABYLON.AbstractMesh[] = [...terrain];
-    const manifest = manifests[packId];
-    if (!manifest) status.error = `搵唔到大廈包 ${packId}（tools/buildings/out 未產生？）`;
-    else await loadPack(manifest, glbUrls[packId], chunkRoot, buildingMeshes, groundMeshes);
+    if (packId !== "none") {
+        const manifest = manifests[packId];
+        if (!manifest) status.error = `搵唔到大廈包 ${packId}（tools/buildings/out 未產生？）`;
+        else await loadPack(manifest, glbUrls[packId], chunkRoot, buildingMeshes, groundMeshes);
+    }
+    if (cityMode) {
+        const file = cityMode === "1" ? "city.glb" : `city_${cityMode}.glb`;
+        const url = Object.entries(cityUrls).find(([p]) => p.endsWith("/" + file))?.[1];
+        if (!url) status.error = `搵唔到 ${file}（先跑 bake_city.py）`;
+        else status.cityBuildings = await loadCity(url, chunkRoot, buildingMeshes);
+    }
     if (showOpen) {
         if (!openManifest) status.error = "搵唔到空地包（先跑 build_open.py）";
         else await loadPack(openManifest, openGlbUrls, chunkRoot, buildingMeshes, groundMeshes);
@@ -157,15 +173,18 @@ async function main() {
     }
 
     // 4) 鏡頭
-    const target = new BABYLON.Vector3(tgt.x, groundY, tgt.z);
+    const persp = num("persp", 0) > 0;
+    const target = new BABYLON.Vector3(tgt.x, groundY + (persp ? num("ty", 12) : 0), tgt.z);
     const camera = new BABYLON.FreeCamera("lookdevCam", BABYLON.Vector3.Zero(), scene);
-    camera.mode = BABYLON.Camera.ORTHOGRAPHIC_CAMERA;
-    const e = BABYLON.Tools.ToRadians(cam.elev), y = BABYLON.Tools.ToRadians(cam.yaw), d = 400;
+    camera.mode = persp ? BABYLON.Camera.PERSPECTIVE_CAMERA : BABYLON.Camera.ORTHOGRAPHIC_CAMERA;
+    if (persp) camera.fov = BABYLON.Tools.ToRadians(num("fov", 50));
+    const e = BABYLON.Tools.ToRadians(cam.elev), y = BABYLON.Tools.ToRadians(cam.yaw), d = persp ? num("dist", 60) : 400;
     camera.position = target.add(new BABYLON.Vector3(Math.cos(e) * Math.sin(y), Math.sin(e), Math.cos(e) * Math.cos(y)).scale(d));
     camera.setTarget(target);
     camera.minZ = 1;
     camera.maxZ = 1500;
     const setOrtho = () => {
+        if (persp) return;
         const a = engine.getAspectRatio(camera);
         camera.orthoTop = cam.zoom; camera.orthoBottom = -cam.zoom;
         camera.orthoLeft = -cam.zoom * a; camera.orthoRight = cam.zoom * a;
@@ -174,7 +193,7 @@ async function main() {
     window.addEventListener("resize", () => { engine.resize(); setOrtho(); });
 
     // 遮擋淡出：由目標附近幾點射向鏡頭，打中嘅大廈變半透明（遊戲入面由 BuildingOcclusionSystem 做）
-    if (num("fade", showOpen ? 1 : 0) > 0) {
+    if (num("fade", showOpen || cityMode ? 1 : 0) > 0) {
         const dir = camera.position.subtract(target).normalize();
         const offs: BABYLON.Vector3[] = [];
         for (const ox of [-3, 0, 3]) for (const oz of [-3, 0, 3]) for (const oy of [0.5, 2]) offs.push(new BABYLON.Vector3(ox, oy, oz));
@@ -182,9 +201,11 @@ async function main() {
         for (const m of fadeable) {
             m.computeWorldMatrix(true);
             if (offs.some((o) => new BABYLON.Ray(target.add(o), dir, 800).intersectsMesh(m as BABYLON.Mesh, false).hit)) {
-                // 用材質 alpha（唔用 mesh.visibility）；PBR 預設反光唔跟 alpha，透明時會變白，要關
-                const mat = m.material as BABYLON.PBRMaterial | null;
+                // 用材質 alpha（唔用 mesh.visibility）；PBR 預設反光唔跟 alpha，透明時會變白，要關。
+                // 真實大廈全部共用一個材質，所以先複製一份先改（貼圖照共用）
+                const mat = (m.material as BABYLON.PBRMaterial | null)?.clone(`${m.name}_fade`) ?? null;
                 if (mat) {
+                    m.material = mat;
                     mat.useRadianceOverAlpha = false;
                     mat.useSpecularOverAlpha = false;
                     mat.transparencyMode = BABYLON.Material.MATERIAL_ALPHABLEND;
@@ -255,6 +276,22 @@ async function loadPack(manifest: PackManifest, urls: Record<string, string>, ch
             }
         }
     }));
+}
+
+/** 真實大廈 GLB：B node 本身已經係底圖座標，直接掛去底圖 __root__ 之下（同 bake_city.py --bake-map 嘅效果一樣） */
+async function loadCity(url: string, chunkRoot: BABYLON.Node, casters: BABYLON.AbstractMesh[]) {
+    const res = await BABYLON.SceneLoader.ImportMeshAsync("", "", url, scene, undefined, ".glb");
+    const assetRoot = res.meshes.find((m) => m.name === "__root__")!;
+    for (const child of [...assetRoot.getChildren()]) (child as BABYLON.Node).parent = chunkRoot;
+    assetRoot.dispose(false, false);
+    let n = 0;
+    for (const m of res.meshes) {
+        if (m === assetRoot || m.isDisposed()) continue;
+        casters.push(m);
+        fadeable.push(m);
+        n++;
+    }
+    return n;
 }
 
 /**
@@ -403,10 +440,17 @@ function buildPanel() {
       ${link("F C+寫實貼圖", "look=orig&pack=real&ground=real")}
       ${link("G F+樓高55%", "look=orig&pack=realh55&ground=real")}
       ${link("H G+鏡頭再近", "look=orig&pack=realh55&ground=real&zoom=9")}<br/>
-      空地：${link("I 休憩處", "look=orig&pack=realh55&ground=real&open=1&tu=-64&tv=11&zoom=12")}
-      ${link("J 街市檔", "look=orig&pack=realh55&ground=real&open=1&tu=104&tv=96&zoom=9")}
-      ${link("K 圍欄", "look=orig&pack=realh55&ground=real&open=1&tu=-100&tv=40&zoom=14")}
-      ${link("L 鳥瞰", "look=orig&pack=realh55&ground=real&open=1&fade=0&tu=0&tv=0&zoom=45")}
+      空地：${link("I 休憩處", "look=orig&city=h55&ground=real&open=1&tu=-64&tv=11&zoom=12")}
+      ${link("J 街市檔", "look=orig&city=h55&ground=real&open=1&tu=104&tv=96&zoom=9")}
+      ${link("K 舊圍欄（試點包）", "look=orig&pack=realh55&ground=real&open=1&tu=-100&tv=40&zoom=14")}
+      ${link("L 鳥瞰", "look=orig&city=h55&ground=real&open=1&fade=0&tu=0&tv=0&zoom=45")}<br/>
+      真實大廈：${link("M 信和中心", "look=orig&city=1&ground=real&open=1&tu=6&tv=8&zoom=20")}
+      ${link("N M+樓高55%", "look=orig&city=h55&ground=real&open=1&tu=6&tv=8&zoom=14")}
+      ${link("O 總統／荷李活", "look=orig&city=1&ground=real&open=1&tu=4&tv=85&zoom=20")}
+      ${link("P 登打士街口", "look=orig&city=1&ground=real&open=1&tu=4&tv=-50&zoom=20")}
+      ${link("Q 家樂坊", "look=orig&city=1&ground=real&open=1&tu=70&tv=-80&zoom=20")}
+      ${link("R 東華三院文物館", "look=orig&city=1&ground=real&open=1&tu=140&tv=-120&zoom=12")}
+      ${link("S 鳥瞰", "look=orig&city=1&ground=real&open=1&fade=0&tu=0&tv=0&zoom=75")}
       ${status.error ? `<br/><span style="color:#f88">${status.error}</span>` : ""}`;
 }
 

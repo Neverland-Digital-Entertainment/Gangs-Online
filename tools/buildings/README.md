@@ -111,10 +111,59 @@ python tools/buildings/build_open.py tools/buildings/data/11-NW-19D_open.json
 - `data/11-NW-19D_open.json`：休憩處（範圍、樹、花槽、長椅、街燈、入口、牌）、街市（搵邊條街、v 範圍）、圍欄（範圍、內縮）
 - 輸出 `out/11-NW-19D-open/`，格式同大廈包一樣（可以經後台匯入）；`kind`：地面 = `decal`，其他 = `prop`（有 `COL_` 碰撞、唔淡出）
 - 街市檔會自己搵兩邊路邊、喺交界斷開；有大廈嘅街段（`builtFrom`）唔會圍，後巷照行得
+- `builtFrom` 而家指向 `bake_city.py` 嘅 `out/11-NW-19D-city/footprints.json`：±150m 入面每個街段都有真實大廈，
+  成個街段冇樓先會自動圍（而家冇）
+- 有樓嘅街段入面嘅空地**唔會自動圍**（底圖將部分行人街，例如豉油街一帶，都當 `walk`，自動搵會連街都圍埋）；
+  逐塊對過航拍圖先寫入 `vacant.lots`：廣華醫院範圍、球場、矮屋群、空置地盤、有樹空地。
+  真大廈砌好之後先發現嘅長條花園（登打士街南，家樂坊隔籬）做咗休憩處 C
 - 貼圖 `atlas/hk_props_atlas.webp`（草、碎石、公園地磚、樹葉、帆布、貨品、綠色鐵檔……），材質 `doubleSided`（幼欄杆、帆布兩面都見）
-- lookdev：`open=1`，`tu`/`tv` 用街道座標定鏡頭目標，預設 I 休憩處 / J 街市檔 / K 圍欄 / L 鳥瞰
+- lookdev：`open=1`，`tu`/`tv` 用街道座標定鏡頭目標，預設 I 休憩處 / J 街市檔 / K 舊圍欄（試點包）/ L 鳥瞰
 
-已知限制：大廈包嘅斜邊圍欄要切好多粒碰撞方塊（VL_09 有 700 幾粒），因為客戶端只用每粒方塊嘅本地外框。
+已知限制：大廈包嘅斜邊圍欄要切好多粒碰撞方塊（而家 VL_H 醫院範圍有 881 粒、PK_C 有 189 粒），因為客戶端只用每粒方塊嘅本地外框。
+
+## 真實大廈 + 彌敦道地標（`bake_city.py`，寫實版）
+
+![對比](preview/compare_city.jpg)
+
+之前 `claude/inspiring-turing-8qpmvm` 分支已經用地政總署 3D 數據砌過出生點 200m 內嘅大廈（`extract_gov.py` → `bake_gov.py`，
+港漫外牆、直接寫入底圖），但**地標同普通住宅一模一樣**（信和中心、荷李活商業中心都係一式窗格）。
+今次保留佢嘅體量抽取（形狀、高度冇問題），改做寫實貼圖，再逐棟特製彌敦道地標：
+
+```bash
+# 地政總署 3D 數據：repo 根目錄 11-NW-19D.zip 嘅 BUILDING/ 解壓去 tools/buildings/source/11-NW-19D（已 gitignore）
+python tools/buildings/extract_gov.py tools/buildings/source/11-NW-19D --radius 215   # → data/11-NW-19D_gov.json
+python tools/buildings/make_atlas_real.py      # 寫實 atlas 上半（改咗畫法先要重跑）
+python tools/buildings/make_atlas_city.py      # → atlas/hk_real_city_atlas.webp（2048×4096）+ real_city_layout.json
+python tools/buildings/bake_city.py            # → out/11-NW-19D-city/city.glb、footprints.json、report.json、plan.png
+python tools/buildings/bake_city.py --hscale 0.55   # 樓高壓縮版 city_h55.glb（唔入 git）
+python tools/buildings/build_open.py tools/buildings/data/11-NW-19D_open.json   # 大廈變咗要重跑（判斷邊度要圍）
+```
+
+- **範圍**（`data/11-NW-19D_city.json` 嘅 `roi`）：出生點 ±150m，街段中心喺範圍入面就成個街段一齊砌 → 170 棟（223 筆政府記錄）
+- **一般大廈**：舊版嘅合併、切馬路、臨街／後巷／隔籬判斷照用；外牆喺款式家族入面揀最接近真實牆色（`data/11-NW-19D_facades.json`，
+  由政府外牆相片抽）嘅寫實款；裙樓 = 30m 以下、面積夠大嘅最高一級
+- **彌敦道臨街面**（`nathan`：中線 u ≈ -11.9）：大型霓虹直招牌（2m × 8m）、裙樓頂（或者矮樓天台）鐵架廣告牌（正面廣告、背面鐵皮、三支腳）、
+  一半裙樓用燈箱廣告外牆（每層錯開一格）
+- **地標**（`landmarks`，按政府編號對）：信和中心、潮流特區、彌敦中心、總統商業大廈、荷李活商業中心、家樂坊、銀城廣場、
+  駿盈中心、高氏大樓、恒隆大廈、東華三院文物館。位置由 OpenStreetMap 大廈名／門牌對；外觀參考 Wikimedia Commons 相片：
+  - 信和中心：粉桃色瓷磚 + 每 6m 壁柱 + 深色橫窗；深灰麻石裙樓，每層漫畫／電玩／模型燈箱；裙樓頂廣告牌；「信和中心」直招牌
+  - 潮流特區：白色六角板裙樓 + 直坑紋段、「潮流特區 TRENDY ZONE」橫招牌；彌敦中心：金啡色玻璃幕牆
+  - 總統商業大廈：米白紙皮石方窗；荷李活商業中心：灰色橫條窗；家樂坊：白鋁板橫窗 + 綠化牆裙樓 + 橫招牌
+  - 東華三院文物館（廣華醫院舊大堂）：米黃牆紅柱、綠琉璃瓦四坡頂、牌匾（特別砌法，唔用一般體量）
+  - 招牌、廣告全部用虛構店名（金豪珠寶、名錶專門店……），唔用真實商標；只有大廈名係真
+- **輸出**：一個 GLB，每棟一個 `B<政府編號>` node，全部共用一個材質、一張 2048×4096 貼圖；座標同底圖一樣，
+  `--bake-map` 就直接寫入 `packages/client/public/maps/11-NW-19D.glb`（遊戲同地圖編輯器即刻用到，未試）
+- **面數**：一般 ≤ 1000、地標 ≤ 1600（多咗招牌、廣告牌），超過就逐級減細節；而家最多 1501、平均 448、合共約 7.6 萬
+- **lookdev**：`city=1`（實際樓高）/ `city=h55`；有 city 時預設唔載試點包；`persp=1` 透視街景（`fov`、`dist`、`ty`）；
+  預設 M 信和中心 / N 樓高 55% / O 總統／荷李活 / P 登打士街口 / Q 家樂坊 / R 東華三院文物館 / S 鳥瞰
+
+已知限制：
+
+- 遊戲鏡頭由西南面望，彌敦道東邊嘅地標正面睇得到，但實際樓高之下前面一排塔樓會成棟淡出，街道好難睇清楚；
+  `city=h55` 好啲。舊分支有「擋住玩家嘅大廈切到地舖高度」（`BuildingOcclusionSystem`），未搬過嚟
+- 潮流特區（580A）同彌敦中心（580G-K）係按門牌次序同相片推斷邊棟係邊棟；創興廣場等西邊大廈對唔到政府編號，未做特製
+- 信和中心頂嘅圓形塔冠、潮流特區嘅弧形外牆冇砌（體量照政府數據，只換貼圖同加件）
+- 貼圖 2048×4096：顯示記憶體約 43MB（連 mipmap），手機可能要減半
 
 ## 擴展到成個 11-NW-19D 之前要諗嘅嘢
 

@@ -137,8 +137,12 @@ def quat_mat(q):
                      [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
 
 
+# 底圖馬路材質：原本 Blender 匯出係 road；tools/ground/restyle_ground.py 改完係 ground_asphalt
+ROAD_MATERIALS = {"road", "ground_asphalt"}
+
+
 def load_roads(terrain_path, frame):
-    """底圖入面材質名 road 嘅三角形 → 本地 u/v 平面上嘅馬路多邊形"""
+    """底圖入面馬路材質嘅三角形 → 本地 u/v 平面上嘅馬路多邊形"""
     j, bin_ = read_glb(terrain_path)
     polys = []
     for node in j["nodes"]:
@@ -149,7 +153,7 @@ def load_roads(terrain_path, frame):
         T = np.array(node.get("translation", [0, 0, 0]))
         for prim in j["meshes"][node["mesh"]]["primitives"]:
             mat = j["materials"][prim["material"]]["name"] if "material" in prim else ""
-            if mat != "road":
+            if mat not in ROAD_MATERIALS:
                 continue
             P = accessor(j, bin_, prim["attributes"]["POSITION"]).astype(np.float64)
             W = (R @ (P * S).T).T + T
@@ -220,24 +224,63 @@ class MeshData:
             self.idx += [b, b + i, b + i + 1]
 
 
+def hex_to_lab(h):
+    """'#rrggbb' → CIE Lab（D65，L 0–100）"""
+    rgb = np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], float) / 255
+    lin = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)
+    xyz = np.array([[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]]) @ lin
+    xyz /= (0.95047, 1.0, 1.08883)
+    f = np.where(xyz > 216 / 24389, np.cbrt(xyz), (24389 / 27 * xyz + 16) / 116)
+    return np.array([116 * f[1] - 16, 500 * (f[0] - f[1]), 200 * (f[1] - f[2])])
+
+
+def lab_to_rgb(lab):
+    """CIE Lab → (r, g, b) 0–255（超出範圍就夾返）"""
+    L, a, b = lab
+    fy = (L + 16) / 116
+    f = np.array([fy + a / 500, fy, fy - b / 200])
+    xyz = np.where(f ** 3 > 216 / 24389, f ** 3, (116 * f - 16) / (24389 / 27)) * (0.95047, 1.0, 1.08883)
+    lin = np.array([[3.2406, -1.5372, -0.4986], [-0.9689, 1.8758, 0.0415], [0.0557, -0.2040, 1.0570]]) @ xyz
+    lin = np.clip(lin, 0, 1)
+    rgb = np.where(lin <= 0.0031308, 12.92 * lin, 1.055 * lin ** (1 / 2.4) - 0.055)
+    return tuple(int(round(v * 255)) for v in np.clip(rgb, 0, 1))
+
+
 class Atlas:
     def __init__(self, layout):
         self.size = layout["size"]
+        self.height = layout.get("height", self.size)
         self.r = layout["regions"]
+        self.palette = {}  # 家族 → [(區域名, Lab)]：make_atlas.py 按真實外牆色畫嘅色板
+        for name, g in self.r.items():
+            if g.get("family"):
+                self.palette.setdefault(g["family"], []).append((name, hex_to_lab(g["colour"])))
 
     def uv_rect(self, name, fu0=0.0, fu1=1.0, fv0=0.0, fv1=1.0):
         """區域內嘅一部分 → glTF UV（fv = 0 喺區域底，1 喺頂）。四邊內縮半像素防滲色"""
         g = self.r[name]
-        S = float(self.size)
+        W, H = float(self.size), float(self.height)
         x0 = g["x"] + 0.5 + (g["w"] - 1.0) * fu0
         x1 = g["x"] + 0.5 + (g["w"] - 1.0) * fu1
         yb = g["y"] + g["h"] - 0.5 - (g["h"] - 1.0) * fv0
         yt = g["y"] + g["h"] - 0.5 - (g["h"] - 1.0) * fv1
         # 左下、右下、右上、左上
-        return [(x0 / S, yb / S), (x1 / S, yb / S), (x1 / S, yt / S), (x0 / S, yt / S)]
+        return [(x0 / W, yb / H), (x1 / W, yb / H), (x1 / W, yt / H), (x0 / W, yt / H)]
 
     def meters_w(self, name):
         return self.r[name]["metersW"]
+
+    def bay_m(self, name):
+        """貼圖入面一格窗幾闊（米）；冇就唔按窗格伸縮"""
+        return self.r[name].get("bayM")
+
+    def nearest(self, family, colour):
+        """家族入面最接近 colour（'#rrggbb'）嘅色板區域；冇色板就 None"""
+        opts = self.palette.get(family)
+        if not opts:
+            return None
+        lab = hex_to_lab(colour)
+        return min(opts, key=lambda o: (float(np.sum((o[1] - lab) ** 2)), o[0]))[0]
 
 
 def to3(u, v, y):
@@ -245,8 +288,12 @@ def to3(u, v, y):
     return (u, y, -v)
 
 
-def add_wall(mesh, atlas, A, B, n_uv, y0, y1, region, phase, fv=(0.0, 1.0), t_range=None):
-    """A→B 一段牆（u/v），按貼圖重複闊度切段，每段一個 quad"""
+def add_wall(mesh, atlas, A, B, n_uv, y0, y1, region, phase, fv=(0.0, 1.0), t_range=None,
+             stretch=1.0, t_origin=0.0):
+    """
+    A→B 一段牆（u/v），按貼圖重複闊度切段，每段一個 quad。
+    牆上 t 米位置對應貼圖 (t - t_origin) / stretch + phase 米；stretch = 1、t_origin = 0 就係原本做法
+    """
     A = np.array(A, float)
     B = np.array(B, float)
     L = float(np.linalg.norm(B - A))
@@ -254,7 +301,8 @@ def add_wall(mesh, atlas, A, B, n_uv, y0, y1, region, phase, fv=(0.0, 1.0), t_ra
     t0, t1 = t_range if t_range else (0.0, L)
     if t1 - t0 < 1e-3 or y1 - y0 < 1e-3:
         return
-    R = atlas.meters_w(region)
+    R = atlas.meters_w(region) * stretch
+    phase = phase * stretch - t_origin
     normal = (n_uv[0], 0.0, -n_uv[1])
     cuts = [t0]
     k = math.floor((t0 + phase) / R) + 1
