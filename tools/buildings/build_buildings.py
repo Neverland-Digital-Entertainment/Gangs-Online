@@ -508,7 +508,8 @@ def pad4(b, fill=b"\x00"):
     return b + fill * ((4 - len(b) % 4) % 4)
 
 
-def write_glb(path, body_name, body, colliders, image_bytes, image_name):
+def write_glb(path, body_name, body, colliders, image_bytes, image_name, material_extra=None):
+    """material_extra：額外材質欄位（例如 build_open.py 用 {"doubleSided": True} 畫幼欄杆、帆布）"""
     gltf = {
         "asset": {"version": "2.0", "generator": "Gangs-Online tools/buildings"},
         "extensionsUsed": ["EXT_texture_webp", "KHR_materials_specular"],
@@ -525,6 +526,8 @@ def write_glb(path, body_name, body, colliders, image_bytes, image_name):
         "textures": [{"sampler": 0, "extensions": {"EXT_texture_webp": {"source": 0}}}],
         "images": [],
     }
+    if material_extra:
+        gltf["materials"][0].update(material_extra)
     blob = bytearray()
 
     def add_view(data, target=None):

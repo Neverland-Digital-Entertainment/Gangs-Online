@@ -20,6 +20,9 @@
  *   cs=1.0             角色縮放倍數
  *   ao=0|1 shadow=0|1  開關 SSAO / 陰影
  *   dx / dz            鏡頭目標相對出生點嘅偏移（米，世界座標）
+ *   tu / tv            鏡頭目標用本地街道座標（data JSON 嘅 u/v，米）；有就蓋過 dx/dz
+ *   fade=0|1           遮擋淡出（同遊戲 BuildingOcclusionSystem 咁：擋住鏡頭目標嘅大廈變半透明）；open=1 時預設開
+ *   open=1             載入空地包 out/11-NW-19D-open（休憩處、街市檔、未砌街段圍欄；build_open.py 產生）
  *   ui=0               隱藏左上角資訊欄（截圖用）
  */
 import * as BABYLON from "@babylonjs/core";
@@ -48,7 +51,7 @@ const charScale = num("cs", 1);
 type Vec3 = { x: number; y: number; z: number };
 type PackManifest = {
     packId: string;
-    buildings: { id: string; file: string; transform: { position: Vec3; rotation: Vec3; scale: Vec3 } }[];
+    buildings: { id: string; file: string; kind?: string; transform: { position: Vec3; rotation: Vec3; scale: Vec3 } }[];
 };
 const glbUrls: Record<string, Record<string, string>> = {
     pilot: import.meta.glob("../../../../tools/buildings/out/11-NW-19D-pilot/*.glb",
@@ -70,6 +73,15 @@ const manifests: Record<string, PackManifest | undefined> = {
     realh55: Object.values(import.meta.glob("../../../../tools/buildings/out/11-NW-19D-lookdev-real-h55/manifest.json",
         { import: "default", eager: true }))[0] as PackManifest | undefined,
 };
+
+// 空地包：休憩處、街市檔、未砌街段圍欄（tools/buildings/build_open.py）
+const openGlbUrls = import.meta.glob("../../../../tools/buildings/out/11-NW-19D-open/*.glb",
+    { query: "?url", import: "default", eager: true }) as Record<string, string>;
+const openManifest = Object.values(import.meta.glob("../../../../tools/buildings/out/11-NW-19D-open/manifest.json",
+    { import: "default", eager: true }))[0] as PackManifest | undefined;
+const showOpen = num("open", 0) > 0;
+/** kind = building 嘅 mesh（遮擋淡出用；prop / decal 唔淡出，同遊戲一樣） */
+const fadeable: BABYLON.AbstractMesh[] = [];
 
 // ---------- 地面 CC0 貼圖（ambientCG，公有領域） ----------
 const cc0Urls = import.meta.glob("../../../../tools/buildings/cc0/*.jpg",
@@ -101,34 +113,21 @@ async function main() {
     const groundY = spawnWorld.y;
     if (groundMode === "real") applyRealGround(terrain);
 
-    // 2) 大廈
-    const manifest = manifests[packId];
-    const urls = glbUrls[packId];
+    // 2) 大廈 + 空地包
     const buildingMeshes: BABYLON.AbstractMesh[] = [];
-    if (!manifest) {
-        status.error = `搵唔到大廈包 ${packId}（tools/buildings/out 未產生？）`;
-    } else {
-        const byFile = new Map(Object.entries(urls).map(([p, u]) => [p.split("/").pop()!, u]));
-        await Promise.all(manifest.buildings.map(async (b) => {
-            const url = byFile.get(b.file);
-            if (!url) return;
-            const res = await BABYLON.SceneLoader.ImportMeshAsync("", "", url, scene, undefined, ".glb");
-            const assetRoot = res.meshes.find((m) => m.name === "__root__")!;
-            const container = new BABYLON.TransformNode(`bld_${b.id}`, scene);
-            container.parent = chunkRoot;
-            // 同 MapOverrideSystem 一樣：攞走資產自己嘅 __root__（左右手轉換），掛去底圖 __root__ 之下
-            for (const child of [...assetRoot.getChildren()]) (child as BABYLON.Node).parent = container;
-            assetRoot.dispose(false, false);
-            const t = b.transform;
-            container.position.set(t.position.x, t.position.y, t.position.z);
-            container.rotationQuaternion = BABYLON.Quaternion.FromEulerAngles(t.rotation.x, t.rotation.y, t.rotation.z);
-            container.scaling.set(t.scale.x, t.scale.y, t.scale.z);
-            for (const m of container.getChildMeshes(false)) {
-                if (m.name.startsWith("COL_")) { m.setEnabled(false); continue; }
-                buildingMeshes.push(m);
-            }
-        }));
+    const groundMeshes: BABYLON.AbstractMesh[] = [...terrain];
+    const manifest = manifests[packId];
+    if (!manifest) status.error = `搵唔到大廈包 ${packId}（tools/buildings/out 未產生？）`;
+    else await loadPack(manifest, glbUrls[packId], chunkRoot, buildingMeshes, groundMeshes);
+    if (showOpen) {
+        if (!openManifest) status.error = "搵唔到空地包（先跑 build_open.py）";
+        else await loadPack(openManifest, openGlbUrls, chunkRoot, buildingMeshes, groundMeshes);
     }
+
+    // 鏡頭目標：tu/tv（街道座標）優先，否則 dx/dz（世界座標）
+    const tgt = q.has("tu") || q.has("tv")
+        ? streetToWorld(chunkRoot, num("tu", 0), num("tv", 0))
+        : new BABYLON.Vector3(num("dx", 0), 0, num("dz", 0));
 
     // 3) 角色（同遊戲一樣用 HVGirl，縮放 0.15）
     let character: BABYLON.AbstractMesh | null = null;
@@ -138,7 +137,7 @@ async function main() {
         const s = 0.15 * charScale;
         character.scaling.setAll(s);
         // 角色企喺鏡頭目標（cx/cz 可以再微調）
-        character.position.set(num("dx", 0) + num("cx", 0), groundY, num("dz", 0) + num("cz", 0));
+        character.position.set(tgt.x + num("cx", 0), groundY, tgt.z + num("cz", 0));
         character.rotationQuaternion = null;
         character.rotation.y = BABYLON.Tools.ToRadians(cam.yaw + 180 - 25);
         res.animationGroups.forEach((g) => g.stop());
@@ -158,7 +157,7 @@ async function main() {
     }
 
     // 4) 鏡頭
-    const target = new BABYLON.Vector3(num("dx", 0), groundY, num("dz", 0));
+    const target = new BABYLON.Vector3(tgt.x, groundY, tgt.z);
     const camera = new BABYLON.FreeCamera("lookdevCam", BABYLON.Vector3.Zero(), scene);
     camera.mode = BABYLON.Camera.ORTHOGRAPHIC_CAMERA;
     const e = BABYLON.Tools.ToRadians(cam.elev), y = BABYLON.Tools.ToRadians(cam.yaw), d = 400;
@@ -174,6 +173,29 @@ async function main() {
     setOrtho();
     window.addEventListener("resize", () => { engine.resize(); setOrtho(); });
 
+    // 遮擋淡出：由目標附近幾點射向鏡頭，打中嘅大廈變半透明（遊戲入面由 BuildingOcclusionSystem 做）
+    if (num("fade", showOpen ? 1 : 0) > 0) {
+        const dir = camera.position.subtract(target).normalize();
+        const offs: BABYLON.Vector3[] = [];
+        for (const ox of [-3, 0, 3]) for (const oz of [-3, 0, 3]) for (const oy of [0.5, 2]) offs.push(new BABYLON.Vector3(ox, oy, oz));
+        let faded = 0;
+        for (const m of fadeable) {
+            m.computeWorldMatrix(true);
+            if (offs.some((o) => new BABYLON.Ray(target.add(o), dir, 800).intersectsMesh(m as BABYLON.Mesh, false).hit)) {
+                // 用材質 alpha（唔用 mesh.visibility）；PBR 預設反光唔跟 alpha，透明時會變白，要關
+                const mat = m.material as BABYLON.PBRMaterial | null;
+                if (mat) {
+                    mat.useRadianceOverAlpha = false;
+                    mat.useSpecularOverAlpha = false;
+                    mat.transparencyMode = BABYLON.Material.MATERIAL_ALPHABLEND;
+                    mat.alpha = 0.25;
+                }
+                faded++;
+            }
+        }
+        status.faded = faded;
+    }
+
     // 5) 光影
     if (!useOrigLight) {
         // 同 BabylonUtils.setupScene 完全一樣
@@ -183,13 +205,56 @@ async function main() {
         dirLight.position = new BABYLON.Vector3(20, 40, 20);
         dirLight.intensity = 0.5;
     } else {
-        setupOrigLighting(camera, target, terrain, buildingMeshes, character);
+        setupOrigLighting(camera, target, groundMeshes, buildingMeshes, character);
     }
 
     buildPanel();
     await scene.whenReadyAsync();
     engine.runRenderLoop(() => scene.render());
     setTimeout(() => { status.ready = true; }, 1500);
+}
+
+/** 本地街道座標 (u, v) → 世界座標（經底圖 __root__，所以浮動原點、左右手轉換都計埋） */
+function streetToWorld(chunkRoot: BABYLON.Node, u: number, v: number) {
+    const a = BABYLON.Tools.ToRadians(GRID_DEG);
+    const E = SPAWN_LOCAL.x + u * Math.cos(a) - v * Math.sin(a);
+    const N = -SPAWN_LOCAL.z + u * Math.sin(a) + v * Math.cos(a);
+    return BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(E, SPAWN_LOCAL.y, -N), chunkRoot.computeWorldMatrix(true));
+}
+
+/**
+ * 載入一個大廈包（manifest + GLB），同 MapOverrideSystem 一樣掛去底圖 __root__ 之下。
+ * kind = decal（貼地平面）：同遊戲一樣用 zOffset 壓過路面，只接收陰影；其他（building / prop）會投影。
+ */
+async function loadPack(manifest: PackManifest, urls: Record<string, string>, chunkRoot: BABYLON.Node,
+    casters: BABYLON.AbstractMesh[], receivers: BABYLON.AbstractMesh[]) {
+    const byFile = new Map(Object.entries(urls).map(([p, u]) => [p.split("/").pop()!, u]));
+    await Promise.all(manifest.buildings.map(async (b) => {
+        const url = byFile.get(b.file);
+        if (!url) return;
+        const res = await BABYLON.SceneLoader.ImportMeshAsync("", "", url, scene, undefined, ".glb");
+        const assetRoot = res.meshes.find((m) => m.name === "__root__")!;
+        const container = new BABYLON.TransformNode(`bld_${b.id}`, scene);
+        container.parent = chunkRoot;
+        // 同 MapOverrideSystem 一樣：攞走資產自己嘅 __root__（左右手轉換），掛去底圖 __root__ 之下
+        for (const child of [...assetRoot.getChildren()]) (child as BABYLON.Node).parent = container;
+        assetRoot.dispose(false, false);
+        const t = b.transform;
+        container.position.set(t.position.x, t.position.y, t.position.z);
+        container.rotationQuaternion = BABYLON.Quaternion.FromEulerAngles(t.rotation.x, t.rotation.y, t.rotation.z);
+        container.scaling.set(t.scale.x, t.scale.y, t.scale.z);
+        const isDecal = b.kind === "decal";
+        for (const m of container.getChildMeshes(false)) {
+            if (m.name.startsWith("COL_")) { m.setEnabled(false); continue; }
+            if (isDecal) {
+                if (m.material) m.material.zOffset = -2;
+                receivers.push(m);
+            } else {
+                casters.push(m);
+                if ((b.kind ?? "building") === "building") fadeable.push(m);
+            }
+        }
+    }));
 }
 
 /**
@@ -337,7 +402,11 @@ function buildPanel() {
       ${link("E D+鏡頭再近", "look=orig&pack=h55&zoom=9")}
       ${link("F C+寫實貼圖", "look=orig&pack=real&ground=real")}
       ${link("G F+樓高55%", "look=orig&pack=realh55&ground=real")}
-      ${link("H G+鏡頭再近", "look=orig&pack=realh55&ground=real&zoom=9")}
+      ${link("H G+鏡頭再近", "look=orig&pack=realh55&ground=real&zoom=9")}<br/>
+      空地：${link("I 休憩處", "look=orig&pack=realh55&ground=real&open=1&tu=-64&tv=11&zoom=12")}
+      ${link("J 街市檔", "look=orig&pack=realh55&ground=real&open=1&tu=104&tv=96&zoom=9")}
+      ${link("K 圍欄", "look=orig&pack=realh55&ground=real&open=1&tu=-100&tv=40&zoom=14")}
+      ${link("L 鳥瞰", "look=orig&pack=realh55&ground=real&open=1&fade=0&tu=0&tv=0&zoom=45")}
       ${status.error ? `<br/><span style="color:#f88">${status.error}</span>` : ""}`;
 }
 

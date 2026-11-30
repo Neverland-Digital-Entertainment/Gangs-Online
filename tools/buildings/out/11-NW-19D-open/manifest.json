@@ -1,0 +1,827 @@
+{
+  "format": "gangs-online/building-pack@1",
+  "packId": "11-NW-19D-open",
+  "packVersion": 1,
+  "mapName": "HongKong",
+  "chunkId": "11-NW-19D",
+  "atlas": "shared:hk_props_atlas:e24e7b99fe",
+  "notes": [
+    "按航拍圖（11-NW-19D.zip 嘅 TERRAIN 正射影像）同地政總署 3D 大廈數據判斷：試點附近真正冇樓嘅只有兩個休憩處；另外有一條街擺滿街市檔。",
+    "其他未砌大廈嘅街段（現實有樓）暫時用欄杆圍住、鋪碎石雜草，唔畀玩家入去；之後補返大廈就刪走對應嘅 VL_ 圍欄。",
+    "休憩處入面嘅樹、長椅、花槽位置係按航拍圖估，唔係實地量度。"
+  ],
+  "buildings": [
+    {
+      "id": "PK_A_ground",
+      "file": "PK_A_ground.glb",
+      "name": "11-NW-19D PK_A_ground 休憩處 A（樹叢 + 圓形花槽） 地面",
+      "kind": "decal",
+      "category": "11-NW-19D",
+      "tags": [
+        "11-NW-19D",
+        "11-NW-19D-open",
+        "park",
+        "ground"
+      ],
+      "key": "add:11-NW-19D-open:PK_A_ground",
+      "transform": {
+        "position": {
+          "x": 835507.936,
+          "y": 0.2,
+          "z": -819674.502
+        },
+        "rotation": {
+          "x": 0.0,
+          "y": 0.174533,
+          "z": 0.0
+        },
+        "scale": {
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.0
+        }
+      },
+      "tris": 93,
+      "colliders": 0,
+      "bytes": 135000
+    },
+    {
+      "id": "PK_A",
+      "file": "PK_A.glb",
+      "name": "11-NW-19D PK_A 休憩處 A（樹叢 + 圓形花槽）",
+      "kind": "prop",
+      "category": "11-NW-19D",
+      "tags": [
+        "11-NW-19D",
+        "11-NW-19D-open",
+        "park"
+      ],
+      "key": "add:11-NW-19D-open:PK_A",
+      "transform": {
+        "position": {
+          "x": 835507.936,
+          "y": 0.2,
+          "z": -819674.502
+        },
+        "rotation": {
+          "x": 0.0,
+          "y": 0.174533,
+          "z": 0.0
+        },
+        "scale": {
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.0
+        }
+      },
+      "tris": 4156,
+      "colliders": 46,
+      "bytes": 372652
+    },
+    {
+      "id": "PK_B_ground",
+      "file": "PK_B_ground.glb",
+      "name": "11-NW-19D PK_B_ground 休憩處 B（樹蔭 + 長椅） 地面",
+      "kind": "decal",
+      "category": "11-NW-19D",
+      "tags": [
+        "11-NW-19D",
+        "11-NW-19D-open",
+        "park",
+        "ground"
+      ],
+      "key": "add:11-NW-19D-open:PK_B_ground",
+      "transform": {
+        "position": {
+          "x": 835512.941,
+          "y": 0.2,
+          "z": -819645.308
+        },
+        "rotation": {
+          "x": 0.0,
+          "y": 0.174533,
+          "z": 0.0
+        },
+        "scale": {
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.0
+        }
+      },
+      "tris": 144,
+      "colliders": 0,
+      "bytes": 140204
+    },
+    {
+      "id": "PK_B",
+      "file": "PK_B.glb",
+      "name": "11-NW-19D PK_B 休憩處 B（樹蔭 + 長椅）",
+      "kind": "prop",
+      "category": "11-NW-19D",
+      "tags": [
+        "11-NW-19D",
+        "11-NW-19D-open",
+        "park"
+      ],
+      "key": "add:11-NW-19D-open:PK_B",
+      "transform": {
+        "position": {
+          "x": 835512.941,
+          "y": 0.2,
+          "z": -819645.308
+        },
+        "rotation": {
+          "x": 0.0,
+          "y": 0.174533,
+          "z": 0.0
+        },
+        "scale": {
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.0
+        }
+      },
+      "tris": 3226,
+      "colliders": 36,
+      "bytes": 334824
+    },
+    {
+      "id": "MK_0",
+      "file": "MK_0.glb",
+      "name": "11-NW-19D MK_0 街市檔 第1段（59×2 檔）",
+      "kind": "prop",
+      "category": "11-NW-19D",
+      "tags": [
+        "11-NW-19D",
+        "11-NW-19D-open",
+        "market"
+      ],
+      "key": "add:11-NW-19D-open:MK_0",
+      "transform": {
+        "position": {
+          "x": 835680.88,
+          "y": 0.0,
+          "z": -819684.658
+        },
+        "rotation": {
+          "x": 0.0,
+          "y": 0.174533,
+          "z": 0.0
+        },
+        "scale": {
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.0
+        }
+      },
+      "tris": 2696,
+      "colliders": 12,
+      "bytes": 323664
+    },
+    {
+      "id": "MK_1",
+      "file": "MK_1.glb",
+      "name": "11-NW-19D MK_1 街市檔 第2段（18×2 檔）",
+      "kind": "prop",
+      "category": "11-NW-19D",
+      "tags": [
+        "11-NW-19D",
+        "11-NW-19D-open",
+        "market"
+      ],
+      "key": "add:11-NW-19D-open:MK_1",
+      "transform": {
+        "position": {
+          "x": 835664.357,
+          "y": 0.0,
+          "z": -819778.768
+        },
+        "rotation": {
+          "x": 0.0,
+          "y": 0.174533,
+          "z": 0.0
+        },
+        "scale": {
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.0
+        }
+      },
+      "tris": 826,
+      "colliders": 4,
+      "bytes": 186484
+    },
+    {
+      "id": "VL_01_ground",
+      "file": "VL_01_ground.glb",
+      "name": "11-NW-19D VL_01_ground 未砌街段 1 地面（3546m²）",
+      "kind": "decal",
+      "category": "11-NW-19D",
+      "tags": [
+        "11-NW-19D",
+        "11-NW-19D-open",
+        "vacant",
+        "ground"
+      ],
+      "key": "add:11-NW-19D-open:VL_01_ground",
+      "transform": {
+        "position": {
+          "x": 835443.723,
+          "y": 0.2,
+          "z": -819757.411
+        },
+        "rotation": {
+          "x": 0.0,
+          "y": 0.174533,
+          "z": 0.0
+        },
+        "scale": {
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.0
+        }
+      },
+      "tris": 126,
+      "colliders": 0,
+      "bytes": 138368
+    },
+    {
+      "id": "VL_01",
+      "file": "VL_01.glb",
+      "name": "11-NW-19D VL_01 未砌街段 1 圍欄",
+      "kind": "prop",
+      "category": "11-NW-19D",
+      "tags": [
+        "11-NW-19D",
+        "11-NW-19D-open",
+        "vacant",
+        "fence"
+      ],
+      "key": "add:11-NW-19D-open:VL_01",
+      "transform": {
+        "position": {
+          "x": 835443.723,
+          "y": 0.2,
+          "z": -819757.411
+        },
+        "rotation": {
+          "x": 0.0,
+          "y": 0.174533,
+          "z": 0.0
+        },
+        "scale": {
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.0
+        }
+      },
+      "tris": 3918,
+      "colliders": 47,
+      "bytes": 437732
+    },
+    {
+      "id": "VL_02_ground",
+      "file": "VL_02_ground.glb",
+      "name": "11-NW-19D VL_02_ground 未砌街段 2 地面（1838m²）",
+      "kind": "decal",
+      "category": "11-NW-19D",
+      "tags": [
+        "11-NW-19D",
+        "11-NW-19D-open",
+        "vacant",
+        "ground"
+      ],
+      "key": "add:11-NW-19D-open:VL_02_ground",
+      "transform": {
+        "position": {
+          "x": 835634.355,
+          "y": 0.2,
+          "z": -819774.138
+        },
+        "rotation": {
+          "x": 0.0,
+          "y": 0.174533,
+          "z": 0.0
+        },
+        "scale": {
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.0
+        }
+      },
+      "tris": 87,
+      "colliders": 0,
+      "bytes": 134392
+    },
+    {
+      "id": "VL_02",
+      "file": "VL_02.glb",
+      "name": "11-NW-19D VL_02 未砌街段 2 圍欄",
+      "kind": "prop",
+      "category": "11-NW-19D",
+      "tags": [
+        "11-NW-19D",
+        "11-NW-19D-open",
+        "vacant",
+        "fence"
+      ],
+      "key": "add:11-NW-19D-open:VL_02",
+      "transform": {
+        "position": {
+          "x": 835634.355,
+          "y": 0.2,
+          "z": -819774.138
+        },
+        "rotation": {
+          "x": 0.0,
+          "y": 0.174533,
+          "z": 0.0
+        },
+        "scale": {
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.0
+        }
+      },
+      "tris": 3372,
+      "colliders": 67,
+      "bytes": 415804
+    },
+    {
+      "id": "VL_03_ground",
+      "file": "VL_03_ground.glb",
+      "name": "11-NW-19D VL_03_ground 未砌街段 3 地面（1374m²）",
+      "kind": "decal",
+      "category": "11-NW-19D",
+      "tags": [
+        "11-NW-19D",
+        "11-NW-19D-open",
+        "vacant",
+        "ground"
+      ],
+      "key": "add:11-NW-19D-open:VL_03_ground",
+      "transform": {
+        "position": {
+          "x": 835693.808,
+          "y": 0.2,
+          "z": -819779.839
+        },
+        "rotation": {
+          "x": 0.0,
+          "y": 0.174533,
+          "z": 0.0
+        },
+        "scale": {
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.0
+        }
+      },
+      "tris": 71,
+      "colliders": 0,
+      "bytes": 132760
+    },
+    {
+      "id": "VL_03",
+      "file": "VL_03.glb",
+      "name": "11-NW-19D VL_03 未砌街段 3 圍欄",
+      "kind": "prop",
+      "category": "11-NW-19D",
+      "tags": [
+        "11-NW-19D",
+        "11-NW-19D-open",
+        "vacant",
+        "fence"
+      ],
+      "key": "add:11-NW-19D-open:VL_03",
+      "transform": {
+        "position": {
+          "x": 835693.808,
+          "y": 0.2,
+          "z": -819779.839
+        },
+        "rotation": {
+          "x": 0.0,
+          "y": 0.174533,
+          "z": 0.0
+        },
+        "scale": {
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.0
+        }
+      },
+      "tris": 2924,
+      "colliders": 61,
+      "bytes": 379532
+    },
+    {
+      "id": "VL_04_ground",
+      "file": "VL_04_ground.glb",
+      "name": "11-NW-19D VL_04_ground 未砌街段 4 地面（1849m²）",
+      "kind": "decal",
+      "category": "11-NW-19D",
+      "tags": [
+        "11-NW-19D",
+        "11-NW-19D-open",
+        "vacant",
+        "ground"
+      ],
+      "key": "add:11-NW-19D-open:VL_04_ground",
+      "transform": {
+        "position": {
+          "x": 835458.203,
+          "y": 0.2,
+          "z": -819683.472
+        },
+        "rotation": {
+          "x": 0.0,
+          "y": 0.174533,
+          "z": 0.0
+        },
+        "scale": {
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.0
+        }
+      },
+      "tris": 75,
+      "colliders": 0,
+      "bytes": 133168
+    },
+    {
+      "id": "VL_04",
+      "file": "VL_04.glb",
+      "name": "11-NW-19D VL_04 未砌街段 4 圍欄",
+      "kind": "prop",
+      "category": "11-NW-19D",
+      "tags": [
+        "11-NW-19D",
+        "11-NW-19D-open",
+        "vacant",
+        "fence"
+      ],
+      "key": "add:11-NW-19D-open:VL_04",
+      "transform": {
+        "position": {
+          "x": 835458.203,
+          "y": 0.2,
+          "z": -819683.472
+        },
+        "rotation": {
+          "x": 0.0,
+          "y": 0.174533,
+          "z": 0.0
+        },
+        "scale": {
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.0
+        }
+      },
+      "tris": 2524,
+      "colliders": 13,
+      "bytes": 312592
+    },
+    {
+      "id": "VL_05_ground",
+      "file": "VL_05_ground.glb",
+      "name": "11-NW-19D VL_05_ground 未砌街段 5 地面（5072m²）",
+      "kind": "decal",
+      "category": "11-NW-19D",
+      "tags": [
+        "11-NW-19D",
+        "11-NW-19D-open",
+        "vacant",
+        "ground"
+      ],
+      "key": "add:11-NW-19D-open:VL_05_ground",
+      "transform": {
+        "position": {
+          "x": 835708.493,
+          "y": 0.2,
+          "z": -819690.166
+        },
+        "rotation": {
+          "x": 0.0,
+          "y": 0.174533,
+          "z": 0.0
+        },
+        "scale": {
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.0
+        }
+      },
+      "tris": 212,
+      "colliders": 0,
+      "bytes": 147144
+    },
+    {
+      "id": "VL_05",
+      "file": "VL_05.glb",
+      "name": "11-NW-19D VL_05 未砌街段 5 圍欄",
+      "kind": "prop",
+      "category": "11-NW-19D",
+      "tags": [
+        "11-NW-19D",
+        "11-NW-19D-open",
+        "vacant",
+        "fence"
+      ],
+      "key": "add:11-NW-19D-open:VL_05",
+      "transform": {
+        "position": {
+          "x": 835708.493,
+          "y": 0.2,
+          "z": -819690.166
+        },
+        "rotation": {
+          "x": 0.0,
+          "y": 0.174533,
+          "z": 0.0
+        },
+        "scale": {
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.0
+        }
+      },
+      "tris": 5998,
+      "colliders": 97,
+      "bytes": 623904
+    },
+    {
+      "id": "VL_06_ground",
+      "file": "VL_06_ground.glb",
+      "name": "11-NW-19D VL_06_ground 未砌街段 6 地面（2913m²）",
+      "kind": "decal",
+      "category": "11-NW-19D",
+      "tags": [
+        "11-NW-19D",
+        "11-NW-19D-open",
+        "vacant",
+        "ground"
+      ],
+      "key": "add:11-NW-19D-open:VL_06_ground",
+      "transform": {
+        "position": {
+          "x": 835471.991,
+          "y": 0.2,
+          "z": -819616.387
+        },
+        "rotation": {
+          "x": 0.0,
+          "y": 0.174533,
+          "z": 0.0
+        },
+        "scale": {
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.0
+        }
+      },
+      "tris": 149,
+      "colliders": 0,
+      "bytes": 140716
+    },
+    {
+      "id": "VL_06",
+      "file": "VL_06.glb",
+      "name": "11-NW-19D VL_06 未砌街段 6 圍欄",
+      "kind": "prop",
+      "category": "11-NW-19D",
+      "tags": [
+        "11-NW-19D",
+        "11-NW-19D-open",
+        "vacant",
+        "fence"
+      ],
+      "key": "add:11-NW-19D-open:VL_06",
+      "transform": {
+        "position": {
+          "x": 835471.991,
+          "y": 0.2,
+          "z": -819616.387
+        },
+        "rotation": {
+          "x": 0.0,
+          "y": 0.174533,
+          "z": 0.0
+        },
+        "scale": {
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.0
+        }
+      },
+      "tris": 3664,
+      "colliders": 42,
+      "bytes": 415844
+    },
+    {
+      "id": "VL_07_ground",
+      "file": "VL_07_ground.glb",
+      "name": "11-NW-19D VL_07_ground 未砌街段 7 地面（3373m²）",
+      "kind": "decal",
+      "category": "11-NW-19D",
+      "tags": [
+        "11-NW-19D",
+        "11-NW-19D-open",
+        "vacant",
+        "ground"
+      ],
+      "key": "add:11-NW-19D-open:VL_07_ground",
+      "transform": {
+        "position": {
+          "x": 835487.99,
+          "y": 0.2,
+          "z": -819533.253
+        },
+        "rotation": {
+          "x": 0.0,
+          "y": 0.174533,
+          "z": 0.0
+        },
+        "scale": {
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.0
+        }
+      },
+      "tris": 163,
+      "colliders": 0,
+      "bytes": 142148
+    },
+    {
+      "id": "VL_07",
+      "file": "VL_07.glb",
+      "name": "11-NW-19D VL_07 未砌街段 7 圍欄",
+      "kind": "prop",
+      "category": "11-NW-19D",
+      "tags": [
+        "11-NW-19D",
+        "11-NW-19D-open",
+        "vacant",
+        "fence"
+      ],
+      "key": "add:11-NW-19D-open:VL_07",
+      "transform": {
+        "position": {
+          "x": 835487.99,
+          "y": 0.2,
+          "z": -819533.253
+        },
+        "rotation": {
+          "x": 0.0,
+          "y": 0.174533,
+          "z": 0.0
+        },
+        "scale": {
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.0
+        }
+      },
+      "tris": 4044,
+      "colliders": 46,
+      "bytes": 445716
+    },
+    {
+      "id": "VL_08_ground",
+      "file": "VL_08_ground.glb",
+      "name": "11-NW-19D VL_08_ground 未砌街段 8 地面（3537m²）",
+      "kind": "decal",
+      "category": "11-NW-19D",
+      "tags": [
+        "11-NW-19D",
+        "11-NW-19D-open",
+        "vacant",
+        "ground"
+      ],
+      "key": "add:11-NW-19D-open:VL_08_ground",
+      "transform": {
+        "position": {
+          "x": 835547.669,
+          "y": 0.2,
+          "z": -819544.415
+        },
+        "rotation": {
+          "x": 0.0,
+          "y": 0.174533,
+          "z": 0.0
+        },
+        "scale": {
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.0
+        }
+      },
+      "tris": 157,
+      "colliders": 0,
+      "bytes": 141536
+    },
+    {
+      "id": "VL_08",
+      "file": "VL_08.glb",
+      "name": "11-NW-19D VL_08 未砌街段 8 圍欄",
+      "kind": "prop",
+      "category": "11-NW-19D",
+      "tags": [
+        "11-NW-19D",
+        "11-NW-19D-open",
+        "vacant",
+        "fence"
+      ],
+      "key": "add:11-NW-19D-open:VL_08",
+      "transform": {
+        "position": {
+          "x": 835547.669,
+          "y": 0.2,
+          "z": -819544.415
+        },
+        "rotation": {
+          "x": 0.0,
+          "y": 0.174533,
+          "z": 0.0
+        },
+        "scale": {
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.0
+        }
+      },
+      "tris": 4178,
+      "colliders": 52,
+      "bytes": 459956
+    },
+    {
+      "id": "VL_09_ground",
+      "file": "VL_09_ground.glb",
+      "name": "11-NW-19D VL_09_ground 未砌街段 9 地面（34660m²）",
+      "kind": "decal",
+      "category": "11-NW-19D",
+      "tags": [
+        "11-NW-19D",
+        "11-NW-19D-open",
+        "vacant",
+        "ground"
+      ],
+      "key": "add:11-NW-19D-open:VL_09_ground",
+      "transform": {
+        "position": {
+          "x": 835723.518,
+          "y": 0.2,
+          "z": -819548.229
+        },
+        "rotation": {
+          "x": 0.0,
+          "y": 0.174533,
+          "z": 0.0
+        },
+        "scale": {
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.0
+        }
+      },
+      "tris": 1243,
+      "colliders": 0,
+      "bytes": 252316
+    },
+    {
+      "id": "VL_09",
+      "file": "VL_09.glb",
+      "name": "11-NW-19D VL_09 未砌街段 9 圍欄",
+      "kind": "prop",
+      "category": "11-NW-19D",
+      "tags": [
+        "11-NW-19D",
+        "11-NW-19D-open",
+        "vacant",
+        "fence"
+      ],
+      "key": "add:11-NW-19D-open:VL_09",
+      "transform": {
+        "position": {
+          "x": 835723.518,
+          "y": 0.2,
+          "z": -819548.229
+        },
+        "rotation": {
+          "x": 0.0,
+          "y": 0.174533,
+          "z": 0.0
+        },
+        "scale": {
+          "x": 1.0,
+          "y": 1.0,
+          "z": 1.0
+        }
+      },
+      "tris": 21142,
+      "colliders": 721,
+      "bytes": 2198644
+    }
+  ]
+}
