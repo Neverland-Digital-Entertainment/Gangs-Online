@@ -1,5 +1,5 @@
 """
-地政總署真實大廈體量 → 寫實大廈（彌敦道地標特製）→ 獨立 GLB（lookdev 用；之後可以併入底圖）
+地政總署真實大廈體量 → 寫實大廈（彌敦道地標特製）→ 獨立 GLB（lookdev 用）或者直接寫入遊戲底圖
 
     python tools/buildings/make_atlas_real.py      # 寫實貼圖上半（如果未有）
     python tools/buildings/make_atlas_city.py      # 寫實貼圖下半：地標、廣告牌、招牌
@@ -20,6 +20,8 @@
   plan.png          平面預覽（深色 = 高；紅色 = 地標）
 
 --bake-map：改為寫入底圖 packages/client/public/maps/<chunk>.glb（先清走舊 B node），遊戲會即刻用到。
+  冇俾 --hscale 就用設定檔 gameHscale（11-NW-19D 係 0.55）。底圖有 B node 之後，遊戲嘅
+  MapOverrideSystem 會跳過 Firestore 入面同一 chunk 嘅舊試點擺放（<chunk>-pilot），免得重疊。
 
 同 bake_gov.py（港漫版，直接寫底圖）嘅分別：
   - 寫實貼圖；每棟喺款式家族入面揀最接近真實牆色嗰款（色板 = real_city_layout.json 入面有 family 嘅區域）
@@ -555,10 +557,13 @@ def draw_plan(path, buildings, report, roads_uv, frame, roi):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("data", nargs="?", default=os.path.join(HERE, "data", "11-NW-19D_city.json"))
-    ap.add_argument("--hscale", type=float, default=1.0, help="樓高壓縮（地舖以上 × hscale）")
+    ap.add_argument("--hscale", type=float, default=None,
+                    help="樓高壓縮（地舖以上 × hscale）；唔俾就獨立 GLB 用 1.0，--bake-map 用設定檔 gameHscale")
     ap.add_argument("--bake-map", action="store_true", help="寫入底圖 GLB（遊戲即刻用到），唔係獨立 GLB")
     a = ap.parse_args()
     cfg = json.load(open(a.data, encoding="utf-8"))
+    if a.hscale is None:
+        a.hscale = float(cfg.get("gameHscale", 1.0)) if a.bake_map else 1.0
     ddir = os.path.dirname(os.path.abspath(a.data))
     chunk = cfg["chunkId"]
     frame = Frame(cfg["frame"])

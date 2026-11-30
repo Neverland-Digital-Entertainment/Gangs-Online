@@ -1087,9 +1087,34 @@ const createScene = async (loginResult: LoginResult): Promise<BABYLON.Scene> => 
 console.log("🚀 Starting application...");
 
 /**
+ * 本機開發免登入：網址加 `?devlogin=角色名`（例如 http://localhost:5173/?devlogin=測試員）。
+ * 只限 `vite` 開發模式而且主機係 localhost / 127.0.0.1，正式 build 完全唔會生效。
+ * userId 用 `dev-<角色名>`，伺服器照收；唔經 Firebase Auth，所以要登入先讀到嘅 Firestore 資料會讀唔到
+ * （公開可讀嘅例如地圖擺放就照讀）。
+ */
+const getDevLogin = (): LoginResult | null => {
+    if (!import.meta.env.DEV) return null;
+    if (!["localhost", "127.0.0.1"].includes(window.location.hostname)) return null;
+    const name = new URLSearchParams(window.location.search).get("devlogin");
+    if (!name) return null;
+    return { success: true, userId: `dev-${name}`, characterName: name, isNewUser: true };
+};
+
+/**
  * 啟動遊戲（處理自動登入）
  */
 const startGame = async () => {
+    // 本機開發免登入：淨係 vite dev + localhost 先生效，唔會喺 Firebase 開任何帳戶
+    const devLogin = getDevLogin();
+    if (devLogin) {
+        console.log("🧪 Dev login（跳過 Firebase 登入）:", devLogin.characterName);
+        // 照樣初始化 Firebase（唔登入），等地圖擺放（map_overrides）照讀得到
+        firebaseService.initialize();
+        loadingScreen.updateText("正在初始化遊戲...");
+        await startScene(devLogin);
+        return;
+    }
+
     // Phase 13: 檢查是否已有登入狀態（自動登入）
     loadingScreen.updateText("正在檢查登入狀態...");
 

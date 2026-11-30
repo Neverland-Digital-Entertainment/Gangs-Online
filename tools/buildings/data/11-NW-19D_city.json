@@ -6,6 +6,8 @@
  "colours": "11-NW-19D_facades.json",
  "frame": {"originE": 835575.4, "originN": 819658.9, "angleDeg": 10.0,
            "note": "同 11-NW-19D_pilot.json 一樣：本地街道座標 (u, v)，原點 = 出生點（彌敦道東邊行人路），u 沿街道網格向東，v 向北"},
+ "gameHscale": 0.55,
+ "gameHscaleNote": "--bake-map 寫入遊戲底圖時嘅樓高壓縮（地舖以上 × 0.55）：遊戲鏡頭下實際樓高會遮住大部分街道，55% 喺真遊戲試過街同招牌清楚好多",
  "roi": [-150, 150, -150, 150],
  "roiNote": "街段中心喺 roi 入面嘅成個街段都砌（同 build_open.py 圍欄嘅範圍一樣），唔會切開半個街段",
  "nathan": {"centre": [-11.9, -0.0152], "halfWidth": 11.5,

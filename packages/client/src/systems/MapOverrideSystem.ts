@@ -208,6 +208,11 @@ export class MapOverrideSystem {
                 console.error(`[MapOverride] fetch failed for ${chunkId}:`, err);
                 continue;
             }
+            const before = overrides.length;
+            overrides = overrides.filter((ov) => !this.isSupersededPilot(ov, chunk));
+            if (overrides.length < before) {
+                console.log(`[MapOverride] ${chunkId}: 底圖已有真實大廈，跳過 ${before - overrides.length} 個舊試點擺放`);
+            }
             if (overrides.length === 0) continue;
 
             const root = this.findChunkRoot(chunk);
@@ -274,8 +279,13 @@ export class MapOverrideSystem {
     ): Promise<void> {
         const loaded = sceneManager.getChunkLoader().getLoadedChunks();
         let applied = 0;
+        let skippedPilot = 0;
         for (const ov of items) {
             const chunk = loaded.get(ov.chunkId);
+            if (this.isSupersededPilot(ov, chunk)) {
+                skippedPilot++;
+                continue;
+            }
             if ((ov.action === "delete" || ov.action === "transform") && !chunk) continue;
             const root = chunk ? this.findChunkRoot(chunk) : null;
             try {
@@ -286,6 +296,24 @@ export class MapOverrideSystem {
             }
         }
         console.log(`[MapOverride] snapshot: applied ${applied}/${items.length} override(s)`);
+        if (skippedPilot > 0) {
+            console.log(`[MapOverride] 底圖已有真實大廈，跳過 ${skippedPilot} 個舊試點擺放`);
+        }
+    }
+
+    /**
+     * 舊試點包（build_buildings.py 出嘅 `<chunk>-pilot`）係底圖仲未有大廈時用嚟填位嘅擺放。
+     * 底圖一旦用 bake_city.py --bake-map 寫入咗真實大廈（chunk 有 B 節點），試點擺放就會
+     * 同真樓重疊（樓高壓縮咗嘅話仲會由樓頂凸出嚟），所以呢個 chunk 唔再套用。
+     * 只跳過 add；delete / transform / replace 照舊。
+     */
+    private isSupersededPilot(ov: MapOverride, chunk: LoadedChunk | undefined): boolean {
+        return (
+            ov.action === "add" &&
+            !!chunk &&
+            chunk.buildingMeshes.length > 0 &&
+            ov.targetBuildingKey.includes(`${ov.chunkId}-pilot:`)
+        );
     }
 
     private async fetchOverrides(db: Firestore, chunkId: string): Promise<MapOverride[]> {

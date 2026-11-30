@@ -136,6 +136,7 @@ python tools/buildings/make_atlas_real.py      # 寫實 atlas 上半（改咗畫
 python tools/buildings/make_atlas_city.py      # → atlas/hk_real_city_atlas.webp（2048×4096）+ real_city_layout.json
 python tools/buildings/bake_city.py            # → out/11-NW-19D-city/city.glb、footprints.json、report.json、plan.png
 python tools/buildings/bake_city.py --hscale 0.55   # 樓高壓縮版 city_h55.glb（唔入 git）
+python tools/buildings/bake_city.py --bake-map     # 寫入遊戲底圖（樓高用設定檔 gameHscale = 0.55）
 python tools/buildings/build_open.py tools/buildings/data/11-NW-19D_open.json   # 大廈變咗要重跑（判斷邊度要圍）
 ```
 
@@ -152,15 +153,27 @@ python tools/buildings/build_open.py tools/buildings/data/11-NW-19D_open.json   
   - 東華三院文物館（廣華醫院舊大堂）：米黃牆紅柱、綠琉璃瓦四坡頂、牌匾（特別砌法，唔用一般體量）
   - 招牌、廣告全部用虛構店名（金豪珠寶、名錶專門店……），唔用真實商標；只有大廈名係真
 - **輸出**：一個 GLB，每棟一個 `B<政府編號>` node，全部共用一個材質、一張 2048×4096 貼圖；座標同底圖一樣，
-  `--bake-map` 就直接寫入 `packages/client/public/maps/11-NW-19D.glb`（遊戲同地圖編輯器即刻用到，未試）
+  `--bake-map` 就直接寫入 `packages/client/public/maps/11-NW-19D.glb`（見下面「遊戲底圖」）
 - **面數**：一般 ≤ 1000、地標 ≤ 1600（多咗招牌、廣告牌），超過就逐級減細節；而家最多 1501、平均 448、合共約 7.6 萬
 - **lookdev**：`city=1`（實際樓高）/ `city=h55`；有 city 時預設唔載試點包；`persp=1` 透視街景（`fov`、`dist`、`ty`）；
   預設 M 信和中心 / N 樓高 55% / O 總統／荷李活 / P 登打士街口 / Q 家樂坊 / R 東華三院文物館 / S 鳥瞰
 
+### 遊戲底圖（`--bake-map`，已喺真遊戲試過）
+
+![真遊戲：實際樓高 vs 55%](preview/game_real_vs_h55.jpg)
+
+- 底圖 `11-NW-19D.glb` 而家有 1 個地形 node + 170 個 `B<政府編號>` node（7.7MB，約 6.3 萬三角面）。`ChunkLoaderSystem` 照名首字母當大廈：有碰撞、擋住玩家會淡出
+- 樓高用 `gameHscale` 0.55：實際樓高喺遊戲鏡頭下大部分街道要靠淡出先睇到，55% 街道同招牌清楚好多（上圖上下兩排）
+- 正式 Firestore 發佈快照 `map_snapshots/HongKong` 入面仲有 51 個 `11-NW-19D-pilot` 擺放（試點包），會同真樓重疊；`MapOverrideSystem` 見到 chunk 底圖有 B node 就跳過同 chunk 嘅 `-pilot` add（console：「跳過 51 個舊試點擺放」）。快照其餘 35 個 delete 指向舊底圖 `…A0` 名，唔會刪到新大廈
+- 試過：出生點沿彌敦道東邊行人路南北各行 200m 冇卡；向東 3.6m 撞彌敦中心、向西過馬路 22m 撞對面；170 棟冇一棟被隱藏
+- 本機試玩唔使登入：`npx tsx src/index.ts`（packages/server，冇 service account 就唔寫 Firestore），`VITE_SERVER_URL=ws://localhost:2567 npx vite`（packages/client），開 `http://localhost:5173/?devlogin=測試員`（只限 vite 開發模式 + localhost，唔經 Firebase Auth、唔會開帳戶）
+
 已知限制：
 
 - 遊戲鏡頭由西南面望，彌敦道東邊嘅地標正面睇得到，但實際樓高之下前面一排塔樓會成棟淡出，街道好難睇清楚；
-  `city=h55` 好啲。舊分支有「擋住玩家嘅大廈切到地舖高度」（`BuildingOcclusionSystem`），未搬過嚟
+  遊戲底圖已經用 55%。舊分支有「擋住玩家嘅大廈切到地舖高度」（`BuildingOcclusionSystem`），未搬過嚟；而家淡出仍然係成棟 20% 透明，幾棟疊埋會朦
+- 地圖編輯器（dashboard）冇加跳過試點嘅規則，喺後台睇會見到重疊；長遠應該喺後台停用嗰 51 個擺放再重新發佈
+- 遊戲底圖未有空地處理（休憩處、圍欄仍然只係 `out/11-NW-19D-open/` 獨立 GLB，lookdev 先見到）
 - 潮流特區（580A）同彌敦中心（580G-K）係按門牌次序同相片推斷邊棟係邊棟；創興廣場等西邊大廈對唔到政府編號，未做特製
 - 信和中心頂嘅圓形塔冠、潮流特區嘅弧形外牆冇砌（體量照政府數據，只換貼圖同加件）
 - 貼圖 2048×4096：顯示記憶體約 43MB（連 mipmap），手機可能要減半
