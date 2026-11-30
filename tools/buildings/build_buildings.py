@@ -516,7 +516,7 @@ def write_glb(path, body_name, body, colliders, image_bytes, image_name):
         "scene": 0, "scenes": [{"nodes": []}],
         "nodes": [], "meshes": [], "accessors": [], "bufferViews": [],
         "materials": [{
-            "name": "hk_comic_atlas",
+            "name": image_name.split(":")[1],
             "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0.0,
                                      "roughnessFactor": 1.0},
             "extensions": {"KHR_materials_specular": {"specularFactor": 0.0}},
@@ -629,8 +629,10 @@ def main():
     frame = Frame(data["frame"])
     layout = json.load(open(os.path.join(HERE, "atlas", "atlas_layout.json"), encoding="utf-8"))
     atlas = Atlas(layout)
-    image_bytes = open(os.path.join(HERE, "atlas", "hk_comic_atlas.webp"), "rb").read()
-    image_name = "shared:hk_comic_atlas:" + hashlib.sha1(image_bytes).hexdigest()[:10]
+    # data JSON 可以用 "atlas" 揀貼圖（預設港漫版；"hk_real_atlas" = make_atlas_real.py 寫實試驗版），版面共用
+    atlas_id = data.get("atlas", "hk_comic_atlas")
+    image_bytes = open(os.path.join(HERE, "atlas", atlas_id + ".webp"), "rb").read()
+    image_name = f"shared:{atlas_id}:" + hashlib.sha1(image_bytes).hexdigest()[:10]
 
     roads = load_roads(os.path.join(REPO, data["terrain"]), frame)
     pavement = roads.buffer(data.get("pavementMin", 2.0))

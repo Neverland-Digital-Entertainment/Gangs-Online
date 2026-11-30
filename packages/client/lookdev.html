@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-HK">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gangs Online — Look-dev（鏡頭 / 光影 / 樓高試驗）</title>
+    <style>
+      html, body { overflow: hidden; width: 100%; height: 100%; margin: 0; padding: 0; background: #222; }
+      #renderCanvas { width: 100%; height: 100%; touch-action: none; outline: none; display: block; }
+      #panel {
+        position: fixed; top: 8px; left: 8px; z-index: 10; max-width: 520px;
+        font: 13px/1.5 -apple-system, "Segoe UI", "Microsoft JhengHei", sans-serif;
+        color: #eee; background: rgba(0, 0, 0, 0.62); padding: 8px 12px; border-radius: 6px;
+      }
+      #panel a { color: #ffd65a; margin-right: 10px; }
+      #panel .k { color: #9cf; }
+      #panel.hidden { display: none; }
+    </style>
+  </head>
+  <body>
+    <canvas id="renderCanvas"></canvas>
+    <div id="panel"></div>
+    <script type="module" src="/src/lookdev/lookdev.ts"></script>
+  </body>
+</html>

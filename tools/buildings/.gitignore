@@ -1,1 +1,3 @@
 __pycache__/
+# lookdev 試驗包：可以由 data/11-NW-19D_lookdev_*.json 重新產生（寫實版每包約 37MB），唔入 git
+out/*-lookdev*/
