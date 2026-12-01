@@ -1,25 +1,33 @@
 /**
- * 原裝狀態欄 + 戰鬥字
+ * 原裝狀態欄、物品欄 + 戰鬥字
  *
- * - Q 鍵（原裝 Alt+Q）或者 HUD「角色」掣：開關狀態欄
- *   顯示等級、HP、氣、經驗、現金、五項屬性（攻擊力／防守力／命中／敏捷／爆炸力）同能力點數，
- *   有點數時每項屬性旁邊有「+」可以分配（伺服器 allocateStat）
+ * - Q 鍵（原裝 Alt+Q）或者 HUD「角色」掣：狀態欄
+ *   等級、HP、氣、經驗、現金、負重、五項屬性（有能力點數時可以「+」分配）、六個裝備位（可以卸下）
+ * - W 鍵（原裝 Alt+W）：物品欄——原裝物品顯示分類、屬性、等級要求、重量；可以使用、裝備、丟棄
  * - 伺服器 combatText：喺目標頭頂彈出扣血、Miss、會心
  *
  * DOM 做法同 CoreSystemsUI 一樣；聊天輸入框 focus 時唔觸發快捷鍵。
  */
 import * as BABYLON from "@babylonjs/core";
 import { Room } from "colyseus.js";
-import { attackPower, defencePower, maxWeight, CombatStats } from "@gangs-online/shared";
+import {
+    attackPower, defencePower, maxWeight, CombatStats,
+    originalItem, equipSlotOf, describeStats, weightOf, EQUIP_SLOTS, EQUIP_SLOT_NAMES, OriginalItem,
+} from "@gangs-online/shared";
 
-const PANEL_STYLE = `
-    display: none; position: fixed; top: 60px; left: 20px; width: 300px;
-    background: rgba(10, 10, 15, 0.94); border: 2px solid #FFD700; border-radius: 10px;
-    padding: 14px 16px; color: #eee; font-family: "Microsoft JhengHei", sans-serif; font-size: 13px; z-index: 900;
+const PANEL_BASE = `
+    display: none; position: fixed; top: 60px; background: rgba(10, 10, 15, 0.94);
+    border: 2px solid #FFD700; border-radius: 10px; padding: 14px 16px; color: #eee;
+    font-family: "Microsoft JhengHei", sans-serif; font-size: 13px; z-index: 900;
+    max-height: 78vh; overflow-y: auto;
 `;
-const PLUS_STYLE = `
-    background: #FFD700; color: #000; border: none; border-radius: 4px; width: 22px; height: 20px;
-    margin-left: 6px; cursor: pointer; font-weight: bold; line-height: 18px; padding: 0;
+const BTN = `
+    background: #FFD700; color: #000; border: none; border-radius: 4px; padding: 1px 6px;
+    margin-left: 4px; cursor: pointer; font-size: 12px;
+`;
+const BTN_DARK = `
+    background: #333; color: #FFD700; border: 1px solid #FFD700; border-radius: 4px; padding: 0 6px;
+    margin-left: 4px; cursor: pointer; font-size: 12px;
 `;
 
 const STATS: { key: "str" | "sta" | "sc" | "parry" | "force"; label: string }[] = [
@@ -30,10 +38,14 @@ const STATS: { key: "str" | "sta" | "sc" | "parry" | "force"; label: string }[] 
     { key: "force", label: "爆炸力" },
 ];
 
+const esc = (s: unknown): string =>
+    String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
+
 type Locate = (id: string) => BABYLON.Vector3 | null;
 
 export class OriginalStatusUI {
-    private panel: HTMLDivElement;
+    private statusPanel: HTMLDivElement;
+    private invPanel: HTMLDivElement;
     private timer: number | null = null;
 
     constructor(
@@ -42,29 +54,45 @@ export class OriginalStatusUI {
         private camera: BABYLON.Camera,
         private locate: Locate,
     ) {
-        this.panel = document.createElement("div");
-        this.panel.style.cssText = PANEL_STYLE;
-        document.body.appendChild(this.panel);
+        this.statusPanel = this.makePanel("left: 20px; width: 300px;");
+        this.invPanel = this.makePanel("left: 340px; width: 380px;");
 
         window.addEventListener("keydown", (e) => {
             const el = document.activeElement;
             if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA")) return;
             if (e.key === "q" || e.key === "Q") this.toggle();
+            if (e.key === "w" || e.key === "W") this.toggleInventory();
         });
 
         room.onMessage("combatText", (m: { targetId: string; text: string }) => this.showCombatText(m.targetId, m.text));
     }
 
+    private makePanel(css: string): HTMLDivElement {
+        const p = document.createElement("div");
+        p.style.cssText = PANEL_BASE + css;
+        document.body.appendChild(p);
+        return p;
+    }
+
     toggle(): void {
-        const show = this.panel.style.display === "none";
-        this.panel.style.display = show ? "block" : "none";
-        if (show) {
+        this.flip(this.statusPanel);
+    }
+
+    toggleInventory(): void {
+        this.flip(this.invPanel);
+    }
+
+    private flip(panel: HTMLDivElement): void {
+        panel.style.display = panel.style.display === "none" ? "block" : "none";
+        const anyOpen = this.statusPanel.style.display !== "none" || this.invPanel.style.display !== "none";
+        if (anyOpen && this.timer === null) {
             this.render();
             this.timer = window.setInterval(() => this.render(), 500);
-        } else if (this.timer !== null) {
+        } else if (!anyOpen && this.timer !== null) {
             window.clearInterval(this.timer);
             this.timer = null;
         }
+        if (anyOpen) this.render();
     }
 
     private me(): any {
@@ -74,35 +102,117 @@ export class OriginalStatusUI {
     private render(): void {
         const p = this.me();
         if (!p) return;
-        const stats: CombatStats = { level: p.level, str: p.str, sta: p.sta, sc: p.sc, parry: p.parry, force: p.force, weaAtk: p.attackBonus || 0 };
-        const row = (label: string, value: string) =>
-            `<div style="display:flex;justify-content:space-between;margin:3px 0;"><span style="color:#aaa">${label}</span><span>${value}</span></div>`;
+        if (this.statusPanel.style.display !== "none") this.renderStatus(p);
+        if (this.invPanel.style.display !== "none") this.renderInventory(p);
+    }
+
+    /** 背包 + 裝備總重 */
+    private carried(p: any): number {
+        let w = 0;
+        p.inventory?.forEach((it: any) => { w += weightOf(it?.baseId); });
+        p.equipment?.forEach((it: any) => { w += weightOf(it?.baseId); });
+        return w;
+    }
+
+    /** 同伺服器 OriginalCombat.playerStats 一樣嘅計法（顯示用） */
+    private stats(p: any): CombatStats {
+        const s: CombatStats = { level: p.level, str: p.str, sta: p.sta, sc: p.sc, parry: p.parry, force: p.force };
+        let hasWeapon = false;
+        p.equipment?.forEach((it: any, slot: string) => {
+            const d = originalItem(it?.baseId);
+            if (!d) return;
+            if (slot === "weapon") {
+                hasWeapon = true;
+                s.weaAtk = (s.weaAtk ?? 0) + (d.atk ?? 0); s.weaDef = (s.weaDef ?? 0) + (d.def ?? 0);
+            } else {
+                s.eqAtk = (s.eqAtk ?? 0) + (d.atk ?? 0); s.eqDef = (s.eqDef ?? 0) + (d.def ?? 0);
+            }
+        });
+        if (!hasWeapon) s.weaAtk = p.attackBonus || 0;
+        return s;
+    }
+
+    private row(label: string, value: string): string {
+        return `<div style="display:flex;justify-content:space-between;margin:3px 0;"><span style="color:#aaa">${label}</span><span>${value}</span></div>`;
+    }
+
+    private renderStatus(p: any): void {
+        const st = this.stats(p);
         const statRows = STATS.map(({ key, label }) => `
             <div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0;">
               <span style="color:#aaa">${label}</span>
-              <span>${p[key]}${p.statPoints > 0 ? `<button data-stat="${key}" style="${PLUS_STYLE}">+</button>` : ""}</span>
+              <span>${p[key]}${p.statPoints > 0 ? `<button data-stat="${key}" style="${BTN}">+</button>` : ""}</span>
             </div>`).join("");
-        this.panel.innerHTML = `
+        const equipRows = EQUIP_SLOTS.map((slot) => {
+            const it = p.equipment?.get(slot);
+            const d = originalItem(it?.baseId);
+            const value = it
+                ? `${esc(it.name)}${d ? ` <span style="color:#888">${esc(describeStats(d))}</span>` : ""}<button data-unequip="${slot}" style="${BTN_DARK}">卸下</button>`
+                : `<span style="color:#555">—</span>`;
+            return this.row(EQUIP_SLOT_NAMES[slot], value);
+        }).join("");
+        const limit = maxWeight(p.level, p.str);
+        const carried = this.carried(p);
+        this.statusPanel.innerHTML = `
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-              <b style="color:#FFD700;font-size:15px;">狀態</b>
-              <span style="color:#888;font-size:11px;">Q 開關</span>
+              <b style="color:#FFD700;font-size:15px;">狀態</b><span style="color:#888;font-size:11px;">Q 狀態　W 物品</span>
             </div>
-            ${row("等級", `Lv ${p.level}`)}
-            ${row("生命值", `${Math.round(p.hp)} / ${p.maxHp}`)}
-            ${row("氣", `${Math.round(p.vp)} / ${p.maxVp}`)}
-            ${row("經驗", `${p.xp} / ${p.maxXp}`)}
-            ${row("現金", `$${p.money}`)}
+            ${this.row("等級", `Lv ${p.level}`)}
+            ${this.row("生命值", `${Math.round(p.hp)} / ${p.maxHp}`)}
+            ${this.row("氣", `${Math.round(p.vp)} / ${p.maxVp}`)}
+            ${this.row("經驗", `${p.xp} / ${p.maxXp}`)}
+            ${this.row("現金", `$${p.money}`)}
+            ${this.row("負重", `<span style="color:${carried > limit ? "#ff6666" : "#eee"}">${carried} / ${limit}</span>`)}
             <hr style="border-color:#444;margin:8px 0;">
             ${statRows}
-            ${row("能力點數", `<b style="color:${p.statPoints > 0 ? "#FFD700" : "#eee"}">${p.statPoints}</b>`)}
+            ${this.row("能力點數", `<b style="color:${p.statPoints > 0 ? "#FFD700" : "#eee"}">${p.statPoints}</b>`)}
+            ${this.row("實際攻擊", attackPower(st).toFixed(0))}
+            ${this.row("實際防守", defencePower(st).toFixed(0))}
             <hr style="border-color:#444;margin:8px 0;">
-            ${row("實際攻擊", attackPower(stats).toFixed(0))}
-            ${row("實際防守", defencePower(stats).toFixed(0))}
-            ${row("負重上限", String(maxWeight(p.level, p.str)))}
+            <b style="color:#FFD700;">裝備</b>
+            ${equipRows}
         `;
-        this.panel.querySelectorAll<HTMLButtonElement>("button[data-stat]").forEach((b) => {
+        this.statusPanel.querySelectorAll<HTMLButtonElement>("button[data-stat]").forEach((b) => {
             b.onclick = () => this.room.send("allocateStat", { stat: b.dataset.stat, amount: 1 });
         });
+        this.statusPanel.querySelectorAll<HTMLButtonElement>("button[data-unequip]").forEach((b) => {
+            b.onclick = () => this.room.send("unequipItem", { slot: b.dataset.unequip });
+        });
+    }
+
+    private renderInventory(p: any): void {
+        const rows: string[] = [];
+        p.inventory?.forEach((it: any, i: number) => {
+            if (!it) return;
+            const d: OriginalItem | undefined = originalItem(it.baseId);
+            const buttons: string[] = [];
+            if (d?.style === 1 || (!d && it.type === "consumable")) buttons.push(`<button data-use="${i}" style="${BTN}">使用</button>`);
+            if (d && equipSlotOf(d)) buttons.push(`<button data-equip="${i}" style="${BTN}">裝備</button>`);
+            buttons.push(`<button data-drop="${i}" style="${BTN_DARK}">丟棄</button>`);
+            const tooLow = d?.lv && d.lv > p.level;
+            const info = d
+                ? `<span style="color:#888">${esc(d.cat)}${d.lv ? `・<span style="color:${tooLow ? "#ff6666" : "#888"}">Lv${d.lv}</span>` : ""}・重 ${d.heavy ?? 0}</span><br><span style="color:#aaa;font-size:12px">${esc(describeStats(d) || d.desc)}</span>`
+                : `<span style="color:#888">${esc(it.type)}</span>`;
+            rows.push(`
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid #333;">
+                <div><b>${esc(it.name)}</b> ${info}</div>
+                <div style="white-space:nowrap;">${buttons.join("")}</div>
+              </div>`);
+        });
+        this.invPanel.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <b style="color:#FFD700;font-size:15px;">物品欄</b>
+              <span style="color:#888;font-size:11px;">負重 ${this.carried(p)} / ${maxWeight(p.level, p.str)}　W 開關</span>
+            </div>
+            ${rows.join("") || `<div style="color:#666">背包係空嘅</div>`}
+        `;
+        const bind = (attr: string, send: (i: number) => void) =>
+            this.invPanel.querySelectorAll<HTMLButtonElement>(`button[${attr}]`).forEach((b) => {
+                b.onclick = () => send(Number(b.getAttribute(attr)));
+            });
+        bind("data-use", (i) => this.room.send("useItem", i));
+        bind("data-equip", (i) => this.room.send("equipItem", { index: i }));
+        bind("data-drop", (i) => this.room.send("dropItem", { index: i }));
     }
 
     /** 喺目標頭頂彈出戰鬥字，1 秒內向上飄同淡出 */

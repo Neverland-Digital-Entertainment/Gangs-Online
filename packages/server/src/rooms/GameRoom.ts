@@ -20,6 +20,7 @@ import { PrisonSystem } from "../systems/PrisonSystem"; // Phase 14
 import { coreSystems } from "../systems/CoreSystemsExtension"; // Phase 21: 武器升級/社團/地盤/組隊
 import { initOriginalStats, migrateToOriginal, gainExp, expForKill, allocateStat, combatText,
     playerHitsPlayer, playerHitsEnemy, enemyHitsPlayer } from "../systems/OriginalCombat"; // 原裝戰鬥同成長
+import { equipItem, unequipItem, useOriginalItem, canCarry, cloneItem } from "../systems/OriginalItems"; // 原裝物品同裝備
 
 export class GameRoom extends Room<GameState> {
     maxClients = 50;
@@ -142,6 +143,35 @@ export class GameRoom extends Room<GameState> {
             if (!player) return;
             const err = allocateStat(player, input?.stat, input?.amount ?? 1);
             if (err) client.send("notification", err);
+        });
+
+        // 原裝裝備：背包第 index 件裝上身（同位有嘢就互換）
+        this.onMessage("equipItem", (client, input: { index: number }) => {
+            const player = this.state.players.get(client.sessionId);
+            if (!player || player.hp <= 0) return;
+            const err = equipItem(player, input?.index, (i) => coreSystems.weaponEnhance.onInventoryRemoved(player, i));
+            client.send("notification", err ?? "已經裝備");
+        });
+
+        // 原裝裝備：卸下某個裝備位，放返入背包
+        this.onMessage("unequipItem", (client, input: { slot: string }) => {
+            const player = this.state.players.get(client.sessionId);
+            if (!player) return;
+            const err = unequipItem(player, input?.slot);
+            if (err) client.send("notification", err);
+        });
+
+        // 原裝：丟棄背包第 index 件，放落地（任何人可以執）
+        this.onMessage("dropItem", (client, input: { index: number }) => {
+            const player = this.state.players.get(client.sessionId);
+            if (!player || player.hp <= 0) return;
+            const it = player.inventory.at(input?.index);
+            if (!it) return;
+            const dropped = cloneItem(it);
+            player.inventory.deleteAt(input.index);
+            coreSystems.weaponEnhance.onInventoryRemoved(player, input.index);
+            this.lootSystem.dropLoot(player.x, player.z, dropped, DEATH_CONSTANTS.DROP_LIFETIME_MS);
+            client.send("notification", `丟咗 ${dropped.name}`);
         });
 
         // Phase 15: Handle set_position (客戶端載入地圖後設定起始位置)
@@ -438,6 +468,12 @@ export class GameRoom extends Room<GameState> {
                         player.money += loot.item.value;
                         client.send("notification", `執到 $${loot.item.value}`);
                     } else {
+                        // 原裝：超過負重上限唔執得
+                        const tooHeavy = canCarry(player, loot.item.baseId);
+                        if (tooHeavy) {
+                            client.send("notification", tooHeavy);
+                            return;
+                        }
                         // 消耗品加到背包
                         const newItem = new Item();
                         newItem.id = loot.item.id;
@@ -462,6 +498,13 @@ export class GameRoom extends Room<GameState> {
             const player = this.state.players.get(client.sessionId);
 
             if (player && player.hp > 0 && itemIndex >= 0 && itemIndex < player.inventory.length) {
+                // 原裝回復品（補 HP／氣）
+                const msg = useOriginalItem(player, itemIndex, (i) => coreSystems.weaponEnhance.onInventoryRemoved(player, i));
+                if (msg) {
+                    client.send("notification", msg);
+                    return;
+                }
+
                 const item = player.inventory.at(itemIndex);
 
                 if (item && item.type === 'consumable') {

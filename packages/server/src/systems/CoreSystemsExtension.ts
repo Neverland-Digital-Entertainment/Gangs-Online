@@ -35,6 +35,7 @@ import { PartySystem } from "./PartySystem";
 import { ProgressionSystem } from "./ProgressionSystem";
 import { societyService } from "../services/SocietyService";
 import { savePlayer } from "../data/persistence";
+import { makeOriginalItemById } from "./OriginalItems";
 
 export class CoreSystemsExtension {
     readonly weaponEnhance = new WeaponEnhanceSystem();
@@ -387,7 +388,12 @@ export class CoreSystemsExtension {
                 player.inventory.push(stone);
             }
             player.money += 100000;
-            client.send("notification", "測試套件已發放：唐刀 x1、強化石 x20、$100,000");
+            // 原裝物品（測試裝備、回復品）：小刀、白布鞋、超級暖內衣、近視眼鏡（Lv5）、餅乾 x3、可樂
+            for (const id of ["tb_50001", "tb_13001", "tb_12001", "tb_11001", "tb_1", "tb_1", "tb_1", "tb_5"]) {
+                const it = makeOriginalItemById(id);
+                if (it) player.inventory.push(it);
+            }
+            client.send("notification", "測試套件已發放：唐刀 x1、強化石 x20、$100,000、原裝小刀／白布鞋／暖內衣／近視眼鏡、餅乾 x3、可樂");
         });
 
         // 測試工具：在玩家附近生成 5 隻練功用敵人（現有地圖出生點離原點極遠，舊生成邏輯不適用）

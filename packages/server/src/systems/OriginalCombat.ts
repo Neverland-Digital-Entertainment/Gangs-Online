@@ -11,14 +11,19 @@ import {
     CombatStats, AttackResult, ORIGINAL_MODELS, ORIGINAL_RULES,
     rollAttack, standardStats, maxHpForLevel, startingMaxVp, vpGainOnLevel, expToLevelUp, killExp,
 } from "@gangs-online/shared";
+import { equipmentBonus } from "./OriginalItems";
 
 export type StatKey = "str" | "sta" | "sc" | "parry" | "force";
 export const STAT_KEYS: StatKey[] = ["str", "sta", "sc", "parry", "force"];
 
 export function playerStats(p: Player): CombatStats {
+    const b = equipmentBonus(p);
+    // 冇裝原裝武器時，沿用 Phase 21 武器（強化系統）嘅攻擊加成當武器攻擊
+    const hasOriginalWeapon = p.equipment.has("weapon");
     return {
         level: p.level, str: p.str, sta: p.sta, sc: p.sc, parry: p.parry, force: p.force,
-        weaAtk: p.attackBonus || 0,
+        ...b,
+        weaAtk: hasOriginalWeapon ? b.weaAtk : (p.attackBonus || 0),
     };
 }
 

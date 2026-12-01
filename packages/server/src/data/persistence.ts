@@ -33,6 +33,12 @@ export const savePlayer = async (player: Player, firebaseUid: string): Promise<b
             failCount: item.failCount || 0
         }));
 
+    // 原裝裝備位（slot → 物品）
+    const equipment: Record<string, any> = {};
+    player.equipment.forEach((item, slot) => {
+        if (item) equipment[slot] = { id: item.id, name: item.name, type: item.type, value: item.value, baseId: item.baseId || "" };
+    });
+
     // 序列化任務
     let activeQuest: any = null;
     if (player.activeQuest) {
@@ -70,6 +76,7 @@ export const savePlayer = async (player: Player, firebaseUid: string): Promise<b
         force: player.force,
         statPoints: player.statPoints,
         maxVp: player.maxVp,
+        equipment,
         lastOnline: getFieldValue().serverTimestamp()
     };
 
@@ -130,6 +137,14 @@ export const loadPlayer = async (
                 player.statPoints = saved.statPoints ?? 0;
                 player.maxVp = saved.maxVp ?? 0;
                 player.vp = player.maxVp;
+            }
+            // 原裝裝備位
+            if (saved.equipment && typeof saved.equipment === "object") {
+                for (const [slot, d] of Object.entries<any>(saved.equipment)) {
+                    const item = new Item();
+                    item.id = d.id; item.name = d.name; item.type = d.type; item.value = d.value; item.baseId = d.baseId || "";
+                    player.equipment.set(slot, item);
+                }
             }
 
             // 還原背包

@@ -163,7 +163,8 @@ export interface IEnemyData extends IEntityData {
 }
 
 // Item Types (Phase 8, Phase 21: 新增 weapon / material)
-export type ItemType = 'currency' | 'consumable' | 'weapon' | 'material';
+// equipment = 原裝手／眼／身／腳／飾物裝備；quest = 原裝任務道具；ammo = 子彈
+export type ItemType = 'currency' | 'consumable' | 'weapon' | 'material' | 'equipment' | 'quest' | 'ammo';
 
 // Quest Types (Phase 10)
 export type QuestType = 'kill' | 'talk' | 'collect';
@@ -781,3 +782,4 @@ export const GAME_VERSION = "0.21.0";
 // 原裝《古惑仔Online》資料同公式（tools/original/gen_original_data.py 產生 data.ts）
 export * from "./original/data.js";
 export * from "./original/formulas.js";
+export * from "./original/items.js";

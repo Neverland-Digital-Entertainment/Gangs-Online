@@ -1,6 +1,7 @@
 import { Room } from "colyseus";
 import { GameState, Loot, Item } from "../rooms/schema/GameState";
 import { GAME_CONSTANTS, HUNTING_DROP_CONFIG } from "@gangs-online/shared";
+import { CHEAP_RECOVERY, makeOriginalItem } from "./OriginalItems";
 
 /**
  * LootSystem - Phase 8
@@ -81,19 +82,9 @@ export class LootSystem {
             item.type = "currency";
             item.value = Math.floor(Math.random() * 50) + 10; // 10-60 HKD
         } else {
-            // 消耗品 - 隨機選擇一種
-            const consumables = [
-                { id: "food_bun", name: "叉燒包", value: 20 },
-                { id: "food_noodle", name: "雲吞麵", value: 30 },
-                { id: "drink_tea", name: "港式奶茶", value: 15 },
-                { id: "food_dimsum", name: "蝦餃", value: 25 }
-            ];
-
-            const selected = consumables[Math.floor(Math.random() * consumables.length)];
-            item.id = `${selected.id}_${Date.now()}`;
-            item.name = selected.name;
-            item.type = "consumable";
-            item.value = selected.value; // 恢復的 HP 量
+            // 消耗品：原裝平價回復品（餅乾、可樂、方包…，補 HP／氣）
+            const def = CHEAP_RECOVERY[Math.floor(Math.random() * CHEAP_RECOVERY.length)];
+            return makeOriginalItem(def);
         }
 
         return item;
