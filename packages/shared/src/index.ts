@@ -777,3 +777,7 @@ export * from "./newSystems.js";
  * 遊戲版本（0.21.0 - Core Gameplay Systems：武器升級/社團/地盤/組隊）
  */
 export const GAME_VERSION = "0.21.0";
+
+// 原裝《古惑仔Online》資料同公式（tools/original/gen_original_data.py 產生 data.ts）
+export * from "./original/data.js";
+export * from "./original/formulas.js";

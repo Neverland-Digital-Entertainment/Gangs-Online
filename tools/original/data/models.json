@@ -1,0 +1,146 @@
+{
+ "900": {
+  "atk": 19,
+  "def": 14,
+  "force": 9,
+  "sc": 9,
+  "parry": 9,
+  "point": 10,
+  "hair": 1
+ },
+ "901": {
+  "atk": 22,
+  "def": 17,
+  "force": 9,
+  "sc": 7,
+  "parry": 5,
+  "point": 8,
+  "hair": 2
+ },
+ "902": {
+  "atk": 18,
+  "def": 12,
+  "force": 8,
+  "sc": 12,
+  "parry": 5,
+  "point": 13,
+  "hair": 6
+ },
+ "903": {
+  "atk": 18,
+  "def": 12,
+  "force": 8,
+  "sc": 12,
+  "parry": 5,
+  "point": 13,
+  "hair": 5
+ },
+ "920": {
+  "atk": 19,
+  "def": 14,
+  "force": 9,
+  "sc": 9,
+  "parry": 9,
+  "point": 10,
+  "hair": 8
+ },
+ "921": {
+  "atk": 22,
+  "def": 17,
+  "force": 9,
+  "sc": 7,
+  "parry": 5,
+  "point": 8,
+  "hair": 10
+ },
+ "922": {
+  "atk": 18,
+  "def": 12,
+  "force": 8,
+  "sc": 12,
+  "parry": 5,
+  "point": 13,
+  "hair": 3
+ },
+ "923": {
+  "atk": 18,
+  "def": 12,
+  "force": 8,
+  "sc": 12,
+  "parry": 5,
+  "point": 13,
+  "hair": 7
+ },
+ "940": {
+  "atk": 12,
+  "def": 13,
+  "force": 9,
+  "sc": 9,
+  "parry": 12,
+  "point": 13,
+  "hair": 102
+ },
+ "941": {
+  "atk": 14,
+  "def": 17,
+  "force": 14,
+  "sc": 7,
+  "parry": 6,
+  "point": 12,
+  "hair": 109
+ },
+ "942": {
+  "atk": 19,
+  "def": 14,
+  "force": 8,
+  "sc": 12,
+  "parry": 13,
+  "point": 11,
+  "hair": 106
+ },
+ "943": {
+  "atk": 18,
+  "def": 12,
+  "force": 8,
+  "sc": 12,
+  "parry": 5,
+  "point": 13,
+  "hair": 100
+ },
+ "960": {
+  "atk": 12,
+  "def": 11,
+  "force": 9,
+  "sc": 19,
+  "parry": 12,
+  "point": 9,
+  "hair": 105
+ },
+ "961": {
+  "atk": 17,
+  "def": 18,
+  "force": 11,
+  "sc": 7,
+  "parry": 6,
+  "point": 11,
+  "hair": 107
+ },
+ "962": {
+  "atk": 21,
+  "def": 18,
+  "force": 8,
+  "sc": 12,
+  "parry": 9,
+  "point": 14,
+  "hair": 103
+ },
+ "963": {
+  "atk": 18,
+  "def": 12,
+  "force": 8,
+  "sc": 12,
+  "parry": 5,
+  "point": 13,
+  "hair": 104
+ }
+}
