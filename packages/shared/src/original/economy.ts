@@ -1,0 +1,35 @@
+/**
+ * 原裝經濟設施（Old_GDD/GamePlay.htm「賺錢途徑」、Interior.html「銀行、提款機」「醫院」、Dialogue.htm）
+ *
+ * - 銀行／提款機：存款、提款（死亡只會跌現金，錢放銀行最安全）
+ * - 大押：賣物品換錢
+ * - 醫院：小／中／大手術 $500／$1000／$1500
+ * - 交易：雙方揀物品同金錢 → 鎖定 → 確認，一次過交換
+ * Gangs Online 場景用真實地圖，所以設施擺喺出生點附近驗證過嘅行人路（街道座標 u, v）同廣華醫院。
+ */
+export type FacilityKind = "bank" | "pawn" | "hospital";
+
+export interface FacilityDef { id: string; kind: FacilityKind; name: string; u: number; v: number; }
+
+export const ECONOMY_RULES = {
+    INTERACT_RANGE: 6,          // 行近幾多米可以用設施
+    TRADE_RANGE: 6,             // 交易雙方距離
+    // ---- 暫定 ----
+    PAWN_RATE: 0.5,             // 大押收價 = 原價 × 0.5
+} as const;
+
+export const HOSPITAL_TREATMENTS = [
+    { id: "small", name: "小手術", price: 500, healRatio: 0.3 },
+    { id: "medium", name: "中手術", price: 1000, healRatio: 0.6 },
+    { id: "large", name: "大手術", price: 1500, healRatio: 1.0 },
+] as const;
+
+// 彌敦道東邊行人路（u ≈ 0.5–2.5，已試過行得通）同廣華醫院前地（醫院重生點）
+export const FACILITIES: FacilityDef[] = [
+    { id: "bank_nathan", kind: "bank", name: "銀行", u: 1.5, v: 12 },
+    { id: "atm_dundas", kind: "bank", name: "提款機", u: 1.5, v: -42 },
+    { id: "pawn_nathan", kind: "pawn", name: "大押", u: 1.5, v: 45 },
+    { id: "hospital_kwh", kind: "hospital", name: "廣華醫院", u: 136, v: -118 },
+];
+
+export const FACILITY_KIND_NAMES: Record<FacilityKind, string> = { bank: "銀行", pawn: "大押", hospital: "醫院" };

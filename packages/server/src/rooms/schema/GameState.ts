@@ -67,6 +67,7 @@ export class Player extends Schema {
 
     // Inventory System (Phase 8)
     @type("number") money: number = 0;
+    @type("number") bank: number = 0;      // 原裝銀行存款（死亡唔會跌）
     @type([Item]) inventory = new ArraySchema<Item>();
     // 原裝裝備位：weapon / hand / eye / body / foot / accessory → 裝住嘅物品（由背包搬過嚟）
     @type({ map: Item }) equipment = new MapSchema<Item>();

@@ -1,0 +1,246 @@
+/**
+ * 原裝經濟介面：銀行、大押、醫院、交易
+ *
+ * - 設施喺地上有色圈（銀行金、大押紫、醫院綠）；行近會提示「按 E」，E 開設施面板
+ * - Y 鍵：附近玩家列表，可以邀請交易；收到邀請會彈出接受／拒絕
+ * - 交易視窗：揀自己背包物品同金錢 → 更新出價 → 鎖定 → 確認（雙方都確認先交換；任何一方改出價要重新鎖定）
+ */
+import * as BABYLON from "@babylonjs/core";
+import { Room } from "colyseus.js";
+import {
+    FACILITIES, FacilityDef, ECONOMY_RULES, HOSPITAL_TREATMENTS, streetToWorld, originalItem,
+} from "@gangs-online/shared";
+
+const PANEL = `
+    display: none; position: fixed; top: 60px; right: 20px; width: 340px; max-height: 78vh; overflow-y: auto;
+    background: rgba(10, 10, 15, 0.95); border: 2px solid #FFD700; border-radius: 10px; padding: 14px 16px;
+    color: #eee; font-family: "Microsoft JhengHei", sans-serif; font-size: 13px; z-index: 920;
+`;
+const BTN = `background:#FFD700;color:#000;border:none;border-radius:4px;padding:2px 8px;margin:2px;cursor:pointer;font-size:12px;`;
+const BTN_DARK = `background:#333;color:#FFD700;border:1px solid #FFD700;border-radius:4px;padding:2px 8px;margin:2px;cursor:pointer;font-size:12px;`;
+const INPUT = `width:90px;background:#222;color:#eee;border:1px solid #555;border-radius:4px;padding:2px 4px;`;
+const COLORS: Record<string, BABYLON.Color3> = {
+    bank: new BABYLON.Color3(1, 0.8, 0.1), pawn: new BABYLON.Color3(0.6, 0.3, 0.9), hospital: new BABYLON.Color3(0.2, 0.9, 0.4),
+};
+const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
+
+export class OriginalEconomyUI {
+    private panel: HTMLDivElement;
+    private tradePanel: HTMLDivElement;
+    private hint: HTMLDivElement;
+    private current: FacilityDef | null = null;   // 而家開緊邊個設施
+    private nearby: FacilityDef | null = null;
+    private trade: any = null;                     // 最新 tradeState
+    private tradeSel = new Set<number>();
+
+    constructor(private room: Room, scene: BABYLON.Scene, private myPos: () => BABYLON.Vector3 | null) {
+        this.panel = this.div(PANEL);
+        this.tradePanel = this.div(PANEL + "right: 380px;");
+        this.hint = this.div(`display:none;position:fixed;bottom:90px;left:50%;transform:translateX(-50%);
+            background:rgba(0,0,0,0.75);color:#FFD700;padding:6px 14px;border-radius:6px;z-index:910;
+            font-family:"Microsoft JhengHei",sans-serif;font-size:14px;pointer-events:none;`);
+
+        // 地上色圈
+        for (const f of FACILITIES) {
+            const w = streetToWorld(f.u, f.v);
+            const disc = BABYLON.MeshBuilder.CreateDisc(`facility_${f.id}`, { radius: 2.2, tessellation: 32 }, scene);
+            disc.rotation.x = Math.PI / 2;
+            disc.position.set(w.x, 0.28, w.z);
+            disc.isPickable = false;
+            const m = new BABYLON.StandardMaterial(`facilityMat_${f.id}`, scene);
+            m.diffuseColor = COLORS[f.kind];
+            m.emissiveColor = COLORS[f.kind].scale(0.6);
+            m.alpha = 0.55;
+            m.zOffset = -2;
+            disc.material = m;
+        }
+
+        window.addEventListener("keydown", (e) => {
+            const el = document.activeElement;
+            if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA")) return;
+            const k = e.key.toLowerCase();
+            if (k === "e") this.toggleFacility();
+            if (k === "y") this.toggleNearbyPlayers();
+        });
+
+        room.onMessage("tradeInvite", (m: { fromId: string; fromName: string }) => this.showInvite(m.fromId, m.fromName));
+        room.onMessage("tradeState", (m: any) => { this.trade = m; this.renderTrade(); });
+        room.onMessage("tradeClosed", (m: { reason: string }) => {
+            this.trade = null;
+            this.tradeSel.clear();
+            this.tradePanel.style.display = "none";
+            this.flash(m.reason);
+        });
+
+        window.setInterval(() => this.tick(), 400);
+    }
+
+    private div(css: string): HTMLDivElement {
+        const d = document.createElement("div");
+        d.style.cssText = css;
+        document.body.appendChild(d);
+        return d;
+    }
+
+    private me(): any {
+        return (this.room.state as any).players?.get(this.room.sessionId);
+    }
+
+    private flash(text: string): void {
+        this.hint.textContent = text;
+        this.hint.style.display = "block";
+        window.setTimeout(() => this.tick(), 2500);
+    }
+
+    /** 搵身邊嘅設施，更新提示；面板開住就重畫 */
+    private tick(): void {
+        const pos = this.myPos();
+        this.nearby = null;
+        if (pos) {
+            for (const f of FACILITIES) {
+                const w = streetToWorld(f.u, f.v);
+                if (Math.hypot(pos.x - w.x, pos.z - w.z) <= ECONOMY_RULES.INTERACT_RANGE) { this.nearby = f; break; }
+            }
+        }
+        this.hint.style.display = this.nearby && !this.current ? "block" : "none";
+        if (this.nearby && !this.current) this.hint.textContent = `按 E 使用${this.nearby.name}`;
+        if (this.current && this.current !== this.nearby) this.closeFacility();
+        if (this.current) this.renderFacility();
+    }
+
+    private toggleFacility(): void {
+        if (this.current) return this.closeFacility();
+        if (!this.nearby) return;
+        this.current = this.nearby;
+        this.panel.style.display = "block";
+        this.renderFacility();
+    }
+
+    private closeFacility(): void {
+        this.current = null;
+        this.panel.style.display = "none";
+    }
+
+    private header(title: string): string {
+        return `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <b style="color:#FFD700;font-size:15px;">${esc(title)}</b><span style="color:#888;font-size:11px;">E 關閉</span></div>`;
+    }
+
+    private renderFacility(): void {
+        const p = this.me();
+        const f = this.current;
+        if (!p || !f) return;
+        // 輸入緊數字就唔好重畫（會清走輸入）
+        if (this.panel.contains(document.activeElement)) return;
+        if (f.kind === "bank") {
+            this.panel.innerHTML = this.header(f.name) + `
+                <div>現金 <b>$${p.money}</b>　存款 <b>$${p.bank ?? 0}</b></div>
+                <div style="margin-top:8px;"><input id="ecoAmt" type="number" min="1" style="${INPUT}" placeholder="金額">
+                <button data-a="dep" style="${BTN}">存入</button><button data-a="wd" style="${BTN}">提取</button>
+                <button data-a="depAll" style="${BTN_DARK}">全部存入</button></div>`;
+            const amt = () => Number((this.panel.querySelector("#ecoAmt") as HTMLInputElement)?.value || 0);
+            this.bind("dep", () => this.room.send("bankDeposit", { amount: amt() }));
+            this.bind("wd", () => this.room.send("bankWithdraw", { amount: amt() }));
+            this.bind("depAll", () => this.room.send("bankDeposit", { amount: p.money }));
+        } else if (f.kind === "pawn") {
+            const rows: string[] = [];
+            p.inventory?.forEach((it: any, i: number) => {
+                const d = originalItem(it?.baseId);
+                const price = d?.price ? Math.floor(d.price * ECONOMY_RULES.PAWN_RATE) : 0;
+                rows.push(`<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #333;">
+                    <span>${esc(it.name)}</span>
+                    <span>${price > 0 ? `$${price}<button data-sell="${i}" style="${BTN}">賣</button>` : `<span style="color:#666">唔收</span>`}</span></div>`);
+            });
+            this.panel.innerHTML = this.header(f.name) + `<div style="margin-bottom:6px;">現金 $${p.money}（收價係原價一半）</div>` + (rows.join("") || "背包係空嘅");
+            this.panel.querySelectorAll<HTMLButtonElement>("button[data-sell]").forEach((b) => {
+                b.onclick = () => this.room.send("pawnSell", { index: Number(b.dataset.sell) });
+            });
+        } else {
+            this.panel.innerHTML = this.header(f.name) + `<div style="margin-bottom:6px;">生命值 ${Math.round(p.hp)} / ${p.maxHp}　現金 $${p.money}</div>` +
+                HOSPITAL_TREATMENTS.map((t) => `<div style="display:flex;justify-content:space-between;padding:3px 0;">
+                    <span>${t.name}（回復 ${Math.round(t.healRatio * 100)}%）</span>
+                    <span>$${t.price}<button data-a="h_${t.id}" style="${BTN}">做</button></span></div>`).join("");
+            for (const t of HOSPITAL_TREATMENTS) this.bind(`h_${t.id}`, () => this.room.send("hospitalTreat", { id: t.id }));
+        }
+    }
+
+    private bind(a: string, fn: () => void): void {
+        const b = this.panel.querySelector<HTMLButtonElement>(`button[data-a="${a}"]`);
+        if (b) b.onclick = fn;
+    }
+
+    // ==================== 交易 ====================
+
+    private toggleNearbyPlayers(): void {
+        if (this.trade) return;
+        if (this.panel.style.display !== "none" && !this.current) { this.panel.style.display = "none"; return; }
+        this.closeFacility();
+        const me = this.me();
+        const pos = this.myPos();
+        const rows: string[] = [];
+        (this.room.state as any).players?.forEach((p: any, sid: string) => {
+            if (sid === this.room.sessionId || !pos) return;
+            const d = Math.hypot(p.x - pos.x, p.z - pos.z);
+            if (d > ECONOMY_RULES.TRADE_RANGE * 2) return;
+            rows.push(`<div style="display:flex;justify-content:space-between;padding:3px 0;"><span>${esc(p.name)}（${d.toFixed(0)}m）</span>
+                <button data-trade="${sid}" style="${BTN}">邀請交易</button></div>`);
+        });
+        this.panel.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:8px;"><b style="color:#FFD700;font-size:15px;">附近玩家</b>
+            <span style="color:#888;font-size:11px;">Y 關閉</span></div>` + (rows.join("") || `<div style="color:#666">附近冇人（要行近 ${ECONOMY_RULES.TRADE_RANGE} 米內）</div>`);
+        this.panel.style.display = "block";
+        this.panel.querySelectorAll<HTMLButtonElement>("button[data-trade]").forEach((b) => {
+            b.onclick = () => { this.room.send("tradeRequest", { targetId: b.dataset.trade }); this.panel.style.display = "none"; };
+        });
+        void me;
+    }
+
+    private showInvite(fromId: string, fromName: string): void {
+        const box = this.div(PANEL + "display:block;top:40%;right:auto;left:50%;transform:translateX(-50%);width:260px;text-align:center;");
+        box.innerHTML = `<div style="margin-bottom:10px;">${esc(fromName)} 想同你交易</div>
+            <button data-r="1" style="${BTN}">接受</button><button data-r="0" style="${BTN_DARK}">拒絕</button>`;
+        box.querySelectorAll<HTMLButtonElement>("button").forEach((b) => {
+            b.onclick = () => { this.room.send("tradeRespond", { fromId, accept: b.dataset.r === "1" }); box.remove(); };
+        });
+        window.setTimeout(() => box.remove(), 30_000);
+    }
+
+    private renderTrade(): void {
+        const t = this.trade;
+        const p = this.me();
+        if (!t || !p) return;
+        this.tradePanel.style.display = "block";
+        const mineIdx = new Set<number>(t.mine.items.map((i: any) => i.index));
+        this.tradeSel = new Set(mineIdx);
+        const status = (o: any) => o.confirmed ? `<b style="color:#6f6">已確認</b>` : o.locked ? `<b style="color:#FFD700">已鎖定</b>` : `<span style="color:#888">揀緊</span>`;
+        const invRows: string[] = [];
+        p.inventory?.forEach((it: any, i: number) => {
+            invRows.push(`<label style="display:block;padding:2px 0;"><input type="checkbox" data-i="${i}" ${mineIdx.has(i) ? "checked" : ""}> ${esc(it.name)}</label>`);
+        });
+        this.tradePanel.innerHTML = `
+            <div style="display:flex;justify-content:space-between;margin-bottom:8px;"><b style="color:#FFD700;font-size:15px;">同 ${esc(t.partnerName)} 交易</b></div>
+            <div style="margin-bottom:6px;"><b>對方出：</b>${status(t.theirs)}<br>
+              ${t.theirs.items.map((i: any) => esc(i.name)).join("、") || "（冇物品）"}　$${t.theirs.money}</div>
+            <hr style="border-color:#444;">
+            <div><b>你出：</b>${status(t.mine)}</div>
+            <div style="max-height:180px;overflow-y:auto;margin:4px 0;">${invRows.join("") || "背包係空嘅"}</div>
+            <div>金錢 <input id="tradeMoney" type="number" min="0" value="${t.mine.money}" style="${INPUT}">（現金 $${p.money}）</div>
+            <div style="margin-top:8px;">
+              <button data-t="offer" style="${BTN}">更新出價</button>
+              <button data-t="lock" style="${BTN}">鎖定</button>
+              <button data-t="confirm" style="${BTN}">確認</button>
+              <button data-t="cancel" style="${BTN_DARK}">取消</button>
+            </div>`;
+        const on = (a: string, fn: () => void) => {
+            const b = this.tradePanel.querySelector<HTMLButtonElement>(`button[data-t="${a}"]`);
+            if (b) b.onclick = fn;
+        };
+        on("offer", () => {
+            const items = [...this.tradePanel.querySelectorAll<HTMLInputElement>("input[data-i]")].filter((c) => c.checked).map((c) => Number(c.dataset.i));
+            const money = Number((this.tradePanel.querySelector("#tradeMoney") as HTMLInputElement)?.value || 0);
+            this.room.send("tradeOffer", { items, money });
+        });
+        on("lock", () => this.room.send("tradeLock"));
+        on("confirm", () => this.room.send("tradeConfirm"));
+        on("cancel", () => this.room.send("tradeCancel"));
+    }
+}

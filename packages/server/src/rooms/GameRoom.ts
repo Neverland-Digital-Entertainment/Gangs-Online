@@ -23,6 +23,7 @@ import { initOriginalStats, migrateToOriginal, gainExp, expForKill, allocateStat
 import { equipItem, unequipItem, useOriginalItem, canCarry, cloneItem, makeOriginalItemById } from "../systems/OriginalItems"; // 原裝物品同裝備
 import { onPlayerKill, onNpcKill, PoliceDispatch } from "../systems/OriginalLaw"; // 原裝善惡值、通緝、警察出動
 import { DangerZoneSystem } from "../systems/OriginalDangerZones"; // 原裝禁區
+import { bankDeposit, bankWithdraw, pawnSell, hospitalTreat, TradeManager } from "../systems/OriginalEconomy"; // 原裝銀行、大押、醫院、交易
 
 export class GameRoom extends Room<GameState> {
     maxClients = 50;
@@ -32,6 +33,7 @@ export class GameRoom extends Room<GameState> {
     private aggressions = new Map<string, number>();
     private policeDispatch!: PoliceDispatch;
     private dangerZones!: DangerZoneSystem;
+    private trades!: TradeManager;
     private lastPoliceTick = 0;
     private enemyManager!: EnemyManager; // 敵人管理系統
     private progressionSystem!: ProgressionSystem; // 進度系統 (Phase 7)
@@ -83,6 +85,10 @@ export class GameRoom extends Room<GameState> {
 
         // 初始化監獄系統 (Phase 14)
         this.prisonSystem = new PrisonSystem(this.evilValueSystem);
+
+        // 原裝交易
+        this.trades = new TradeManager(this.state.players, (sid) => this.clients.find((c) => c.sessionId === sid),
+            (p, i) => coreSystems.weaponEnhance.onInventoryRemoved(p, i));
 
         // 原裝禁區：定時轉，有警察把守，入去被捕
         this.dangerZones = new DangerZoneSystem(this.state, this.prisonSystem, () => this.clients,
@@ -195,6 +201,27 @@ export class GameRoom extends Room<GameState> {
             this.lootSystem.dropLoot(player.x, player.z, dropped, DEATH_CONSTANTS.DROP_LIFETIME_MS);
             client.send("notification", `丟咗 ${dropped.name}`);
         });
+
+        // ===== 原裝經濟：銀行、大押、醫院（要行近設施）=====
+        const econ = (name: string, fn: (p: Player, input: any) => string) =>
+            this.onMessage(name, (client, input: any) => {
+                const player = this.state.players.get(client.sessionId);
+                if (!player || player.hp <= 0 || player.inPrison) return;
+                client.send("notification", fn(player, input));
+            });
+        econ("bankDeposit", (p, i) => bankDeposit(p, i?.amount));
+        econ("bankWithdraw", (p, i) => bankWithdraw(p, i?.amount));
+        econ("pawnSell", (p, i) => pawnSell(p, i?.index, (idx) => coreSystems.weaponEnhance.onInventoryRemoved(p, idx)));
+        econ("hospitalTreat", (p, i) => hospitalTreat(p, i?.id));
+
+        // ===== 原裝交易 =====
+        const tradeMsg = (client: Client, err: string | null) => { if (err) client.send("notification", err); };
+        this.onMessage("tradeRequest", (client, i: any) => tradeMsg(client, this.trades.request(client.sessionId, String(i?.targetId))));
+        this.onMessage("tradeRespond", (client, i: any) => tradeMsg(client, this.trades.respond(client.sessionId, String(i?.fromId), !!i?.accept)));
+        this.onMessage("tradeOffer", (client, i: any) => tradeMsg(client, this.trades.offer(client.sessionId, i?.items, i?.money)));
+        this.onMessage("tradeLock", (client) => this.trades.lock(client.sessionId));
+        this.onMessage("tradeConfirm", (client) => tradeMsg(client, this.trades.confirm(client.sessionId)));
+        this.onMessage("tradeCancel", (client) => this.trades.cancel(client.sessionId));
 
         // Phase 15: Handle set_position (客戶端載入地圖後設定起始位置)
         this.onMessage("set_position", (client, input: { x: number; z: number }) => {
@@ -1359,6 +1386,8 @@ export class GameRoom extends Room<GameState> {
 
     async onLeave(client: Client, consented: boolean) {
         const leavingPlayer = this.state.players.get(client.sessionId);
+        // 原裝交易：離開就取消
+        this.trades?.cancel(client.sessionId, "對方離開咗");
 
         if (leavingPlayer) {
             // If player was in combat, end combat for opponent
