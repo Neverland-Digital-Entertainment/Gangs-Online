@@ -47,6 +47,20 @@ const PANEL_STYLE = `
     z-index: 900;
 `;
 
+/** 原裝社團戰面板資料（server warList） */
+interface WarListData {
+    canDeclare: boolean;
+    hasTerritory: boolean;
+    targets: { territoryId: string; name: string; ownerName: string }[];
+    battlefields: { id: string; name: string }[];
+    wars: {
+        id: string; attackerName: string; defenderName: string; territoryName: string; battlefield: string;
+        state: string; stateName: string; mySide: "A" | "D" | null; myVote: boolean | null;
+        votesYes: number; votesNo: number; attackersStanding: number; defendersStanding: number;
+        joined: boolean; result: string; downedAllies: { sessionId: string; name: string; dist: number }[];
+    }[];
+}
+
 /** 原裝地盤面板資料（server territoryList） */
 interface TerritoryListData {
     territories: ITerritoryStatus[];
@@ -232,6 +246,12 @@ export class CoreSystemsUI {
         });
 
         this.room.onMessage("societyInfo", (info: any) => this.renderSociety(info));
+        this.room.onMessage("warList", (data: WarListData) => this.renderWar(data));
+        // 原裝：九點半「社團戰現在開始，要參戰嗎？」
+        this.room.onMessage("warPrompt", (data: { warId: string; text: string }) => {
+            const yes = window.confirm(`${data.text}\n（揀「取消」今晚就唔可以再參戰）`);
+            this.room.send("warJoin", { warId: data.warId, join: yes });
+        });
 
         this.room.onMessage("partyInvite", (data: { inviterName: string }) => {
             this.pendingInvite = data;
@@ -343,6 +363,7 @@ export class CoreSystemsUI {
             <div><b style="color:#FFD700;">${esc(info.name)}</b>　Lv${Number(info.level)}（經驗 ${Number(info.exp)}${info.nextLevelExp ? "/" + Number(info.nextLevelExp) : "（滿級）"}）</div>
             <div>💰 社團資金：$${Number(info.funds)}　👥 成員：${Number(info.memberCount)}/${Number(info.memberCap)}</div>
             <div>我的職級：<b>${esc(info.myRole)}</b>　我的貢獻度：${Number(info.myContribution)}</div>
+            <div>⚔️ 社團戰戰績：勝 ${Number(info.warRecord?.win ?? 0)}　敗 ${Number(info.warRecord?.lose ?? 0)}　和 ${Number(info.warRecord?.draw ?? 0)}</div>
             <hr style="border-color:#444;">
         `;
 
@@ -395,6 +416,14 @@ export class CoreSystemsUI {
         coupRow.appendChild(coupStart);
         coupRow.appendChild(coupSupport);
         body.appendChild(coupRow);
+
+        // 原裝社團戰（內容由 warList 填）
+        const warBox = document.createElement("div");
+        warBox.id = "society-war-box";
+        warBox.style.cssText = "border:1px solid #844;border-radius:6px;padding:6px;margin:6px 0;";
+        warBox.innerHTML = `<b>⚔️ 社團戰</b>（每晚九點半至十點；九點前約戰）<div style="color:#888;">載入中…</div>`;
+        body.appendChild(warBox);
+        this.room.send("warList");
 
         // 成員列表 + 原裝職位分配、讓位、徹銷
         const roles: SocietyRole[] = [...SOCIETY_ROLE_ORDER].reverse().filter((r) => r !== '龍頭') as SocietyRole[];
@@ -554,6 +583,83 @@ export class CoreSystemsUI {
     }
 
     // ==================== 地盤 ====================
+
+    /** 原裝社團戰：約戰、投票、取消、否戰後攻會所、急救倒地隊友 */
+    private renderWar(data: WarListData): void {
+        const box = document.getElementById("society-war-box");
+        if (!box) return;
+        box.innerHTML = `<b>⚔️ 社團戰</b>（每晚九點半至十點；九點前約戰）`;
+        const again = () => setTimeout(() => this.room.send("warList"), 500);
+        const btn = (text: string, onClick: () => void, dark = false) => {
+            const b = document.createElement("button");
+            b.style.cssText = dark ? BTN_DARK_STYLE : BTN_STYLE;
+            b.textContent = text;
+            b.onclick = onClick;
+            return b;
+        };
+
+        (data.wars || []).forEach((w) => {
+            const row = document.createElement("div");
+            row.style.cssText = "border-top:1px solid #444;padding:4px 0;font-size:12px;";
+            row.innerHTML = `「${esc(w.attackerName)}」約戰「${esc(w.defenderName)}」爭奪「${esc(w.territoryName)}」<br>
+                戰鬥地點：${esc(w.battlefield)}　狀態：<b>${esc(w.stateName)}</b>
+                ${w.state === "voting" ? `<br>投票：接戰 ${Number(w.votesYes)}：否戰 ${Number(w.votesNo)}` : ""}
+                ${w.state === "fighting" ? `<br>企喺度：約戰方 ${Number(w.attackersStanding)} 人、守方 ${Number(w.defendersStanding)} 人${w.joined ? "（你已參戰）" : ""}` : ""}
+                ${w.result ? `<br>結果：${esc(w.result)}` : ""}`;
+            if (w.state === "voting" && w.mySide === "D") {
+                row.appendChild(btn(w.myVote === true ? "✔ 接戰" : "接戰", () => { this.room.send("warVote", { warId: w.id, accept: true }); again(); }));
+                row.appendChild(btn(w.myVote === false ? "✔ 否戰" : "否戰", () => { this.room.send("warVote", { warId: w.id, accept: false }); again(); }, true));
+            }
+            if (w.mySide === "A" && data.canDeclare && (w.state === "voting" || w.state === "accepted")) {
+                row.appendChild(btn("取消社戰", () => { if (confirm("取消呢場社戰？")) { this.room.send("warCancel", { warId: w.id }); again(); } }, true));
+            }
+            if (w.state === "rejected" && w.mySide === "A" && data.canDeclare) {
+                row.appendChild(btn("直接攻擊會所", () => { this.room.send("warAssault", { warId: w.id, yes: true }); again(); }));
+                row.appendChild(btn("唔攻（取消）", () => { this.room.send("warAssault", { warId: w.id, yes: false }); again(); }, true));
+            }
+            if (w.state === "fighting" && !w.joined && w.mySide) {
+                row.appendChild(btn("參戰", () => { this.room.send("warJoin", { warId: w.id, join: true }); again(); }));
+            }
+            (w.downedAllies || []).forEach((a) => {
+                row.appendChild(btn(`急救 ${a.name}（${a.dist} 米）`, () => { this.room.send("warRevive", { targetId: a.sessionId }); again(); }));
+            });
+            box.appendChild(row);
+        });
+
+        // 發動社戰（揸fit人或以上；要有勢力範圍）
+        if (data.canDeclare) {
+            const decl = document.createElement("div");
+            decl.style.cssText = "border-top:1px solid #444;padding-top:4px;font-size:12px;";
+            if (!data.hasTerritory) {
+                decl.innerHTML = `<span style="color:#888;">冇勢力範圍唔可以挑戰別社團</span>`;
+            } else if (!(data.targets || []).length) {
+                decl.innerHTML = `<span style="color:#888;">暫時冇其他社團嘅勢力範圍可以挑戰</span>`;
+            } else {
+                decl.innerHTML = "發動社戰：";
+                const tSel = document.createElement("select");
+                tSel.style.cssText = "background:#222;color:#fff;border:1px solid #555;margin:2px;";
+                data.targets.forEach((t) => {
+                    const o = document.createElement("option");
+                    o.value = t.territoryId;
+                    o.textContent = `${t.name}（${t.ownerName}）`;
+                    tSel.appendChild(o);
+                });
+                const bSel = document.createElement("select");
+                bSel.style.cssText = "background:#222;color:#fff;border:1px solid #555;margin:2px;";
+                data.battlefields.forEach((b) => {
+                    const o = document.createElement("option");
+                    o.value = b.id;
+                    o.textContent = `戰場：${b.name}`;
+                    bSel.appendChild(o);
+                });
+                decl.appendChild(tSel);
+                decl.appendChild(bSel);
+                decl.appendChild(btn("約戰", () => { this.room.send("warDeclare", { territoryId: tSel.value, battlefieldId: bSel.value }); again(); }));
+            }
+            box.appendChild(decl);
+        }
+        box.appendChild(btn("🔄", () => this.room.send("warList"), true));
+    }
 
     private renderTerritories(data: TerritoryListData): void {
         const list = data.territories || [];

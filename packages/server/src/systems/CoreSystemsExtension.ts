@@ -42,6 +42,7 @@ import { societyService } from "../services/SocietyService";
 import { savePlayer } from "../data/persistence";
 import { makeOriginalItemById } from "./OriginalItems";
 import { gainExp } from "./OriginalCombat";
+import { leaveSocietyToCitizen } from "./OriginalLaw";
 
 export class CoreSystemsExtension {
     readonly weaponEnhance = new WeaponEnhanceSystem();
@@ -173,6 +174,7 @@ export class CoreSystemsExtension {
                 exp: doc.society.exp,
                 nextLevelExp: SOCIETY_CONFIG.LEVEL_EXP_THRESHOLDS[doc.society.level - 1] ?? null,
                 funds: doc.society.funds,
+                warRecord: societyService.getWarRecord(doc), // 原裝：社團戰戰績
                 memberCap: societyService.getMemberCap(doc.society),
                 memberCount: doc.memberCount,
                 members: Object.entries(doc.members).map(([uid, m]) => ({
@@ -196,7 +198,7 @@ export class CoreSystemsExtension {
                 if (p.guildId !== guildId || !p.firebaseUid) return;
                 const m = doc?.members?.[p.firebaseUid];
                 if (m) p.societyRole = normalizeSocietyRole(m.role);
-                else { p.guildId = ""; p.guildName = ""; p.societyRole = ""; }
+                else { p.guildId = ""; p.guildName = ""; p.societyRole = ""; leaveSocietyToCitizen(p); }
             });
         };
         room.onMessage("societyYield", async (client, payload: { targetUserId: string }) => {
@@ -348,6 +350,7 @@ export class CoreSystemsExtension {
                 room.state.players.forEach((p) => {
                     if (p.guildId === player.guildId) {
                         p.guildId = ""; p.guildName = ""; p.societyRole = ""; p.contribution = 0;
+                        leaveSocietyToCitizen(p);
                     }
                 });
                 room.broadcast("chat", { sessionId: "SYSTEM", text: `社團「${name}」已解散` });
@@ -468,6 +471,12 @@ export class CoreSystemsExtension {
         });
 
         // 測試工具：直接升到指定等級（原裝經驗表；能力點照計，要自己分配）
+        // 測試工具：補滿血（測試多場戰鬥用）
+        room.onMessage("testHeal", (client) => {
+            const player = getPlayer(client);
+            if (player && player.hp > 0) player.hp = player.maxHp;
+        });
+
         room.onMessage("testSetLevel", (client, input: { level: number }) => {
             const player = getPlayer(client);
             const lv = Math.floor(Number(input?.level));

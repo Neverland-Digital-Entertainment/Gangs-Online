@@ -308,6 +308,23 @@ export class SocietyService {
         });
     }
 
+    // ==================== 原裝社團戰戰績 ====================
+
+    getWarRecord(doc: ISocietyDoc | null): { win: number; lose: number; draw: number } {
+        const r = (doc?.society as any)?.warRecord;
+        return { win: r?.win || 0, lose: r?.lose || 0, draw: r?.draw || 0 };
+    }
+
+    async addWarRecord(guildId: string, outcome: "win" | "lose" | "draw"): Promise<void> {
+        await this.mutateSociety(guildId, (doc) => {
+            const s = doc.society! as any;
+            const r = s.warRecord || { win: 0, lose: 0, draw: 0 };
+            r[outcome] = (r[outcome] || 0) + 1;
+            s.warRecord = r;
+            return { write: true, result: true };
+        });
+    }
+
     // ==================== 原裝守衛庫（招聘守衛 → 存喺社團 → 守衛分佈） ====================
 
     getGuardPool(doc: ISocietyDoc | null): PoolGuard[] {

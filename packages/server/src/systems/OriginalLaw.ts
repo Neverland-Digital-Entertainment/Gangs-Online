@@ -15,6 +15,17 @@ import {
 
 export const isWanted = (p: Player) => p.evilValue > 0;
 
+/** 原裝：加入玩家社團就係古惑仔（預設社團身份由玩家社團取代）；警察唔可以組織或者加入社團 */
+export function becomeSocietyMember(p: Player): void {
+    if (p.role !== "triad") { p.role = "triad"; p.rank = 0; }
+    p.society = "";
+}
+
+/** 原裝：離開、被徹銷、社團解散 →「玩家會變回普通市民」 */
+export function leaveSocietyToCitizen(p: Player): void {
+    if (p.role === "triad" && !p.society) { p.role = "citizen"; p.rank = 0; }
+}
+
 export function markWanted(p: Player): void {
     if (p.evilValue <= 0) p.evilValue = 1;
 }

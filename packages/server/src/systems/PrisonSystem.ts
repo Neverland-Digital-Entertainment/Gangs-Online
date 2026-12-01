@@ -22,12 +22,12 @@ export class PrisonSystem {
      * 將玩家傳送到監獄
      * @param player 玩家
      */
-    sendToPrison(player: Player): void {
+    sendToPrison(player: Player, fixedMs?: number): void {
         player.inPrison = true;
         player.x = PRISON_CONSTANTS.PRISON_X;
         player.z = PRISON_CONSTANTS.PRISON_Z;
         // 原裝刑期：5–15 分鐘，視善惡值（環境變數 PRISON_MS 可以縮短，測試用）
-        const ms = process.env.PRISON_MS ? Number(process.env.PRISON_MS) : prisonMs(player.moral);
+        const ms = fixedMs ?? (process.env.PRISON_MS ? Number(process.env.PRISON_MS) : prisonMs(player.moral));
         player.prisonReleaseTime = Date.now() + ms;
 
         // 重生時恢復滿血

@@ -14,6 +14,7 @@ import { Player } from "../rooms/schema/GameState";
 import { guildService } from "../services/GuildService";
 import { societyService } from "../services/SocietyService";
 import { SOCIETY_CONFIG } from "@gangs-online/shared";
+import { becomeSocietyMember } from "./OriginalLaw";
 
 export const FOUNDING_RULES = {
     MIN_LEVEL: Number(process.env.SOCIETY_FOUND_LEVEL) || SOCIETY_CONFIG.CREATE_MIN_LEVEL,
@@ -47,6 +48,7 @@ export class SocietyFounding {
         if (!p.firebaseUid) return "請先登入";
         if (!name || name.length > 12) return "社團名要 1 至 12 個字";
         if (p.guildId) return "你已經有社團";
+        if (p.role === "police") return "警察唔可以組織社團";
         if (p.level < FOUNDING_RULES.MIN_LEVEL) return `要 Lv${FOUNDING_RULES.MIN_LEVEL} 先可以建立社團（你 Lv${p.level}）`;
         if (this.pending.has(name)) return "已經有人用緊呢個名籌組";
         for (const x of this.pending.values()) if (x.founderUid === p.firebaseUid) return `你已經喺度籌組「${x.name}」`;
@@ -61,6 +63,7 @@ export class SocietyFounding {
         if (!f) return "冇呢個籌組緊嘅社團";
         if (!p.firebaseUid) return "請先登入";
         if (p.guildId) return "你已經有社團，唔可以支持";
+        if (p.role === "police") return "警察唔可以加入社團";
         if (f.founderUid === p.firebaseUid) return "唔可以支持自己";
         f.supporters.set(p.firebaseUid, p.name);
         return `已支持「${f.name}」（${f.supporters.size}/${FOUNDING_RULES.SUPPORTERS}）`;
@@ -119,6 +122,7 @@ export class SocietyFounding {
             funds += cut;
             on.p.guildId = guildId;
             on.p.guildName = f.name;
+            becomeSocietyMember(on.p);
             on.p.societyRole = uid === f.founderUid ? "龍頭" : "會員";
             on.c?.send("notification", `社團「${f.name}」成立！扣咗你 20% 總財產（$${cut}）做社團資金`);
             on.c?.send("guildUpdate", { guildId, guildName: f.name, role: on.p.societyRole });

@@ -22,11 +22,12 @@ import { coreSystems } from "../systems/CoreSystemsExtension"; // Phase 21: 武�
 import { initOriginalStats, migrateToOriginal, gainExp, expForKill, allocateStat, combatText,
     playerHitsPlayer, playerHitsEnemy, enemyHitsPlayer } from "../systems/OriginalCombat"; // 原裝戰鬥同成長
 import { equipItem, unequipItem, useOriginalItem, canCarry, cloneItem, makeOriginalItemById } from "../systems/OriginalItems"; // 原裝物品同裝備
-import { onPlayerKill, onNpcKill, PoliceDispatch } from "../systems/OriginalLaw"; // 原裝善惡值、通緝、警察出動
+import { onPlayerKill, onNpcKill, PoliceDispatch, becomeSocietyMember, leaveSocietyToCitizen } from "../systems/OriginalLaw"; // 原裝善惡值、通緝、警察出動
 import { DangerZoneSystem } from "../systems/OriginalDangerZones"; // 原裝禁區
 import { bankDeposit, bankWithdraw, pawnSell, hospitalTreat, TradeManager } from "../systems/OriginalEconomy"; // 原裝銀行、大押、醫院、交易
 import { routeOriginalChat, deliverVoicemail } from "../systems/OriginalChat"; // 原裝通訊頻道
 import { SocietyFounding } from "../systems/OriginalSocietyFounding"; // 原裝建立社團
+import { SocietyWarSystem } from "../systems/OriginalSocietyWar"; // 原裝社團戰
 
 export class GameRoom extends Room<GameState> {
     maxClients = 50;
@@ -38,6 +39,7 @@ export class GameRoom extends Room<GameState> {
     private dangerZones!: DangerZoneSystem;
     private trades!: TradeManager;
     private founding!: SocietyFounding;
+    private wars!: SocietyWarSystem;
     private lastPoliceTick = 0;
     private enemyManager!: EnemyManager; // 敵人管理系統
     private progressionSystem!: ProgressionSystem; // 進度系統 (Phase 7)
@@ -94,6 +96,17 @@ export class GameRoom extends Room<GameState> {
         this.founding = new SocietyFounding(this.state.players, () => this.clients,
             (text) => this.broadcast("chat", { sessionId: "SYSTEM", text }));
 
+        // 原裝社團戰
+        this.wars = new SocietyWarSystem({
+            players: this.state.players,
+            clients: () => this.clients,
+            territory: coreSystems.territory,
+            announce: (text) => this.broadcast("chat", { sessionId: "SYSTEM", text }),
+            teleport: (p, x, z) => { p.x = x; p.z = z; this.broadcast("teleport", { sessionId: p.sessionId, x, z }); },
+            sendToHospital: (p) => this.respawnAtHospital(p),
+            sendToPrison: (p, ms) => this.prisonSystem.sendToPrison(p, ms),
+        });
+
         // 原裝交易
         this.trades = new TradeManager(this.state.players, (sid) => this.clients.find((c) => c.sessionId === sid),
             (p, i) => coreSystems.weaponEnhance.onInventoryRemoved(p, i));
@@ -125,6 +138,7 @@ export class GameRoom extends Room<GameState> {
                 this.tickRunning();
                 this.tickPoliceSalary(nowMs);
                 void this.founding.tick(nowMs);
+                this.wars.tick(nowMs);
             }
 
             // 死亡總掣：任何死因（PvP、敵人、守衛、巡邏 AI…）HP 跌到 0 都會喺呢度處理，
@@ -400,6 +414,40 @@ export class GameRoom extends Room<GameState> {
             const err = this.founding.start(player, payload?.name);
             client.send("notification", err ?? `開始籌組「${payload?.name}」，等人支持`);
         });
+        // 原裝社團戰：約戰、取消、投票、否戰後攻會所、參戰、急救
+        const warPlayer = (client: Client) => this.state.players.get(client.sessionId);
+        this.onMessage("warList", async (client) => {
+            const p = warPlayer(client);
+            if (p) client.send("warList", await this.wars.list(p));
+        });
+        this.onMessage("warDeclare", async (client, payload: { territoryId: string; battlefieldId: string }) => {
+            const p = warPlayer(client);
+            if (p) client.send("notification", await this.wars.declare(p, payload?.territoryId, payload?.battlefieldId));
+        });
+        this.onMessage("warCancel", async (client, payload: { warId: string }) => {
+            const p = warPlayer(client);
+            if (p) client.send("notification", await this.wars.cancel(p, payload?.warId));
+        });
+        this.onMessage("warVote", (client, payload: { warId: string; accept: boolean }) => {
+            const p = warPlayer(client);
+            if (p) client.send("notification", this.wars.vote(p, payload?.warId, !!payload?.accept));
+        });
+        this.onMessage("warAssault", async (client, payload: { warId: string; yes: boolean }) => {
+            const p = warPlayer(client);
+            if (p) client.send("notification", await this.wars.assault(p, payload?.warId, !!payload?.yes));
+        });
+        this.onMessage("warJoin", (client, payload: { warId: string; join: boolean }) => {
+            const p = warPlayer(client);
+            if (p) client.send("notification", this.wars.join(p, payload?.warId, !!payload?.join));
+        });
+        this.onMessage("warRevive", (client, payload: { targetId: string }) => {
+            const p = warPlayer(client);
+            if (p) client.send("notification", this.wars.revive(p, payload?.targetId));
+        });
+        if (process.env.ENABLE_TEST_TOOLS === "true" || process.env.NODE_ENV !== "production") {
+            this.onMessage("testWarAdvance", () => this.wars.testAdvance());
+        }
+
         this.onMessage("supportSociety", (client, payload: { name: string }) => {
             const player = this.state.players.get(client.sessionId);
             if (!player) return;
@@ -416,10 +464,15 @@ export class GameRoom extends Room<GameState> {
                 return;
             }
 
+            if (player.role === "police") {
+                client.send("notification", "警察唔可以加入社團");
+                return;
+            }
             const result = await guildService.joinGuild(payload.guildId, player.firebaseUid);
             if (result.success && result.guildName) {
                 player.guildId = payload.guildId;
                 player.guildName = result.guildName;
+                becomeSocietyMember(player); // 原裝：入社團就係古惑仔
                 client.send("notification", `成功加入幫會「${result.guildName}」！`);
                 client.send("guildUpdate", { guildId: payload.guildId, guildName: result.guildName, role: "成員" });
 
@@ -460,6 +513,7 @@ export class GameRoom extends Room<GameState> {
                 player.societyRole = "";
                 player.guildId = "";
                 player.guildName = "";
+                leaveSocietyToCitizen(player); // 原裝：變回普通市民
                 client.send("notification", `已離開幫會「${guildName}」`);
                 client.send("guildUpdate", { guildId: "", guildName: "", role: "" });
 
@@ -1176,6 +1230,8 @@ export class GameRoom extends Room<GameState> {
      */
     private handlePlayerDeath(player: Player): void {
         if (this.pendingRespawns.has(player.sessionId) || player.inPrison) return;
+        // 原裝社團戰：戰場被打低躺喺原地，唔送醫院
+        if (this.wars?.onDowned(player)) return;
 
         player.hp = 0;
         player.inCombatWith = "";
@@ -1366,6 +1422,10 @@ export class GameRoom extends Room<GameState> {
         this.state.players.set(client.sessionId, player);
         // 原裝手提電話：派離線時收到嘅留言
         deliverVoicemail(client, player);
+        // 原裝：舊存檔有玩家社團但未係古惑仔 → 補返
+        if (player.guildId && player.role !== "police" && player.role !== "triad") becomeSocietyMember(player);
+        // 原裝社團戰：九點半至十點上線，問參唔參戰
+        this.wars.onJoin(player, client);
     }
 
     /**
@@ -1470,6 +1530,8 @@ export class GameRoom extends Room<GameState> {
         const leavingPlayer = this.state.players.get(client.sessionId);
         // 原裝交易：離開就取消
         this.trades?.cancel(client.sessionId, "對方離開咗");
+        // 原裝社團戰：離線當敗陣
+        if (leavingPlayer) this.wars?.onLeave(leavingPlayer);
 
         if (leavingPlayer) {
             // If player was in combat, end combat for opponent
