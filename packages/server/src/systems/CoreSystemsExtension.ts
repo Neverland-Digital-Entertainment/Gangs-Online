@@ -159,7 +159,7 @@ export class CoreSystemsExtension {
             }
             const doc = await societyService.getSocietyDoc(player.guildId);
             if (!doc || !doc.society) { client.send("societyInfo", null); return; }
-            const myRole = societyService.getMemberRole(doc, player.firebaseUid) || "四九仔";
+            const myRole = societyService.getMemberRole(doc, player.firebaseUid) || "會員";
             player.societyRole = myRole;
             player.contribution = doc.society.contributions?.[player.firebaseUid] || 0;
             client.send("societyInfo", {
@@ -183,6 +183,52 @@ export class CoreSystemsExtension {
                 myContribution: player.contribution,
                 shopItems: SOCIETY_SHOP_ITEMS.filter((i) => i.minSocietyLevel <= doc.society!.level),
             });
+        });
+
+        // ===== 原裝社團：讓位、徹銷、社團重組（篡位）、攞錢 =====
+        const syncMembers = async (guildId: string) => {
+            const doc = await societyService.getSocietyDoc(guildId);
+            room.state.players.forEach((p) => {
+                if (p.guildId !== guildId || !p.firebaseUid) return;
+                const m = doc?.members?.[p.firebaseUid];
+                if (m) p.societyRole = normalizeSocietyRole(m.role);
+                else { p.guildId = ""; p.guildName = ""; p.societyRole = ""; }
+            });
+        };
+        room.onMessage("societyYield", async (client, payload: { targetUserId: string }) => {
+            const player = room.state.players.get(client.sessionId);
+            if (!player?.guildId || !player.firebaseUid) return;
+            const r = await societyService.yieldRank(player.guildId, player.firebaseUid, payload?.targetUserId);
+            client.send("notification", r.success ? `讓位完成：你而家係「${r.actorRole}」` : r.error);
+            if (r.success) await syncMembers(player.guildId);
+        });
+        room.onMessage("societyKick", async (client, payload: { targetUserId: string }) => {
+            const player = room.state.players.get(client.sessionId);
+            if (!player?.guildId || !player.firebaseUid) return;
+            const r = await societyService.kickMember(player.guildId, player.firebaseUid, payload?.targetUserId);
+            client.send("notification", r.success ? "已徹銷該成員" : r.error);
+            if (r.success) await syncMembers(player.guildId);
+        });
+        room.onMessage("societyCoup", async (client, payload: { start?: boolean }) => {
+            const player = room.state.players.get(client.sessionId);
+            if (!player?.guildId || !player.firebaseUid) return;
+            const guildId = player.guildId;
+            const r = await societyService.supportCoup(guildId, player.firebaseUid, !!payload?.start);
+            if (!r.success) { client.send("notification", r.error); return; }
+            const msg = r.done ? "社團重組成功：管數人做咗龍頭，原本龍頭被踢出社團" : `社團重組：${r.supporters}/${r.needed} 人支持`;
+            room.state.players.forEach((p) => {
+                if (p.guildId !== guildId) return;
+                room.clients.find((c) => c.sessionId === p.sessionId)?.send("notification", msg);
+            });
+            if (r.done) await syncMembers(guildId);
+        });
+        room.onMessage("societyTakeMoney", async (client, payload: { amount: number }) => {
+            const player = room.state.players.get(client.sessionId);
+            if (!player?.guildId || !player.firebaseUid) return;
+            const r = await societyService.takeMoney(player.guildId, player.firebaseUid, Number(payload?.amount));
+            if (!r.success) { client.send("notification", r.error); return; }
+            player.money += r.taken;
+            client.send("notification", `由社團資金攞咗 $${r.taken}（剩 $${r.remaining}）`);
         });
 
         room.onMessage("societyAppoint", async (client, payload: { targetUserId: string; role: SocietyRole }) => {

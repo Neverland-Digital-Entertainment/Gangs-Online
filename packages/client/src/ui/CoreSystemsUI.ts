@@ -20,6 +20,7 @@ import {
     IPartyInfo,
     ITerritoryStatus,
     SocietyRole,
+    SOCIETY_ROLE_ORDER,
 } from "@gangs-online/shared";
 
 /** HTML escape：玩家名/社團名等使用者可控字串進入 innerHTML 前必須經過此函數（防 XSS） */
@@ -353,16 +354,64 @@ export class CoreSystemsUI {
         donateRow.appendChild(donateBtn);
         body.appendChild(donateRow);
 
-        // 成員列表 + 任免
-        const roles: SocietyRole[] = ['坐館', '紅棍', '白紙扇', '草鞋', '四九仔'];
+        // 原裝：攞錢（管數人、龍頭）、社團重組（管數人發起，其他人支持）
+        const moneyRow = document.createElement("div");
+        moneyRow.style.cssText = "margin:6px 0;";
+        moneyRow.innerHTML = `<b>攞錢</b>（管數人、龍頭）：`;
+        const takeInput = document.createElement("input");
+        takeInput.type = "number";
+        takeInput.value = "1000";
+        takeInput.style.cssText = "width:80px;margin:0 4px;background:#222;color:#fff;border:1px solid #555;padding:2px;";
+        const takeBtn = document.createElement("button");
+        takeBtn.style.cssText = BTN_STYLE;
+        takeBtn.textContent = "攞錢";
+        takeBtn.onclick = () => {
+            this.room.send("societyTakeMoney", { amount: parseInt(takeInput.value, 10) || 0 });
+            setTimeout(() => this.room.send("societyInfo"), 500);
+        };
+        moneyRow.appendChild(takeInput);
+        moneyRow.appendChild(takeBtn);
+        body.appendChild(moneyRow);
+        const coupRow = document.createElement("div");
+        coupRow.style.cssText = "margin:6px 0;";
+        const coupStart = document.createElement("button");
+        coupStart.style.cssText = BTN_DARK_STYLE;
+        coupStart.textContent = "發起社團重組（管數人）";
+        coupStart.onclick = () => { if (confirm("發起社團重組？過半數成員支持，你就會做龍頭，原本龍頭會被踢出社團")) this.room.send("societyCoup", { start: true }); };
+        const coupSupport = document.createElement("button");
+        coupSupport.style.cssText = BTN_DARK_STYLE;
+        coupSupport.textContent = "支持社團重組";
+        coupSupport.onclick = () => this.room.send("societyCoup", { start: false });
+        coupRow.appendChild(coupStart);
+        coupRow.appendChild(coupSupport);
+        body.appendChild(coupRow);
+
+        // 成員列表 + 原裝職位分配、讓位、徹銷
+        const roles: SocietyRole[] = [...SOCIETY_ROLE_ORDER].reverse().filter((r) => r !== '龍頭') as SocietyRole[];
         const memberTitle = document.createElement("div");
-        memberTitle.innerHTML = `<hr style="border-color:#444;"><b>成員</b>（任免需話事人/坐館權限）：`;
+        memberTitle.innerHTML = `<hr style="border-color:#444;"><b>成員</b>（職位分配要金牌打手或以上、只可以分比自己低；讓位要三索或以上；徹銷要草頭或以上）：`;
         body.appendChild(memberTitle);
         (info.members || []).forEach((m: any) => {
             const row = document.createElement("div");
             row.style.cssText = "display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-bottom:1px solid #333;";
             row.innerHTML = `<span>${esc(m.userId.substring(0, 8))}…　<b style="color:#FFD700;">${esc(m.role)}</b>　貢獻 ${Number(m.totalContribution)}</span>`;
-            if (m.role !== "話事人") {
+            if (m.role !== "龍頭") {
+                const yieldBtn = document.createElement("button");
+                yieldBtn.style.cssText = BTN_DARK_STYLE;
+                yieldBtn.textContent = "讓位";
+                yieldBtn.onclick = () => {
+                    if (confirm("同呢個成員互換職位？")) this.room.send("societyYield", { targetUserId: m.userId });
+                    setTimeout(() => this.room.send("societyInfo"), 500);
+                };
+                const kickBtn = document.createElement("button");
+                kickBtn.style.cssText = BTN_DARK_STYLE + "color:#f66;border-color:#f66;";
+                kickBtn.textContent = "徹銷";
+                kickBtn.onclick = () => {
+                    if (confirm("徹銷呢個成員？")) this.room.send("societyKick", { targetUserId: m.userId });
+                    setTimeout(() => this.room.send("societyInfo"), 500);
+                };
+                row.appendChild(yieldBtn);
+                row.appendChild(kickBtn);
                 const sel = document.createElement("select");
                 sel.style.cssText = "background:#222;color:#fff;border:1px solid #555;font-size:12px;";
                 roles.forEach((r) => {
@@ -418,8 +467,8 @@ export class CoreSystemsUI {
             body.appendChild(row);
         });
 
-        // 解散（僅話事人可成功，Server 會驗證）
-        if (info.myRole === "話事人") {
+        // 解散（只有龍頭，Server 會驗證）
+        if (info.myRole === "龍頭") {
             const disbandBtn = document.createElement("button");
             disbandBtn.style.cssText = BTN_DARK_STYLE + "margin-top:10px;color:#f66;border-color:#f66;";
             disbandBtn.textContent = "解散社團";

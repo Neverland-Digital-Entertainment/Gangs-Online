@@ -14,6 +14,7 @@ import { shopService } from "../services/ShopService"; // Phase 16-3
 import { purchaseService } from "../services/PurchaseService"; // Phase 16-3
 import { savePlayer, loadPlayer } from "../data/persistence"; // Phase 12
 import { guildService } from "../services/GuildService"; // Phase 13
+import { societyService } from "../services/SocietyService"; // 原裝社團
 import { chatService } from "../services/ChatService"; // Phase 13
 import { EvilValueSystem } from "../systems/EvilValueSystem"; // Phase 14
 import { PrisonSystem } from "../systems/PrisonSystem"; // Phase 14
@@ -449,8 +450,24 @@ export class GameRoom extends Room<GameState> {
             }
 
             const guildName = player.guildName;
+            const guildId = player.guildId;
+            // 原裝：龍頭唔可以直接退會（要先讓位或者解散）
+            if (player.societyRole === "龍頭" || await guildService.isGuildLeader(guildId, player.firebaseUid)) {
+                client.send("notification", "龍頭要先讓位或者解散社團先可以離開");
+                return;
+            }
             const result = await guildService.leaveGuild(player.firebaseUid);
             if (result.success) {
+                // 原裝：離開社團，社團戶口收取總資產（現金 + 存款）嘅 10%
+                const tax = Math.floor((player.money + player.bank) * 0.1);
+                if (tax > 0) {
+                    const fromCash = Math.min(player.money, tax);
+                    player.money -= fromCash;
+                    player.bank -= tax - fromCash;
+                    await societyService.addFunds(guildId, tax);
+                    client.send("notification", `離開社團：社團收咗你總資產嘅 10%（$${tax}）`);
+                }
+                player.societyRole = "";
                 player.guildId = "";
                 player.guildName = "";
                 client.send("notification", `已離開幫會「${guildName}」`);

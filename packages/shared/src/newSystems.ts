@@ -70,60 +70,75 @@ export interface IEnhanceLog {
 // ==================== 2. 社團系統（擴展現有幫會系統） ====================
 
 /**
- * 社團職級（參考三合會職銜）
- * 兼容舊資料：'龍頭' 視同 '話事人'、'成員' 視同 '四九仔'（見 normalizeSocietyRole）
+ * 社團職級：原裝《古惑仔Online》10 級（低 → 高）
+ * 舊資料兼容（normalizeSocietyRole）：Phase 21 嘅話事人→龍頭、坐館→管數人、白紙扇→白先生、紅棍→紅花帥、
+ * 草鞋→草頭、四九仔→會員；更早嘅副幫主→管數人、堂主→揸fit人、護法→白先生、成員→會員
  */
-export type SocietyRole = '話事人' | '坐館' | '紅棍' | '白紙扇' | '草鞋' | '四九仔';
+export const SOCIETY_ROLE_ORDER = [
+    '會員', '合子', '三索', '草頭', '金牌打手', '揸fit人', '紅花帥', '白先生', '管數人', '龍頭',
+] as const;
+export type SocietyRole = typeof SOCIETY_ROLE_ORDER[number];
 
-/** 舊職級 → 新職級的兼容轉換 */
+/** 舊職級 → 原裝職級 */
 export const normalizeSocietyRole = (role: string): SocietyRole => {
+    if ((SOCIETY_ROLE_ORDER as readonly string[]).includes(role)) return role as SocietyRole;
     switch (role) {
-        case '龍頭': case '話事人': return '話事人';
-        case '副幫主': case '坐館': return '坐館';
-        case '堂主': case '紅棍': return '紅棍';
-        case '護法': case '白紙扇': return '白紙扇';
-        case '草鞋': return '草鞋';
-        default: return '四九仔';
+        case '話事人': return '龍頭';
+        case '坐館': case '副幫主': return '管數人';
+        case '白紙扇': case '護法': return '白先生';
+        case '紅棍': return '紅花帥';
+        case '堂主': return '揸fit人';
+        case '草鞋': return '草頭';
+        default: return '會員';
     }
 };
 
+/** 職級高低（0 = 會員 … 9 = 龍頭） */
+export const societyRankIndex = (role: string): number => SOCIETY_ROLE_ORDER.indexOf(normalizeSocietyRole(role));
+
 /** 社團權限鍵 */
 export type SocietyPermission =
-    | 'appoint_all'          // 任免所有職級（含坐館）
-    | 'appoint_mid'          // 任免紅棍以下職級
-    | 'disband'              // 解散社團
-    | 'manage_money'         // 動用社團資金（招聘守衛扣款等）
-    | 'warehouse_withdraw'   // 從社團倉庫取出物品
+    | 'appoint_all'          // （保留兼容）龍頭
+    | 'appoint_mid'          // 職位分配：只可以分比自己低嘅職位（原裝金牌打手或以上）
+    | 'disband'              // 解散社團（龍頭）
+    | 'manage_money'         // 攞錢：動用社團資金（管數人、龍頭）
+    | 'warehouse_withdraw'   // 從社團倉庫取出物品（Gangs Online 新增；跟攞錢）
     | 'warehouse_deposit'    // 存入社團倉庫
-    | 'recruit'              // 招募新成員 / 處理入會申請
-    | 'deploy_guards'        // 招聘 / 部署地盤守衛
-    | 'shop_buy';            // 使用社團商店（貢獻度兌換）
+    | 'recruit'              // 招收成員（合子或以上）
+    | 'yield'                // 職銜讓位（三索或以上）
+    | 'kick'                 // 徹銷成員（草頭或以上）
+    | 'deploy_guards'        // 招聘守衛、守衛分佈（揸fit人或以上）
+    | 'declare_war'          // 發動／取消社戰（揸fit人或以上）
+    | 'coup'                 // 篡位：發起社團重組（管數人）
+    | 'shop_buy';            // 使用社團商店（Gangs Online 新增）
 
-/**
- * 職級權限矩陣（依 GDD 2.2：權限依職能分離）
- * 話事人：所有權限；坐館：任免紅棍以下；紅棍：守衛部署；
- * 白紙扇：資金/倉庫；草鞋：招募；四九仔：基礎功能
- */
-export const SOCIETY_PERMISSION_MATRIX: Record<SocietyRole, SocietyPermission[]> = {
-    '話事人': ['appoint_all', 'appoint_mid', 'disband', 'manage_money', 'warehouse_withdraw', 'warehouse_deposit', 'recruit', 'deploy_guards', 'shop_buy'],
-    '坐館': ['appoint_mid', 'manage_money', 'warehouse_withdraw', 'warehouse_deposit', 'recruit', 'deploy_guards', 'shop_buy'],
-    '紅棍': ['deploy_guards', 'warehouse_deposit', 'shop_buy'],
-    '白紙扇': ['manage_money', 'warehouse_withdraw', 'warehouse_deposit', 'shop_buy'],
-    '草鞋': ['recruit', 'warehouse_deposit', 'shop_buy'],
-    '四九仔': ['warehouse_deposit', 'shop_buy'],
+/** 每個權限要幾高職級先有（原裝 GamePlay.htm 職銜表：權限逐級遞增） */
+export const SOCIETY_PERMISSION_MIN_ROLE: Record<SocietyPermission, SocietyRole> = {
+    warehouse_deposit: '會員', shop_buy: '會員',
+    recruit: '合子',
+    yield: '三索',
+    kick: '草頭',
+    appoint_mid: '金牌打手',
+    deploy_guards: '揸fit人', declare_war: '揸fit人',
+    manage_money: '管數人', warehouse_withdraw: '管數人', coup: '管數人',
+    appoint_all: '龍頭', disband: '龍頭',
 };
 
-export const hasSocietyPermission = (role: string, permission: SocietyPermission): boolean =>
-    SOCIETY_PERMISSION_MATRIX[normalizeSocietyRole(role)].includes(permission);
+/** 篡位只限管數人（原裝「社團重組必需由二路元帥發起」）；其他權限高過最低職級都有 */
+export const hasSocietyPermission = (role: string, permission: SocietyPermission): boolean => {
+    if (permission === 'coup') return normalizeSocietyRole(role) === '管數人';
+    return societyRankIndex(role) >= societyRankIndex(SOCIETY_PERMISSION_MIN_ROLE[permission]);
+};
 
-/** 各職級名額上限（話事人固定 1 人，四九仔不限） */
+/** 兼容舊介面：每個職級有咩權限 */
+export const SOCIETY_PERMISSION_MATRIX: Record<SocietyRole, SocietyPermission[]> = Object.fromEntries(
+    SOCIETY_ROLE_ORDER.map((r) => [r, (Object.keys(SOCIETY_PERMISSION_MIN_ROLE) as SocietyPermission[]).filter((p) => hasSocietyPermission(r, p))]),
+) as Record<SocietyRole, SocietyPermission[]>;
+
+/** 各職級名額上限（原裝；-1 = 唔限） */
 export const SOCIETY_ROLE_LIMITS: Record<SocietyRole, number> = {
-    '話事人': 1,
-    '坐館': 1,
-    '紅棍': 2,
-    '白紙扇': 1,
-    '草鞋': 2,
-    '四九仔': -1, // 不限
+    '會員': -1, '合子': 200, '三索': 100, '草頭': 60, '金牌打手': 30,
+    '揸fit人': 12, '紅花帥': 6, '白先生': 3, '管數人': 2, '龍頭': 1,
 };
 
 /** 社團系統數值設定 */

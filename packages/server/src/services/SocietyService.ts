@@ -9,7 +9,7 @@
  *
  * 資料儲存：沿用 guilds collection，新增 society 擴展欄位（ISocietyExtension）
  */
-import { getFirestore, isFirebaseInitialized } from "./FirebaseService";
+import { getFirestore, getFieldValue, isFirebaseInitialized } from "./FirebaseService";
 import {
     ISocietyExtension,
     ISocietyWarehouseItem,
@@ -18,6 +18,7 @@ import {
     hasSocietyPermission,
     normalizeSocietyRole,
     SOCIETY_ROLE_LIMITS,
+    societyRankIndex,
     SOCIETY_CONFIG,
     SOCIETY_SHOP_ITEMS,
     IGuildDataStored,
@@ -107,44 +108,125 @@ export class SocietyService {
     // ==================== 職級任免 ====================
 
     /**
-     * 任免職級
-     * 話事人可任免所有職級（含坐館）；坐館可任免紅棍以下
-     * 各職級有名額上限（SOCIETY_ROLE_LIMITS）
+     * 原裝職位分配：要金牌打手或以上；只可以分配比自己低職級嘅成員，
+     * 而且分配嘅職位唔可以高過或者等於自己（原裝「分配的職位不能超過，也不能同等於負責分配的揸fit人」）
      */
     async appointRole(guildId: string, actorId: string, targetId: string, newRole: SocietyRole): Promise<Result> {
         const doc = await this.getSocietyDoc(guildId);
         if (!doc) return { success: false, error: "社團不存在" };
-
         const actorRole = this.getMemberRole(doc, actorId);
         const targetRole = this.getMemberRole(doc, targetId);
         if (!actorRole || !targetRole) return { success: false, error: "操作者或目標不在社團中" };
-        if (actorId === targetId) return { success: false, error: "不能任免自己" };
-        if (newRole === '話事人') return { success: false, error: "話事人職位不能透過任免指派（請使用轉讓）" };
-        if (targetRole === '話事人') return { success: false, error: "不能變更話事人的職級" };
+        if (actorId === targetId) return { success: false, error: "唔可以分配自己" };
+        newRole = normalizeSocietyRole(newRole);
+        if (!hasSocietyPermission(actorRole, 'appoint_mid')) return { success: false, error: "要金牌打手或以上先可以分配職位" };
+        const a = societyRankIndex(actorRole);
+        if (societyRankIndex(targetRole) >= a) return { success: false, error: "只可以分配比你低職級嘅成員" };
+        if (societyRankIndex(newRole) >= a) return { success: false, error: "分配嘅職位唔可以高過或者等於你自己" };
 
-        // 權限判斷
-        const midRoles: SocietyRole[] = ['紅棍', '白紙扇', '草鞋', '四九仔'];
-        const canAppoint =
-            (actorRole === '話事人' && hasSocietyPermission(actorRole, 'appoint_all')) ||
-            (hasSocietyPermission(actorRole, 'appoint_mid') && midRoles.includes(newRole) && midRoles.includes(targetRole));
-        if (!canAppoint) return { success: false, error: "你沒有任免此職級的權限" };
-
-        // 名額檢查
         const limit = SOCIETY_ROLE_LIMITS[newRole];
         if (limit > 0) {
             const count = Object.entries(doc.members)
-                .filter(([uid, m]) => uid !== targetId && normalizeSocietyRole(m.role) === newRole)
-                .length;
-            if (count >= limit) return { success: false, error: `「${newRole}」職位已滿（上限 ${limit} 人）` };
+                .filter(([uid, m]) => uid !== targetId && normalizeSocietyRole(m.role) === newRole).length;
+            if (count >= limit) return { success: false, error: `「${newRole}」已經滿額（上限 ${limit} 人）` };
         }
-
         const db = this.db();
         if (!db) return { success: false, error: "Firebase 未初始化" };
-        await db.collection(GUILDS_PATH).doc(guildId).update({
-            [`members.${targetId}.role`]: newRole,
-        });
-        console.log(`[Society] ${actorId} 將 ${targetId} 任免為 ${newRole}（社團 ${doc.name}）`);
+        await db.collection(GUILDS_PATH).doc(guildId).update({ [`members.${targetId}.role`]: newRole });
+        console.log(`[Society] ${actorId} 將 ${targetId} 分配做 ${newRole}（社團 ${doc.name}）`);
         return { success: true };
+    }
+
+    /** 原裝職銜讓位：三索或以上，同比自己低職級嘅成員互換職位（龍頭讓位會連 leaderId 一齊轉） */
+    async yieldRank(guildId: string, actorId: string, targetId: string): Promise<Result<{ actorRole: SocietyRole; targetRole: SocietyRole }>> {
+        const doc = await this.getSocietyDoc(guildId);
+        if (!doc) return { success: false, error: "社團不存在" };
+        const actorRole = this.getMemberRole(doc, actorId);
+        const targetRole = this.getMemberRole(doc, targetId);
+        if (!actorRole || !targetRole || actorId === targetId) return { success: false, error: "對方唔喺社團入面" };
+        if (!hasSocietyPermission(actorRole, 'yield')) return { success: false, error: "要三索或以上先可以讓位" };
+        if (societyRankIndex(targetRole) >= societyRankIndex(actorRole)) return { success: false, error: "只可以讓位俾比你低職級嘅成員" };
+        const db = this.db();
+        if (!db) return { success: false, error: "Firebase 未初始化" };
+        const upd: Record<string, unknown> = {
+            [`members.${actorId}.role`]: targetRole,
+            [`members.${targetId}.role`]: actorRole,
+        };
+        if (actorRole === '龍頭') upd.leaderId = targetId;
+        await db.collection(GUILDS_PATH).doc(guildId).update(upd);
+        return { success: true, actorRole: targetRole, targetRole: actorRole };
+    }
+
+    /** 原裝徹銷成員：草頭或以上，只可以徹銷比自己低職級嘅成員 */
+    async kickMember(guildId: string, actorId: string, targetId: string): Promise<Result> {
+        const doc = await this.getSocietyDoc(guildId);
+        if (!doc) return { success: false, error: "社團不存在" };
+        const actorRole = this.getMemberRole(doc, actorId);
+        const targetRole = this.getMemberRole(doc, targetId);
+        if (!actorRole || !targetRole || actorId === targetId) return { success: false, error: "對方唔喺社團入面" };
+        if (!hasSocietyPermission(actorRole, 'kick')) return { success: false, error: "要草頭或以上先可以徹銷成員" };
+        if (societyRankIndex(targetRole) >= societyRankIndex(actorRole)) return { success: false, error: "只可以徹銷比你低職級嘅成員" };
+        const db = this.db();
+        if (!db) return { success: false, error: "Firebase 未初始化" };
+        await db.collection(GUILDS_PATH).doc(guildId).update({ [`members.${targetId}`]: getFieldValue().delete() });
+        return { success: true };
+    }
+
+    /**
+     * 原裝社團重組（篡位）：管數人發起，社團過半數（人數/2 + 1）支持就成功——
+     * 發起人變龍頭，原本嘅龍頭被踢出社團（「變為一個無組織無手下之玩家」）。投票 24 小時有效（暫定）。
+     * 回傳 done = true 代表篡位成功
+     */
+    async supportCoup(guildId: string, userId: string, start: boolean): Promise<Result<{ supporters: number; needed: number; done: boolean; oldLeaderId?: string; initiatorId?: string }>> {
+        const result = await this.mutateSociety<Result<{ supporters: number; needed: number; done: boolean; oldLeaderId?: string; initiatorId?: string }>>(guildId, (doc) => {
+            const role = this.getMemberRole(doc, userId);
+            if (!role) return { write: false, result: { success: false, error: "你唔喺呢個社團" } };
+            const s = doc.society! as any;
+            const now = Date.now();
+            if (start) {
+                if (!hasSocietyPermission(role, 'coup')) return { write: false, result: { success: false, error: "只有管數人先可以發起社團重組" } };
+                if (s.coup && s.coup.expires > now) return { write: false, result: { success: false, error: "已經有社團重組進行緊" } };
+                s.coup = { initiatorId: userId, supporters: [userId], expires: now + 24 * 3600_000 };
+            } else {
+                if (!s.coup || s.coup.expires <= now) return { write: false, result: { success: false, error: "冇社團重組進行緊" } };
+                if (!s.coup.supporters.includes(userId)) s.coup.supporters.push(userId);
+            }
+            const members = Object.keys(doc.members);
+            const needed = Math.floor(members.length / 2) + 1;
+            const supporters = s.coup.supporters.filter((u: string) => members.includes(u)).length;
+            if (supporters >= needed) {
+                const oldLeaderId = (doc as any).leaderId as string;
+                const initiatorId = s.coup.initiatorId as string;
+                delete s.coup;
+                return { write: true, result: { success: true, supporters, needed, done: true, oldLeaderId, initiatorId } };
+            }
+            return { write: true, result: { success: true, supporters, needed, done: false } };
+        });
+        const r = result ?? { success: false, error: "社團不存在" };
+        if (r.success && r.done && r.oldLeaderId && r.initiatorId) {
+            const db = this.db();
+            await db?.collection(GUILDS_PATH).doc(guildId).update({
+                leaderId: r.initiatorId,
+                [`members.${r.initiatorId}.role`]: '龍頭',
+                [`members.${r.oldLeaderId}`]: getFieldValue().delete(),
+            });
+        }
+        return r;
+    }
+
+    /** 原裝攞錢：管數人、龍頭由社團資金提錢 */
+    async takeMoney(guildId: string, userId: string, amount: number): Promise<Result<{ taken: number; remaining: number }>> {
+        const n = Math.floor(amount);
+        if (!(n > 0)) return { success: false, error: "金額要大過 0" };
+        const result = await this.mutateSociety<Result<{ taken: number; remaining: number }>>(guildId, (doc) => {
+            const role = this.getMemberRole(doc, userId);
+            if (!role || !hasSocietyPermission(role, 'manage_money')) return { write: false, result: { success: false, error: "只有管數人、龍頭先可以攞錢" } };
+            const s = doc.society!;
+            if (s.funds < n) return { write: false, result: { success: false, error: `社團資金得 $${s.funds}` } };
+            s.funds -= n;
+            return { write: true, result: { success: true, taken: n, remaining: s.funds } };
+        });
+        return result ?? { success: false, error: "社團不存在" };
     }
 
     // ==================== 貢獻度 ====================
