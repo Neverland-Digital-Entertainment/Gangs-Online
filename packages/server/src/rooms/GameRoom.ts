@@ -518,6 +518,14 @@ export class GameRoom extends Room<GameState> {
             if (p) client.send("notification", run(p));
         };
         this.onMessage("fightClubJoin", (client) => job(client, (p) => this.jobs.fightClubJoin(p)));
+        // 原裝求簽
+        this.onMessage("fortuneDraw", (client) => {
+            const p = this.state.players.get(client.sessionId);
+            if (!p) return;
+            const r = this.jobs.drawFortune(p);
+            client.send("notification", r.text);
+            if (r.lot) client.send("fortuneResult", r.lot);
+        });
         this.onMessage("fightClubContinue", (client, m: { yes: boolean }) => job(client, (p) => this.jobs.fightClubContinue(p, !!m?.yes)));
         this.onMessage("courierList", (client) => {
             const p = this.state.players.get(client.sessionId);

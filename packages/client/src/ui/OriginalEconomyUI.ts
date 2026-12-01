@@ -9,7 +9,7 @@ import * as BABYLON from "@babylonjs/core";
 import { Room } from "colyseus.js";
 import {
     FACILITIES, FacilityDef, ECONOMY_RULES, HOSPITAL_TREATMENTS, streetToWorld, originalItem,
-    MARK6_RULES, MARK6_PRIZES, BOUNTY_RULES, PROTECTION_RULES, FIGHT_CLUB_RULES, GAMBLE_RULES,
+    MARK6_RULES, MARK6_PRIZES, BOUNTY_RULES, PROTECTION_RULES, FIGHT_CLUB_RULES, GAMBLE_RULES, FORTUNE_RULES,
 } from "@gangs-online/shared";
 
 const PANEL = `
@@ -27,6 +27,7 @@ const COLORS: Record<string, BABYLON.Color3> = {
     police: new BABYLON.Color3(0.3, 0.3, 1),
     fightclub: new BABYLON.Color3(1, 0.5, 0.1),
     courier: new BABYLON.Color3(0.5, 0.9, 0.9),
+    temple: new BABYLON.Color3(0.9, 0.1, 0.5),
 };
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 
@@ -42,6 +43,7 @@ export class OriginalEconomyUI {
     private mark6: any = null;                     // 最新 mark6Info（博彩會）
     private prison: any = null;                    // 最新 prisonList（警署）
     private courier: any = null;                   // 最新 courierList（速遞公司）
+    private fortune: any = null;                   // 最近求到嘅籤
     private bounties: any[] = [];                  // 最新 bountyList
     private npc: any = null;                       // 開緊選單嘅 NPC（{ id, name, npcType }）
     private nearbyNpc: any = null;
@@ -76,6 +78,7 @@ export class OriginalEconomyUI {
             if (k === "y") this.toggleNearbyPlayers();
         });
 
+        room.onMessage("fortuneResult", (m: any) => { this.fortune = m; if (this.current?.kind === "temple") this.renderFacility(true); });
         room.onMessage("courierList", (m: any) => { this.courier = m; if (this.current?.kind === "courier") this.renderFacility(true); });
         // 原裝搏擊會：贏咗問繼續定攞錢走
         room.onMessage("fightClubPrompt", (m: { round: number; prize: number; nextPrize: number }) => {
@@ -199,6 +202,15 @@ export class OriginalEconomyUI {
             this.bind("fc", () => this.room.send("fightClubJoin"));
         } else if (f.kind === "courier") {
             this.renderCourier(f);
+        } else if (f.kind === "temple") {
+            const lot = this.fortune;
+            this.panel.innerHTML = this.header(f.name) + `<div>求簽：香油錢 $${FORTUNE_RULES.PRICE}，每日一次</div>
+                <div style="margin:6px 0;"><button data-a="draw" style="${BTN}">求簽</button></div>` +
+                (lot ? `<div style="border:1px solid #844;border-radius:6px;padding:8px;margin-top:6px;">
+                    <div><b>第${esc(lot.name)}籤</b>　<span style="color:${lot.level.startsWith("上") ? "#6f6" : lot.level.startsWith("下") ? "#f66" : "#FFD700"}">${esc(lot.level)}</span></div>
+                    <div style="margin-top:4px;line-height:1.7;">${esc(lot.poem).split(" ").join("<br>")}</div>
+                    ${lot.info ? `<div style="margin-top:4px;color:#aaa;">${esc(lot.info)}</div>` : ""}</div>` : "");
+            this.bind("draw", () => this.room.send("fortuneDraw"));
         } else if (f.kind === "bank") {
             this.panel.innerHTML = this.header(f.name) + `
                 <div>現金 <b>$${p.money}</b>　存款 <b>$${p.bank ?? 0}</b></div>

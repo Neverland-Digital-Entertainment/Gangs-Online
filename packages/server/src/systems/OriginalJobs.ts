@@ -6,12 +6,14 @@
  *   輸咗（被打低）所有獎金沒收，唔送醫院、唔跌嘢，血剩 1；行開擂台當棄權
  * - 速遞公司：六個工作揀一個，攞貨（背包「速遞貨物」）送到目的地先收錢；一次一個工作；警察唔可以打工
  * - 博彩會：大細（圍骰莊家通殺，1 賠 1）、魚蝦蟹（押中幾粒賠幾倍）
+ * - 廟：求簽（每日一次，香油錢 $10；100 枝原裝籤）
  */
 import { MapSchema } from "@colyseus/schema";
 import { Player, Enemy, Item } from "../rooms/schema/GameState";
 import {
     FIGHT_CLUB_RULES as FC, COURIER_RULES as CR, COURIER_DESTINATIONS, GAMBLE_RULES as GR,
     FACILITIES, GAME_CONSTANTS, TERRITORY_RULES, maxHpForLevel, streetToWorld, sicBoResult, fishPrawnCrabPayout,
+    FORTUNE_LOTS, FORTUNE_RULES, FortuneLot, hkClock,
 } from "@gangs-online/shared";
 import { nearFacility } from "./OriginalEconomy";
 import { enemyHitsPlayer, combatText } from "./OriginalCombat";
@@ -32,6 +34,7 @@ export class JobsSystem {
     private offers = new Map<string, CourierJob[]>();     // sessionId → 速遞公司六個工作
     private deliveries = new Map<string, CourierJob>();   // sessionId → 接咗嘅速遞
     private lastHit = new Map<string, number>();
+    private fortunes = new Map<string, { day: string; n: number }>(); // uid → 今日求咗幾多次
 
     constructor(
         private players: MapSchema<Player>,
@@ -186,6 +189,22 @@ export class JobsSystem {
         const back = fishPrawnCrabPayout(d, k, a);
         p.money += back - a;
         return `開：${d.map((x) => GR.FISH_PRAWN_CRAB[x]).join(" ")}　押${GR.FISH_PRAWN_CRAB[k]} — ${back > 0 ? `贏 $${back - a}` : `輸 $${a}`}`;
+    }
+
+    // ==================== 廟：求簽 ====================
+
+    drawFortune(p: Player): { text: string; lot: FortuneLot | null } {
+        if (!nearFacility(p, "temple")) return { text: "要去廟先求得簽", lot: null };
+        const day = hkClock(Date.now()).day;
+        const key = p.firebaseUid || p.sessionId;
+        const rec = this.fortunes.get(key);
+        const used = rec && rec.day === day ? rec.n : 0;
+        if (used >= FORTUNE_RULES.PER_DAY) return { text: "今日已經求過簽，聽日再嚟", lot: null };
+        if (p.money < FORTUNE_RULES.PRICE) return { text: `香油錢 $${FORTUNE_RULES.PRICE}，你得 $${p.money}`, lot: null };
+        p.money -= FORTUNE_RULES.PRICE;
+        this.fortunes.set(key, { day, n: used + 1 });
+        const lot = FORTUNE_LOTS[Math.floor(Math.random() * FORTUNE_LOTS.length)];
+        return { text: `求得第${lot.name}籤（${lot.level}）`, lot };
     }
 
     // ==================== 每 tick ====================

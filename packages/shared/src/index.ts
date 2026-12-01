@@ -796,3 +796,4 @@ export * from "./original/societyWar.js";
 export * from "./original/clubhouse.js";
 export * from "./original/underworld.js";
 export * from "./original/downline.js";
+export * from "./original/fortune.js";
