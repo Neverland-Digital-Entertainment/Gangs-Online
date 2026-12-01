@@ -7,7 +7,7 @@
  * - 交易：雙方揀物品同金錢 → 鎖定 → 確認，一次過交換
  * Gangs Online 場景用真實地圖，所以設施擺喺出生點附近驗證過嘅行人路（街道座標 u, v）同廣華醫院。
  */
-export type FacilityKind = "bank" | "pawn" | "hospital" | "clubhouse" | "betting" | "police";
+export type FacilityKind = "bank" | "pawn" | "hospital" | "clubhouse" | "betting" | "police" | "fightclub" | "courier";
 
 export interface FacilityDef { id: string; kind: FacilityKind; name: string; u: number; v: number; }
 
@@ -36,6 +36,9 @@ export const FACILITIES: FacilityDef[] = [
     { id: "betting_club", kind: "betting", name: "博彩會", u: 1, v: -22 },
     // 原裝監獄（放犯、保釋）：監獄喺地圖外，所以喺彌敦道北行人路擺警署做入口（射線掃過：u ≤ 0 係街面，u ≥ 2 係大廈）
     { id: "police_station", kind: "police", name: "警署", u: -0.5, v: 122 },
+    // 原裝搏擊會、速遞公司：射線掃過嘅空地（半徑 6 米係街面），避開禁區、地盤、戰場、其他設施
+    { id: "fight_club", kind: "fightclub", name: "搏擊會", u: -38, v: -166 },
+    { id: "courier_office", kind: "courier", name: "速遞公司", u: -74, v: -66 },
 ];
 
-export const FACILITY_KIND_NAMES: Record<FacilityKind, string> = { bank: "銀行", pawn: "大押", hospital: "醫院", clubhouse: "會所大廈", betting: "博彩會", police: "警署" };
+export const FACILITY_KIND_NAMES: Record<FacilityKind, string> = { bank: "銀行", pawn: "大押", hospital: "醫院", clubhouse: "會所大廈", betting: "博彩會", police: "警署", fightclub: "搏擊會", courier: "速遞公司" };

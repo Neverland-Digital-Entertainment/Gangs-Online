@@ -63,3 +63,58 @@ export function mark6DrawIdFor(now: number): string {
     if (hk.getUTCHours() >= MARK6_RULES.DRAW_HOUR) hk.setUTCDate(hk.getUTCDate() + 1);
     return hk.toISOString().slice(0, 10);
 }
+
+/**
+ * 原裝搏擊會（MoneyMission.htm「搏擊會」）：櫃面報名繳 $500，車輪戰；打贏第一場 $1000，
+ * 之後每場可以揀繼續（自動回復 HP，獎金加 $500）或者攞錢走；輸咗所有獎金沒收
+ */
+export const FIGHT_CLUB_RULES = {
+    ENTRY_FEE: 500,
+    FIRST_PRIZE: 1000,
+    PRIZE_STEP: 500,
+    OPPONENT_LEVEL_STEP: 1,     // 暫定：每場對手高一級（第一場同你同級）
+};
+
+/** 原裝速遞公司（MoneyMission.htm「速遞公司」）：六個工作揀一個，貨運到目的地先收錢，酬金按距離 */
+export const COURIER_RULES = {
+    JOBS: 6,
+    PAY_PER_METER: 3,           // 暫定
+    MIN_PAY: 100,
+    ARRIVE_RANGE: 6,
+    ITEM_BASE_ID: "courier_parcel",
+};
+
+/** 速遞目的地（街道座標，射線掃過嘅街面或者設施門口） */
+export const COURIER_DESTINATIONS: { name: string; u: number; v: number }[] = [
+    { name: "廣華醫院", u: 136, v: -118 },
+    { name: "東邊後街大廈", u: 110, v: 82 },
+    { name: "東邊橫街", u: 110, v: 38 },
+    { name: "北面後巷", u: 54, v: 114 },
+    { name: "西南角空地", u: -90, v: -170 },
+    { name: "搏擊會", u: -38, v: -166 },
+    { name: "彌敦道銀行", u: 1.5, v: 12 },
+    { name: "彌敦道大押", u: 1.5, v: 45 },
+    { name: "會所大廈", u: 1, v: -78 },
+    { name: "警署", u: -0.5, v: 122 },
+];
+
+/** 原裝賭博小遊戲（Minigames.html）：大細、魚蝦蟹（博彩會） */
+export const GAMBLE_RULES = {
+    MIN_BET: 10,
+    MAX_BET: 10_000,
+    FISH_PRAWN_CRAB: ["魚", "蝦", "蟹", "葫蘆", "金錢", "雞"],
+};
+
+/** 大細：三粒骰；4–10 細、11–17 大；圍骰（三粒一樣）莊家通殺；中咗 1 賠 1 */
+export function sicBoResult(dice: number[], bet: "big" | "small"): { win: boolean; total: number; triple: boolean } {
+    const total = dice.reduce((a, b) => a + b, 0);
+    const triple = dice[0] === dice[1] && dice[1] === dice[2];
+    const big = total >= 11;
+    return { win: !triple && (bet === "big" ? big : !big), total, triple };
+}
+
+/** 魚蝦蟹：三粒骰（0–5）；押中幾粒就賠幾倍（連本） */
+export function fishPrawnCrabPayout(dice: number[], pick: number, bet: number): number {
+    const n = dice.filter((d) => d === pick).length;
+    return n > 0 ? bet * (n + 1) : 0;
+}

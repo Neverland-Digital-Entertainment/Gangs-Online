@@ -31,6 +31,7 @@ import { SocietyWarSystem } from "../systems/OriginalSocietyWar"; // 原裝社�
 import { ClubhouseSystem } from "../systems/OriginalClubhouse"; // 原裝社團會所
 import { UnderworldSystem, giveStarterKit } from "../systems/OriginalUnderworld"; // 原裝追殺令、保護費、六合彩、新手禮物
 import { PoliceGmSystem } from "../systems/OriginalPoliceGm"; // 原裝搜身、保釋、放犯、GM 模式
+import { JobsSystem } from "../systems/OriginalJobs"; // 原裝搏擊會、速遞、大細、魚蝦蟹
 
 export class GameRoom extends Room<GameState> {
     maxClients = 50;
@@ -46,6 +47,7 @@ export class GameRoom extends Room<GameState> {
     private clubhouse!: ClubhouseSystem;
     private underworld!: UnderworldSystem;
     private policeGm!: PoliceGmSystem;
+    private jobs!: JobsSystem;
     private lastPoliceTick = 0;
     private enemyManager!: EnemyManager; // 敵人管理系統
     private progressionSystem!: ProgressionSystem; // 進度系統 (Phase 7)
@@ -101,6 +103,11 @@ export class GameRoom extends Room<GameState> {
         // 原裝建立社團
         this.founding = new SocietyFounding(this.state.players, () => this.clients,
             (text) => this.broadcast("chat", { sessionId: "SYSTEM", text }));
+
+        // 原裝搏擊會、速遞公司、大細、魚蝦蟹
+        this.jobs = new JobsSystem(this.state.players, this.state.enemies,
+            (pl, type, msg) => this.clients.find((c) => c.sessionId === pl.sessionId)?.send(type, msg),
+            (type, msg) => this.broadcast(type, msg));
 
         // 原裝搜身、保釋、放犯、GM 模式
         this.policeGm = new PoliceGmSystem({
@@ -158,6 +165,7 @@ export class GameRoom extends Room<GameState> {
             coreSystems.update();
             this.clubhouse.update(); // 原裝會所：離開判定、攻會所守衛 AI
             this.policeGm.update(); // 原裝 GM 無敵
+            this.jobs.update(); // 原裝搏擊會對手、速遞送貨
 
             // 原裝警察出動（每秒一次）
             const nowMs = Date.now();
@@ -482,6 +490,22 @@ export class GameRoom extends Room<GameState> {
         if (process.env.ENABLE_TEST_TOOLS === "true" || process.env.NODE_ENV !== "production") {
             this.onMessage("testWarAdvance", () => this.wars.testAdvance());
         }
+
+        // 原裝搏擊會、速遞公司、大細、魚蝦蟹
+        const job = (client: Client, run: (p: Player) => string) => {
+            const p = this.state.players.get(client.sessionId);
+            if (p) client.send("notification", run(p));
+        };
+        this.onMessage("fightClubJoin", (client) => job(client, (p) => this.jobs.fightClubJoin(p)));
+        this.onMessage("fightClubContinue", (client, m: { yes: boolean }) => job(client, (p) => this.jobs.fightClubContinue(p, !!m?.yes)));
+        this.onMessage("courierList", (client) => {
+            const p = this.state.players.get(client.sessionId);
+            if (p) client.send("courierList", this.jobs.courierList(p));
+        });
+        this.onMessage("courierAccept", (client, m: { index: number }) => job(client, (p) => this.jobs.courierAccept(p, m?.index)));
+        this.onMessage("courierCancel", (client) => job(client, (p) => this.jobs.courierCancel(p)));
+        this.onMessage("sicBo", (client, m: { bet: string; amount: number }) => job(client, (p) => this.jobs.sicBo(p, m?.bet, m?.amount)));
+        this.onMessage("fishPrawnCrab", (client, m: { pick: number; amount: number }) => job(client, (p) => this.jobs.fishPrawnCrab(p, m?.pick, m?.amount)));
 
         // 原裝警察：搜身；警署：保釋、放犯
         this.onMessage("frisk", (client, m: { targetId: string }) => {
@@ -1352,6 +1376,8 @@ export class GameRoom extends Room<GameState> {
         if (this.policeGm?.invincible.has(player.sessionId)) { player.hp = player.maxHp; return; }
         // 原裝社團戰：戰場被打低躺喺原地，唔送醫院
         if (this.wars?.onDowned(player)) return;
+        // 原裝搏擊會：擂台輸咗獎金沒收，唔送醫院
+        if (this.jobs?.onDowned(player)) return;
 
         player.hp = 0;
         player.inCombatWith = "";
@@ -1662,6 +1688,7 @@ export class GameRoom extends Room<GameState> {
         // 原裝社團戰：離線當敗陣
         if (leavingPlayer) this.wars?.onLeave(leavingPlayer);
         this.clubhouse?.onLeave(client.sessionId);
+        this.jobs?.onLeave(client.sessionId);
 
         if (leavingPlayer) {
             // If player was in combat, end combat for opponent

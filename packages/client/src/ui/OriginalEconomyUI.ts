@@ -9,7 +9,7 @@ import * as BABYLON from "@babylonjs/core";
 import { Room } from "colyseus.js";
 import {
     FACILITIES, FacilityDef, ECONOMY_RULES, HOSPITAL_TREATMENTS, streetToWorld, originalItem,
-    MARK6_RULES, MARK6_PRIZES, BOUNTY_RULES, PROTECTION_RULES,
+    MARK6_RULES, MARK6_PRIZES, BOUNTY_RULES, PROTECTION_RULES, FIGHT_CLUB_RULES, GAMBLE_RULES,
 } from "@gangs-online/shared";
 
 const PANEL = `
@@ -25,6 +25,8 @@ const COLORS: Record<string, BABYLON.Color3> = {
     clubhouse: new BABYLON.Color3(0.9, 0.2, 0.2),
     betting: new BABYLON.Color3(0.2, 0.6, 1),
     police: new BABYLON.Color3(0.3, 0.3, 1),
+    fightclub: new BABYLON.Color3(1, 0.5, 0.1),
+    courier: new BABYLON.Color3(0.5, 0.9, 0.9),
 };
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 
@@ -39,6 +41,7 @@ export class OriginalEconomyUI {
     private club: any = null;                      // 最新 clubhouseInfo（會所大廈）
     private mark6: any = null;                     // 最新 mark6Info（博彩會）
     private prison: any = null;                    // 最新 prisonList（警署）
+    private courier: any = null;                   // 最新 courierList（速遞公司）
     private bounties: any[] = [];                  // 最新 bountyList
     private npc: any = null;                       // 開緊選單嘅 NPC（{ id, name, npcType }）
     private nearbyNpc: any = null;
@@ -73,6 +76,12 @@ export class OriginalEconomyUI {
             if (k === "y") this.toggleNearbyPlayers();
         });
 
+        room.onMessage("courierList", (m: any) => { this.courier = m; if (this.current?.kind === "courier") this.renderFacility(true); });
+        // 原裝搏擊會：贏咗問繼續定攞錢走
+        room.onMessage("fightClubPrompt", (m: { round: number; prize: number; nextPrize: number }) => {
+            const yes = window.confirm(`第 ${m.round} 場贏咗！\n「確定」= 繼續博 $${m.nextPrize}（回滿血，輸咗全部沒收）\n「取消」= 攞 $${m.prize} 走`);
+            this.room.send("fightClubContinue", { yes });
+        });
         room.onMessage("prisonList", (m: any) => { this.prison = m; if (this.current?.kind === "police") this.renderFacility(true); });
         room.onMessage("mark6Info", (m: any) => { this.mark6 = m; if (this.current?.kind === "betting") this.renderFacility(true); });
         room.onMessage("bountyList", (m: any[]) => { this.bounties = m || []; if (this.npc) this.renderNpc(true); });
@@ -145,6 +154,7 @@ export class OriginalEconomyUI {
         if (this.current.kind === "clubhouse") { this.club = null; this.room.send("clubhouseInfo"); }
         if (this.current.kind === "betting") { this.mark6 = null; this.room.send("mark6Info"); }
         if (this.current.kind === "police") { this.prison = null; this.room.send("prisonList"); }
+        if (this.current.kind === "courier") { this.courier = null; this.room.send("courierList"); }
         this.renderFacility();
     }
 
@@ -171,6 +181,14 @@ export class OriginalEconomyUI {
             this.renderBetting(p, f);
         } else if (f.kind === "police") {
             this.renderPolice(p, f);
+        } else if (f.kind === "fightclub") {
+            this.panel.innerHTML = this.header(f.name) + `<div>車輪戰：報名費 $${FIGHT_CLUB_RULES.ENTRY_FEE}。打贏第一場 $${FIGHT_CLUB_RULES.FIRST_PRIZE}，
+                之後每場可以揀繼續（回滿血、獎金 +$${FIGHT_CLUB_RULES.PRIZE_STEP}、對手強啲）或者攞錢走；輸咗所有獎金沒收。</div>
+                <div style="margin-top:6px;">現金 $${p.money}　<button data-a="fc" style="${BTN}">報名</button></div>
+                <div style="color:#888;font-size:11px;margin-top:4px;">對手喺擂台出現，揀佢嚟打；行開擂台當棄權</div>`;
+            this.bind("fc", () => this.room.send("fightClubJoin"));
+        } else if (f.kind === "courier") {
+            this.renderCourier(f);
         } else if (f.kind === "bank") {
             this.panel.innerHTML = this.header(f.name) + `
                 <div>現金 <b>$${p.money}</b>　存款 <b>$${p.bank ?? 0}</b></div>
@@ -221,7 +239,16 @@ export class OriginalEconomyUI {
         });
         html += `<div style="margin-top:8px;"><b>你嘅彩票</b></div>` + (tickets.join("") || `<div style="color:#888;">冇</div>`);
         html += `<div style="color:#888;font-size:11px;margin-top:6px;">${MARK6_PRIZES.map((x) => `${x.name} $${x.prize}`).join("、")}</div>`;
+        html += `<hr style="border-color:#444;"><div><b>大細、魚蝦蟹</b>　注碼 <input id="gBet" type="number" min="${GAMBLE_RULES.MIN_BET}" max="${GAMBLE_RULES.MAX_BET}" value="100" style="${INPUT}width:70px;"></div>
+            <div>大細：<button data-a="big" style="${BTN}">押大</button><button data-a="small" style="${BTN}">押細</button></div>
+            <div>魚蝦蟹：${GAMBLE_RULES.FISH_PRAWN_CRAB.map((n, i) => `<button data-fpc="${i}" style="${BTN_DARK}">${n}</button>`).join("")}</div>`;
         this.panel.innerHTML = html;
+        const bet = () => Number((this.panel.querySelector("#gBet") as HTMLInputElement)?.value || 0);
+        this.bind("big", () => this.room.send("sicBo", { bet: "big", amount: bet() }));
+        this.bind("small", () => this.room.send("sicBo", { bet: "small", amount: bet() }));
+        this.panel.querySelectorAll<HTMLButtonElement>("button[data-fpc]").forEach((b) => {
+            b.onclick = () => this.room.send("fishPrawnCrab", { pick: Number(b.dataset.fpc), amount: bet() });
+        });
         const refresh = () => window.setTimeout(() => this.room.send("mark6Info"), 400);
         this.bind("buy", () => {
             const nums = [...this.panel.querySelectorAll<HTMLInputElement>("input.m6n")].map((x) => Number(x.value));
@@ -231,6 +258,22 @@ export class OriginalEconomyUI {
         this.bind("qp", () => { this.room.send("mark6Buy", { quickPick: true }); refresh(); });
         this.panel.querySelectorAll<HTMLButtonElement>("button[data-claim]").forEach((b) => {
             b.onclick = () => { this.room.send("mark6Claim", { index: Number(b.dataset.claim) }); refresh(); };
+        });
+    }
+
+    /** 原裝速遞公司：六個工作揀一個，送到目的地先收錢 */
+    private renderCourier(f: FacilityDef): void {
+        const c = this.courier;
+        let html = this.header(f.name);
+        if (!c) { this.panel.innerHTML = html + "載入中…"; return; }
+        if (c.error) { this.panel.innerHTML = html + esc(c.error); return; }
+        if (c.active) html += `<div style="margin-bottom:6px;">手上工作：送去「${esc(c.active.dest)}」（$${Number(c.active.pay)}）<button data-a="cc" style="${BTN_DARK}">放棄</button></div>`;
+        html += c.jobs.map((j: any, i: number) => `<div style="display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px solid #333;">
+            <span>送去「${esc(j.dest)}」</span><span>$${Number(j.pay)}${c.active ? "" : `<button data-job="${i}" style="${BTN}">接</button>`}</span></div>`).join("");
+        this.panel.innerHTML = html;
+        this.bind("cc", () => { this.room.send("courierCancel"); window.setTimeout(() => this.room.send("courierList"), 400); });
+        this.panel.querySelectorAll<HTMLButtonElement>("button[data-job]").forEach((b) => {
+            b.onclick = () => { this.room.send("courierAccept", { index: Number(b.dataset.job) }); window.setTimeout(() => this.room.send("courierList"), 400); };
         });
     }
 
