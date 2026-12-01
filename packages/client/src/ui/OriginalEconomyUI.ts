@@ -24,6 +24,7 @@ const COLORS: Record<string, BABYLON.Color3> = {
     bank: new BABYLON.Color3(1, 0.8, 0.1), pawn: new BABYLON.Color3(0.6, 0.3, 0.9), hospital: new BABYLON.Color3(0.2, 0.9, 0.4),
     clubhouse: new BABYLON.Color3(0.9, 0.2, 0.2),
     betting: new BABYLON.Color3(0.2, 0.6, 1),
+    police: new BABYLON.Color3(0.3, 0.3, 1),
 };
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 
@@ -37,6 +38,7 @@ export class OriginalEconomyUI {
     private tradeSel = new Set<number>();
     private club: any = null;                      // 最新 clubhouseInfo（會所大廈）
     private mark6: any = null;                     // 最新 mark6Info（博彩會）
+    private prison: any = null;                    // 最新 prisonList（警署）
     private bounties: any[] = [];                  // 最新 bountyList
     private npc: any = null;                       // 開緊選單嘅 NPC（{ id, name, npcType }）
     private nearbyNpc: any = null;
@@ -71,6 +73,7 @@ export class OriginalEconomyUI {
             if (k === "y") this.toggleNearbyPlayers();
         });
 
+        room.onMessage("prisonList", (m: any) => { this.prison = m; if (this.current?.kind === "police") this.renderFacility(true); });
         room.onMessage("mark6Info", (m: any) => { this.mark6 = m; if (this.current?.kind === "betting") this.renderFacility(true); });
         room.onMessage("bountyList", (m: any[]) => { this.bounties = m || []; if (this.npc) this.renderNpc(true); });
         room.onMessage("clubhouseInfo", (m: any) => { this.club = m; if (this.current?.kind === "clubhouse") this.renderFacility(true); });
@@ -141,6 +144,7 @@ export class OriginalEconomyUI {
         this.panel.style.display = "block";
         if (this.current.kind === "clubhouse") { this.club = null; this.room.send("clubhouseInfo"); }
         if (this.current.kind === "betting") { this.mark6 = null; this.room.send("mark6Info"); }
+        if (this.current.kind === "police") { this.prison = null; this.room.send("prisonList"); }
         this.renderFacility();
     }
 
@@ -165,6 +169,8 @@ export class OriginalEconomyUI {
             this.renderClubhouse(p, f);
         } else if (f.kind === "betting") {
             this.renderBetting(p, f);
+        } else if (f.kind === "police") {
+            this.renderPolice(p, f);
         } else if (f.kind === "bank") {
             this.panel.innerHTML = this.header(f.name) + `
                 <div>現金 <b>$${p.money}</b>　存款 <b>$${p.bank ?? 0}</b></div>
@@ -225,6 +231,27 @@ export class OriginalEconomyUI {
         this.bind("qp", () => { this.room.send("mark6Buy", { quickPick: true }); refresh(); });
         this.panel.querySelectorAll<HTMLButtonElement>("button[data-claim]").forEach((b) => {
             b.onclick = () => { this.room.send("mark6Claim", { index: Number(b.dataset.claim) }); refresh(); };
+        });
+    }
+
+    /** 原裝警署（監獄入口）：保釋（善惡值越高越平）；警察可以放犯（會降職） */
+    private renderPolice(p: any, f: FacilityDef): void {
+        const m = this.prison;
+        let html = this.header(f.name);
+        if (!m) { this.panel.innerHTML = html + "載入中…"; return; }
+        html += `<div style="margin-bottom:6px;">監獄入面（善惡值係正數，保釋金平啲）：</div>`;
+        html += (m.prisoners || []).map((x: any) => `<div style="display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px solid #333;">
+            <span>${esc(x.name)}（剩 ${Number(x.minutesLeft)} 分鐘）</span>
+            <span>${x.sessionId === this.room.sessionId ? "" : `<button data-bail="${esc(x.sessionId)}" style="${BTN}">保釋 $${Number(x.bail)}</button>`}
+            ${m.isPolice && x.sessionId !== this.room.sessionId ? `<button data-release="${esc(x.sessionId)}" style="${BTN_DARK}">放犯（會降職）</button>` : ""}</span></div>`).join("")
+            || `<div style="color:#888;">監獄冇人</div>`;
+        this.panel.innerHTML = html;
+        const refresh = () => window.setTimeout(() => this.room.send("prisonList"), 400);
+        this.panel.querySelectorAll<HTMLButtonElement>("button[data-bail]").forEach((b) => {
+            b.onclick = () => { this.room.send("prisonBail", { targetId: b.dataset.bail }); refresh(); };
+        });
+        this.panel.querySelectorAll<HTMLButtonElement>("button[data-release]").forEach((b) => {
+            b.onclick = () => { if (window.confirm("放犯會即刻降職，確定？")) { this.room.send("prisonRelease", { targetId: b.dataset.release }); refresh(); } };
         });
     }
 
@@ -364,14 +391,18 @@ export class OriginalEconomyUI {
             if (sid === this.room.sessionId || !pos) return;
             const d = Math.hypot(p.x - pos.x, p.z - pos.z);
             if (d > ECONOMY_RULES.TRADE_RANGE * 2) return;
+            const frisk = me?.role === "police" ? `<button data-frisk="${sid}" style="${BTN_DARK}">搜身</button>` : "";
             rows.push(`<div style="display:flex;justify-content:space-between;padding:3px 0;"><span>${esc(p.name)}（${d.toFixed(0)}m）</span>
-                <button data-trade="${sid}" style="${BTN}">邀請交易</button></div>`);
+                <span><button data-trade="${sid}" style="${BTN}">邀請交易</button>${frisk}</span></div>`);
         });
         this.panel.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:8px;"><b style="color:#FFD700;font-size:15px;">附近玩家</b>
             <span style="color:#888;font-size:11px;">Y 關閉</span></div>` + (rows.join("") || `<div style="color:#666">附近冇人（要行近 ${ECONOMY_RULES.TRADE_RANGE} 米內）</div>`);
         this.panel.style.display = "block";
         this.panel.querySelectorAll<HTMLButtonElement>("button[data-trade]").forEach((b) => {
             b.onclick = () => { this.room.send("tradeRequest", { targetId: b.dataset.trade }); this.panel.style.display = "none"; };
+        });
+        this.panel.querySelectorAll<HTMLButtonElement>("button[data-frisk]").forEach((b) => {
+            b.onclick = () => this.room.send("frisk", { targetId: b.dataset.frisk });
         });
         void me;
     }

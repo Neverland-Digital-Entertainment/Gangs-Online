@@ -30,6 +30,7 @@ import { SocietyFounding } from "../systems/OriginalSocietyFounding"; // 原裝�
 import { SocietyWarSystem } from "../systems/OriginalSocietyWar"; // 原裝社團戰
 import { ClubhouseSystem } from "../systems/OriginalClubhouse"; // 原裝社團會所
 import { UnderworldSystem, giveStarterKit } from "../systems/OriginalUnderworld"; // 原裝追殺令、保護費、六合彩、新手禮物
+import { PoliceGmSystem } from "../systems/OriginalPoliceGm"; // 原裝搜身、保釋、放犯、GM 模式
 
 export class GameRoom extends Room<GameState> {
     maxClients = 50;
@@ -44,6 +45,7 @@ export class GameRoom extends Room<GameState> {
     private wars!: SocietyWarSystem;
     private clubhouse!: ClubhouseSystem;
     private underworld!: UnderworldSystem;
+    private policeGm!: PoliceGmSystem;
     private lastPoliceTick = 0;
     private enemyManager!: EnemyManager; // 敵人管理系統
     private progressionSystem!: ProgressionSystem; // 進度系統 (Phase 7)
@@ -100,6 +102,18 @@ export class GameRoom extends Room<GameState> {
         this.founding = new SocietyFounding(this.state.players, () => this.clients,
             (text) => this.broadcast("chat", { sessionId: "SYSTEM", text }));
 
+        // 原裝搜身、保釋、放犯、GM 模式
+        this.policeGm = new PoliceGmSystem({
+            players: this.state.players,
+            clients: () => this.clients,
+            release: (p) => {
+                this.prisonSystem.releasePlayer(p);
+                this.broadcast("teleport", { sessionId: p.sessionId, x: p.x, z: p.z });
+            },
+            teleport: (p, x, z) => { p.x = x; p.z = z; this.broadcast("teleport", { sessionId: p.sessionId, x, z }); },
+            onItemRemoved: (p, i) => coreSystems.weaponEnhance.onInventoryRemoved(p, i),
+        });
+
         // 原裝追殺令、收保護費、六合彩
         this.underworld = new UnderworldSystem(this.state.players, this.state.enemies,
             (text) => this.broadcast("chat", { sessionId: "SYSTEM", text }));
@@ -143,6 +157,7 @@ export class GameRoom extends Room<GameState> {
             // Phase 21: 地盤守衛 AI / 練功模式重生
             coreSystems.update();
             this.clubhouse.update(); // 原裝會所：離開判定、攻會所守衛 AI
+            this.policeGm.update(); // 原裝 GM 無敵
 
             // 原裝警察出動（每秒一次）
             const nowMs = Date.now();
@@ -348,6 +363,10 @@ export class GameRoom extends Room<GameState> {
             const chatType: ChatMessageType = typeof payload === "string" ? "GLOBAL" : (payload.type || "GLOBAL");
             const targetId = typeof payload === "string" ? undefined : payload.targetId;
 
+            // 原裝 GM 模式指令、禁言
+            if (this.policeGm.handleCommand(player, client, text)) return;
+            if (this.policeGm.isMuted(player)) { client.send("notification", "你被禁言緊，用唔到任何頻道"); return; }
+
             // 原裝通訊頻道：直接對話（附近）、/p 電話、/w 對講機、/s 衛星 $50、/r 謠言 $500、/gm
             if (routeOriginalChat({ players: this.state.players, clients: () => this.clients,
                 broadcast: (m) => this.broadcast("chat", m) }, client, player, text, chatType)) {
@@ -462,6 +481,36 @@ export class GameRoom extends Room<GameState> {
         });
         if (process.env.ENABLE_TEST_TOOLS === "true" || process.env.NODE_ENV !== "production") {
             this.onMessage("testWarAdvance", () => this.wars.testAdvance());
+        }
+
+        // 原裝警察：搜身；警署：保釋、放犯
+        this.onMessage("frisk", (client, m: { targetId: string }) => {
+            const p = this.state.players.get(client.sessionId);
+            if (p) client.send("notification", this.policeGm.frisk(p, m?.targetId));
+        });
+        this.onMessage("prisonList", (client) => {
+            const p = this.state.players.get(client.sessionId);
+            if (p) client.send("prisonList", this.policeGm.prisonList(p));
+        });
+        this.onMessage("prisonBail", (client, m: { targetId: string }) => {
+            const p = this.state.players.get(client.sessionId);
+            if (p) client.send("notification", this.policeGm.bail(p, m?.targetId));
+        });
+        this.onMessage("prisonRelease", (client, m: { targetId: string }) => {
+            const p = this.state.players.get(client.sessionId);
+            if (p) client.send("notification", this.policeGm.policeRelease(p, m?.targetId));
+        });
+        if (process.env.ENABLE_TEST_TOOLS === "true" || process.env.NODE_ENV !== "production") {
+            // 測試用：直接轉職業（police／triad／citizen）
+            this.onMessage("testSetRole", (client, m: { role: string }) => {
+                const p = this.state.players.get(client.sessionId);
+                if (p && ["police", "triad", "citizen"].includes(m?.role)) { p.role = m.role as any; p.rank = 0; }
+            });
+            // 測試用：即刻入獄
+            this.onMessage("testJail", (client) => {
+                const p = this.state.players.get(client.sessionId);
+                if (p) this.prisonSystem.sendToPrison(p);
+            });
         }
 
         // 原裝追殺令、收保護費、六合彩
@@ -1299,6 +1348,8 @@ export class GameRoom extends Room<GameState> {
      */
     private handlePlayerDeath(player: Player): void {
         if (this.pendingRespawns.has(player.sessionId) || player.inPrison) return;
+        // 原裝 GM 無敵
+        if (this.policeGm?.invincible.has(player.sessionId)) { player.hp = player.maxHp; return; }
         // 原裝社團戰：戰場被打低躺喺原地，唔送醫院
         if (this.wars?.onDowned(player)) return;
 
@@ -1420,6 +1471,10 @@ export class GameRoom extends Room<GameState> {
         const firebaseUid = options.userId || "";
         const characterName = options.username || "";
         const isNewUser = options.isNewUser === true;
+
+        // 原裝 GM「鎖戶口」
+        const lockedUntil = await this.policeGm.lockedUntil(firebaseUid);
+        if (lockedUntil) throw new Error(`戶口被鎖，到 ${new Date(lockedUntil).toLocaleString("zh-HK", { hour12: false })}`);
 
         console.log(`Player joining (UID: ${firebaseUid}, Name: ${characterName}, New: ${isNewUser})`);
 

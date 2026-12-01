@@ -4,7 +4,7 @@
  * 喺聊天框打：
  *   直接打字            直接對話：附近（LOCAL_RANGE 米內）嘅人睇到，頭頂有對白
  *   /p 名 訊息（/電話） 手提電話：私人對話；對方唔喺線就留言，佢上線收到
- *   /w 訊息（/對講機）  對講機：社團頻道
+ *   /w 訊息（/對講機）  對講機：社團頻道；警察嘅係警隊頻道（所有警察）
  *   /s 訊息（/衛星）    衛星通訊：全服，每句 $50
  *   /r 訊息（/謠言）    謠言廣播：全服、唔顯示名，每句 $500
  *   /gm 訊息            求助 GM 頻道
@@ -68,6 +68,13 @@ export function routeOriginalChat(ctx: Ctx, client: Client, me: Player, rawText:
             return true;
         }
         case "w": case "對講機": {
+            // 原裝「社團頻道會變為警隊頻道，所有警察都可用同一個頻道交談」
+            if (me.role === "police") {
+                ctx.clients().forEach((c) => {
+                    if (ctx.players.get(c.sessionId)?.role === "police") c.send("chat", { sessionId: client.sessionId, text: body, type: "GUILD", senderName: `[警隊] ${me.name}` });
+                });
+                return true;
+            }
             if (!me.guildId) { reply("你未有社團，對講機冇人聽"); return true; }
             ctx.clients().forEach((c) => {
                 const p = ctx.players.get(c.sessionId);

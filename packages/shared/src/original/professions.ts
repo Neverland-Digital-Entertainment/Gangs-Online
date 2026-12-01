@@ -50,3 +50,24 @@ export function professionTitle(role: string, rank: number, citizenTitleText: st
     if (role === "police") return POLICE_RANKS[Math.min(Math.max(rank, 0), POLICE_RANKS.length - 1)];
     return citizenTitleText;
 }
+
+/**
+ * 原裝警察細節（Old_GDD/GamePlay.htm「警察」、「善惡值」）
+ * - 每天可搜身十次，搜到違禁品即時沒收，對方會收到訊息
+ * - 可到監獄放犯，但放咗犯人會直接降職
+ * - 善惡值係正數：保釋已入獄同伴嘅價錢平啲（數值越高越平）
+ * - 社團頻道會變為警隊頻道
+ */
+export const POLICE_EXTRA_RULES = {
+    FRISK_PER_DAY: 10,
+    FRISK_RANGE: 3,
+    CONTRABAND_CATS: ["鎗械", "子彈"],     // 暫定：非警察配槍嘅鎗同子彈
+    BAIL_PER_MINUTE: 200,                   // 暫定：保釋金 = 剩餘分鐘 × $200
+    BAIL_MAX_DISCOUNT: 0.5,                 // 暫定：善惡值 +9999 減一半
+};
+
+export function bailPrice(remainingMs: number, bailerMoral: number): number {
+    const minutes = Math.max(1, Math.ceil(remainingMs / 60_000));
+    const discount = Math.min(POLICE_EXTRA_RULES.BAIL_MAX_DISCOUNT, Math.max(0, bailerMoral) / 9999 * POLICE_EXTRA_RULES.BAIL_MAX_DISCOUNT);
+    return Math.ceil(minutes * POLICE_EXTRA_RULES.BAIL_PER_MINUTE * (1 - discount));
+}
