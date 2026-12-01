@@ -33,7 +33,7 @@ export const QUEST_SPOTS: Record<string, { name: string; u: number; v: number }>
     // ---- 鴻勝堂（通菜街）----
     ht_home: { name: "通菜街（北）", u: 116, v: 115 },
     ht_mansion: { name: "通菜街豪宅", u: 116, v: 0 },
-    ht_garden: { name: "豪宅後花園（休憩處）", u: 45, v: -95 },
+    ht_garden: { name: "上海街西邊空地", u: -155, v: 120 },   // 一打十、花炮會：要夠闊，遠離禁區
     yk_spot: { name: "登打士街（西）", u: -40, v: -57.5 },
     ht_babai_home: { name: "上海街（北）", u: -134, v: 100 },
     // ---- 福義會（彌敦道南茶餐廳）----
@@ -81,6 +81,23 @@ export const QUEST_SPOTS: Record<string, { name: string; u: number; v: number }>
     pol_tong: { name: "西邊唐樓", u: -110, v: 40 },
     pol_gold_man: { name: "西洋菜南街（北）", u: 46, v: 140 },
     pol_gold_home: { name: "通菜街（北）私人住宅", u: 116, v: 100 },
+    // ---- 故事任務（義和社線）----
+    sq_kwong: { name: "上海街車房", u: -133, v: 66.5 },
+    sq_leung: { name: "上海街車房樓上", u: -133, v: 58 },
+    sq_club: { name: "彌敦道夜總會", u: -21, v: -29.5 },
+    sq_hospital: { name: "廣華醫院門口", u: 131, v: -107.5 },
+    sq_hotel: { name: "彌敦道酒店", u: -20, v: -139 },
+    sq_drug: { name: "登打士街（東）", u: 100, v: -58.5 },
+    sq_gold: { name: "通菜街金舖", u: 116, v: -67.5 },
+    sq_clinic: { name: "砵蘭街地下診所", u: -74, v: 60 },
+    sq_black: { name: "上海街黑市", u: -150, v: 100 },
+    sq_dodo: { name: "通菜街民居", u: 115.5, v: 60 },
+    sq_feast: { name: "砵蘭街酒樓", u: -75, v: 131 },
+    sq_shek_o: { name: "上海街尾破屋", u: -151, v: 150 },
+    sq_hei: { name: "通菜街（北）民居", u: 116, v: 135 },
+    sq_bus: { name: "旅遊巴站", u: 51, v: -137 },
+    sq_fruit: { name: "通菜街生果檔", u: 116, v: 30 },
+    sq_shop: { name: "上海街士多", u: -133, v: 20 },
 };
 
 /** 任務 NPC（全部一直企喺度；撳佢：有任務就接，冇就講 idle） */
@@ -125,6 +142,7 @@ export interface QuestReq {
     society?: string;      // 社團代號（soc_hn…）
     rank?: number;         // 而家職銜要啱啱係呢級
     minLevel?: number;
+    minMoney?: number;     // 身上要有幾多錢先接得
     done?: string[];       // 要做完咗嘅任務
 }
 

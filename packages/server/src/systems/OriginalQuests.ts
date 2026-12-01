@@ -46,6 +46,7 @@ export class OriginalQuestSystem {
     private lastHit = new Map<string, number>();
     private foeSeq = 0;
     private hiddenCount = new Map<string, number>(); // NPC key → 幾多個玩家打緊佢（變咗敵人）
+    private offerIdx = new Map<string, number>();    // `${sessionId}:${npc}` → 下次俾第幾個任務
 
     constructor(
         private players: MapSchema<Player>,
@@ -105,10 +106,11 @@ export class OriginalQuestSystem {
         return new Set((p.origQuestsDone || "").split(",").filter(Boolean));
     }
 
-    /** 而家呢個玩家撳呢個 NPC 可以接邊個任務；冇就回傳原因（淨係等級唔夠先講） */
-    private available(p: Player, giver: string): { quest: OriginalQuestDef | null; reason: string } {
+    /** 呢個玩家撳呢個 NPC 可以接嘅所有任務；冇就回傳原因（淨係等級、錢唔夠先講） */
+    private availableAll(p: Player, giver: string): { quests: OriginalQuestDef[]; reason: string } {
         const done = this.done(p);
         let reason = "";
+        const out: OriginalQuestDef[] = [];
         for (const q of this.quests.values()) {
             if (q.giver !== giver || done.has(q.id)) continue;
             const r = q.req;
@@ -117,9 +119,16 @@ export class OriginalQuestSystem {
             if (r.rank !== undefined && p.rank !== r.rank) continue;
             if (r.done && !r.done.every((d) => done.has(d))) continue;
             if (r.minLevel && p.level < r.minLevel) { reason = `有嘢想搵你做，不過你要 Lv${r.minLevel} 先得`; continue; }
-            return { quest: q, reason: "" };
+            if (r.minMoney && p.money < r.minMoney) { reason = `有嘢想搵你做，不過你身上要有 $${r.minMoney}`; continue; }
+            out.push(q);
         }
-        return { quest: null, reason };
+        return { quests: out, reason };
+    }
+
+    /** 可以接嘅第一個任務（接任務時核對用） */
+    private available(p: Player, giver: string): { quest: OriginalQuestDef | null; reason: string } {
+        const { quests, reason } = this.availableAll(p, giver);
+        return { quest: quests[0] ?? null, reason };
     }
 
     /** 撳任務 NPC；回傳 true = 呢度處理咗 */
@@ -138,9 +147,15 @@ export class OriginalQuestSystem {
             if (run.phase === "dialog" || run.phase === "choice") { this.resend(p, run); return true; }
         }
         if (!run) {
-            const { quest, reason } = this.available(p, key);
-            if (quest) {
-                this.send(p, "bpQuestAvailable", { blueprintId: quest.id, questName: fillNames(quest.name) });
+            // 有幾個任務就每撳一次輪住俾一個（拒絕咗再撳就見到下一個）
+            const { quests, reason } = this.availableAll(p, key);
+            if (quests.length) {
+                const k = `${p.sessionId}:${key}`;
+                const i = (this.offerIdx.get(k) ?? 0) % quests.length;
+                this.offerIdx.set(k, i + 1);
+                const quest = quests[i];
+                const more = quests.length > 1 ? `（仲有 ${quests.length - 1} 個任務，拒絕咗再撳佢就見到）` : "";
+                this.send(p, "bpQuestAvailable", { blueprintId: quest.id, questName: fillNames(quest.name) + more });
                 return true;
             }
             if (reason) { this.say(p, npc, reason); return true; }
@@ -164,7 +179,7 @@ export class OriginalQuestSystem {
         const giver = this.npcs.get(q.giver);
         const w = giver ? this.spotWorld(giver.spot) : null;
         if (!w || Math.hypot(p.x - w.x, p.z - w.z) > 15) { this.send(p, "notification", "行近啲先接得任務"); return; }
-        if (this.available(p, q.giver).quest?.id !== qid) { this.send(p, "notification", "你而家接唔到呢個任務"); return; }
+        if (!this.availableAll(p, q.giver).quests.some((x) => x.id === qid)) { this.send(p, "notification", "你而家接唔到呢個任務"); return; }
         const run = this.newRun(qid, 0);
         this.runs.set(p.sessionId, run);
         this.send(p, "notification", `接受任務：${fillNames(q.name)}`);
@@ -630,6 +645,7 @@ export class OriginalQuestSystem {
     }
 
     onLeave(sessionId: string): void {
+        for (const k of [...this.offerIdx.keys()]) if (k.startsWith(sessionId + ":")) this.offerIdx.delete(k);
         const run = this.runs.get(sessionId);
         if (!run) return;
         this.recallFoes(run);

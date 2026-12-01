@@ -801,4 +801,5 @@ export * from "./original/names.js";
 export * from "./original/quests.js";
 export * from "./original/questsSociety.js";
 export * from "./original/questsPolice.js";
+export * from "./original/questsStory.js";
 export * from "./original/questsAll.js";

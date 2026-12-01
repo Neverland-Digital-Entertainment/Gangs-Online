@@ -283,9 +283,9 @@ export const SOCIETY_QUESTS: OriginalQuestDef[] = [
                 ["ht_tachi", "好！不過咁，你要先過到老大嗰關先得。你去通菜街豪宅搵佢啦。"],
             ] },
             { do: "talk", npc: "ht_dragon", hint: "去通菜街豪宅見{soc_ht}龍頭", lines: [
-                ["ht_dragon", "你想入我社團？冇問題，不過入得『{soc_ht}』嘅人都要有番咁上下料嗰喎。你喺後門出去後花園，打得低十個我哋會員我咪俾你加入囉。"],
+                ["ht_dragon", "你想入我社團？冇問題，不過入得『{soc_ht}』嘅人都要有番咁上下料嗰喎。你去上海街西邊嗰塊空地，打得低十個我哋會員我咪俾你加入囉。"],
             ] },
-            { do: "fight", at: "ht_garden", hint: "去後花園（休憩處）打低十個{soc_ht@short}會員", foes: [{ name: "{soc_ht@short}會員", count: 10, plus: -3 }] },
+            { do: "fight", at: "ht_garden", hint: "去上海街西邊空地打低十個{soc_ht@short}會員", foes: [{ name: "{soc_ht@short}會員", count: 10, plus: -3 }] },
             { do: "talk", npc: "ht_dragon", hint: "返豪宅見{soc_ht}龍頭", lines: [
                 ["ht_dragon", "果然係有啲料，{ht_tachi@short}的確冇睇錯人。從今日起你就係『{soc_ht}』嘅會員喇，你一定要為社團盡力做嘢呀。"],
             ] },
