@@ -1,6 +1,6 @@
 import { MapSchema } from "@colyseus/schema";
 import { Enemy, Player } from "../rooms/schema/GameState";
-import { GAME_CONSTANTS, maxHpForLevel } from "@gangs-online/shared";
+import { GAME_CONSTANTS, maxHpForLevel, streetToWorld } from "@gangs-online/shared";
 import { enemyHitsPlayer } from "./OriginalCombat";
 
 /**
@@ -37,8 +37,10 @@ export class EnemyManager {
         const enemy = new Enemy();
         // 使用 mob_thug 前綴方便任務系統匹配
         enemy.id = `mob_thug_${this.enemyIdCounter++}`;
-        enemy.x = Math.random() * 40 - 20;
-        enemy.z = Math.random() * 40 - 20;
+        // 彌敦道行人路（舊值喺原點附近 = 地圖以外）
+        const pos = streetToWorld(0.5 + Math.random() * 2, -60 + Math.random() * 120);
+        enemy.x = pos.x;
+        enemy.z = pos.z;
         enemy.name = "街頭混混";
         enemy.level = 1;
         enemy.maxHp = maxHpForLevel(enemy.level); // 原裝等級表

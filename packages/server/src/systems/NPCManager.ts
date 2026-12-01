@@ -1,6 +1,7 @@
 import { MapSchema } from "@colyseus/schema";
 import { Enemy, Player } from "../rooms/schema/GameState";
-import { NPCType, EVIL_VALUE_CONSTANTS, GAME_CONSTANTS, INPCData, NPC_SPAWN_CONSTANTS, streetToWorld } from "@gangs-online/shared";
+import { NPCType, EVIL_VALUE_CONSTANTS, GAME_CONSTANTS, INPCData, NPC_SPAWN_CONSTANTS, streetToWorld, policeWillChase } from "@gangs-online/shared";
+import { enemyHitsPlayer } from "./OriginalCombat";
 
 /** 喺彌敦道東邊行人路（街道座標 u 0.5–2.5）南北範圍入面隨機揀一點 */
 function sidewalkPoint(vRange: [number, number]): { x: number; z: number } {
@@ -208,66 +209,57 @@ export class NPCManager {
      * 掃描範圍內的紅名玩家並攻擊
      */
     updatePoliceAI(deltaTime: number): void {
-        if (!this.players || !this.evilValueSystem || !this.prisonSystem) return;
+        if (!this.players || !this.prisonSystem) return;
 
         this.npcs.forEach((npc, npcId) => {
             // 只處理警察 NPC
             if (npc.npcType !== "police" || npc.hp <= 0) return;
 
-            // 尋找範圍內的紅名玩家
+            // 原裝：追通緝犯或善惡值 ≤ −1000 嘅玩家；派出嚟嘅警察專追指定目標，其他喺掃描範圍入面揀善惡值最低
             let targetPlayer: Player | null = null;
-            let minDistance = Infinity;
-
-            this.players!.forEach((player) => {
+            let targetDistance = Infinity;
+            const assigned = this.policeTargetOf?.(npcId) ?? null;
+            this.players!.forEach((player, sid) => {
                 if (player.hp <= 0 || player.inPrison) return;
-
-                // 只攻擊紅名玩家
-                if (!this.evilValueSystem!.isWanted(player)) return;
-
-                const dx = player.x - npc.x;
-                const dz = player.z - npc.z;
-                const distance = Math.sqrt(dx * dx + dz * dz);
-
-                if (distance < EVIL_VALUE_CONSTANTS.POLICE_SCAN_RANGE && distance < minDistance) {
-                    minDistance = distance;
-                    targetPlayer = player;
+                if (!policeWillChase(player.moral, player.evilValue > 0)) return;
+                const d = Math.hypot(player.x - npc.x, player.z - npc.z);
+                if (assigned) {
+                    if (sid === assigned) { targetPlayer = player; targetDistance = d; }
+                    return;
                 }
+                if (d >= EVIL_VALUE_CONSTANTS.POLICE_SCAN_RANGE) return;
+                const best = targetPlayer as Player | null;
+                if (!best || player.moral < best.moral) { targetPlayer = player; targetDistance = d; }
             });
 
-            if (targetPlayer) {
-                const target = targetPlayer as Player; // Type assertion to fix TS inference
-                const distance = minDistance;
-
-                if (distance > GAME_CONSTANTS.ATTACK_RANGE) {
-                    // 追逐紅名玩家
-                    npc.state = "chase";
-                    const dx = target.x - npc.x;
-                    const dz = target.z - npc.z;
-                    npc.x += (dx / distance) * GAME_CONSTANTS.ENEMY_SPEED * 1.5; // 警察移動較快
-                    npc.z += (dz / distance) * GAME_CONSTANTS.ENEMY_SPEED * 1.5;
-                } else {
-                    // 攻擊紅名玩家
-                    npc.state = "attack";
-
-                    // 隨機機率攻擊
-                    if (Math.random() < GAME_CONSTANTS.ENEMY_ATTACK_CHANCE * 2) {
-                        target.hp -= npc.attack;
-                        console.log(`👮 [Police] 警察攻擊紅名玩家 ${target.name}，造成 ${npc.attack} 傷害！HP: ${target.hp}/${target.maxHp}`);
-
-                        if (target.hp <= 0) {
-                            target.hp = 0;
-                            // 紅名玩家被警察擊倒 -> 送進監獄
-                            console.log(`🚔 [Police] ${target.name} 被警察擊倒，送進監獄！`);
-                            this.prisonSystem!.sendToPrison(target);
-                        }
-                    }
-                }
-            } else {
-                // 沒有目標，巡邏
+            if (!targetPlayer) {
                 npc.state = "idle";
+                return;
+            }
+            const target = targetPlayer as Player;
+            if (targetDistance > GAME_CONSTANTS.ATTACK_RANGE) {
+                // 追捕（警察行得快啲）
+                npc.state = "chase";
+                npc.x += ((target.x - npc.x) / targetDistance) * GAME_CONSTANTS.ENEMY_SPEED * 1.5;
+                npc.z += ((target.z - npc.z) / targetDistance) * GAME_CONSTANTS.ENEMY_SPEED * 1.5;
+                return;
+            }
+            npc.state = "attack";
+            // 玩家同呢個警察自動戰鬥緊：還手由 GameRoom 戰鬥迴圈負責
+            if (target.inCombatWithEnemy === npcId) return;
+            if (Math.random() < GAME_CONSTANTS.ENEMY_ATTACK_CHANCE * 2) {
+                const res = enemyHitsPlayer(npc, target); // 原裝公式（警察 = 同級標準角色）
+                target.hp = Math.max(0, target.hp - res.damage);
+                if (target.hp <= 0) {
+                    console.log(`🚔 [Police] ${target.name} 被警察擊倒，送進監獄！`);
+                    this.prisonSystem!.sendToPrison(target);
+                }
             }
         });
     }
+
+    /** 派出嚟嘅警察專責追邊個（OriginalLaw.PoliceDispatch 提供） */
+    policeTargetOf: ((policeId: string) => string | null) | null = null;
 
     /**
      * 處理市民被攻擊（Phase 14）

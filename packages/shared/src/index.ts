@@ -783,3 +783,4 @@ export const GAME_VERSION = "0.21.0";
 export * from "./original/data.js";
 export * from "./original/formulas.js";
 export * from "./original/items.js";
+export * from "./original/morality.js";

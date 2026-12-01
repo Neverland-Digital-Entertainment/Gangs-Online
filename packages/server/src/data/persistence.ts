@@ -76,6 +76,7 @@ export const savePlayer = async (player: Player, firebaseUid: string): Promise<b
         force: player.force,
         statPoints: player.statPoints,
         maxVp: player.maxVp,
+        moral: player.moral,
         equipment,
         lastOnline: getFieldValue().serverTimestamp()
     };
@@ -138,6 +139,7 @@ export const loadPlayer = async (
                 player.maxVp = saved.maxVp ?? 0;
                 player.vp = player.maxVp;
             }
+            player.moral = saved.moral ?? 0;
             // 原裝裝備位
             if (saved.equipment && typeof saved.equipment === "object") {
                 for (const [slot, d] of Object.entries<any>(saved.equipment)) {

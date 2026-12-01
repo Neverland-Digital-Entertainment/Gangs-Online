@@ -13,6 +13,7 @@ import { Room } from "colyseus.js";
 import {
     attackPower, defencePower, maxWeight, CombatStats,
     originalItem, equipSlotOf, describeStats, weightOf, EQUIP_SLOTS, EQUIP_SLOT_NAMES, OriginalItem,
+    citizenTitle,
 } from "@gangs-online/shared";
 
 const PANEL_BASE = `
@@ -162,6 +163,8 @@ export class OriginalStatusUI {
             ${this.row("氣", `${Math.round(p.vp)} / ${p.maxVp}`)}
             ${this.row("經驗", `${p.xp} / ${p.maxXp}`)}
             ${this.row("現金", `$${p.money}`)}
+            ${this.row("稱號", citizenTitle(p.moral ?? 0))}
+            ${this.row("善惡值", `<span style="color:${(p.moral ?? 0) < 0 ? "#ff6666" : "#eee"}">${p.moral ?? 0}</span>${p.evilValue > 0 ? ` <b style="color:#ff4444">通緝中</b>` : ""}`)}
             ${this.row("負重", `<span style="color:${carried > limit ? "#ff6666" : "#eee"}">${carried} / ${limit}</span>`)}
             <hr style="border-color:#444;margin:8px 0;">
             ${statRows}

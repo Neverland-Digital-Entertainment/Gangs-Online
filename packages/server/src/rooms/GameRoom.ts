@@ -1,5 +1,5 @@
 import { Room, Client } from "colyseus";
-import { GameState, Player, Item } from "./schema/GameState";
+import { GameState, Player, Item, Enemy } from "./schema/GameState";
 import { IPlayerInput, GAME_CONSTANTS, EntityType, getRankTitle, IQuestDef, ChatMessageType, IChatMessage, EVIL_VALUE_CONSTANTS, IPurchaseRequest, IPurchaseResponse, DEATH_CONSTANTS } from "@gangs-online/shared";
 import { EnemyManager } from "../systems/EnemyManager";
 import { ProgressionSystem } from "../systems/ProgressionSystem";
@@ -20,12 +20,17 @@ import { PrisonSystem } from "../systems/PrisonSystem"; // Phase 14
 import { coreSystems } from "../systems/CoreSystemsExtension"; // Phase 21: 武器升級/社團/地盤/組隊
 import { initOriginalStats, migrateToOriginal, gainExp, expForKill, allocateStat, combatText,
     playerHitsPlayer, playerHitsEnemy, enemyHitsPlayer } from "../systems/OriginalCombat"; // 原裝戰鬥同成長
-import { equipItem, unequipItem, useOriginalItem, canCarry, cloneItem } from "../systems/OriginalItems"; // 原裝物品同裝備
+import { equipItem, unequipItem, useOriginalItem, canCarry, cloneItem, makeOriginalItemById } from "../systems/OriginalItems"; // 原裝物品同裝備
+import { onPlayerKill, onNpcKill, PoliceDispatch } from "../systems/OriginalLaw"; // 原裝善惡值、通緝、警察出動
 
 export class GameRoom extends Room<GameState> {
     maxClients = 50;
     // 已經倒地、等緊喺醫院重生嘅玩家（避免重複處理死亡）
     private pendingRespawns = new Set<string>();
+    // PvP 先出手記錄：「被打者|出手者」→ 到期時間；被打者反殺出手者算自衛
+    private aggressions = new Map<string, number>();
+    private policeDispatch!: PoliceDispatch;
+    private lastPoliceTick = 0;
     private enemyManager!: EnemyManager; // 敵人管理系統
     private progressionSystem!: ProgressionSystem; // 進度系統 (Phase 7)
     private lootSystem!: LootSystem; // 戰利品系統 (Phase 8)
@@ -58,6 +63,9 @@ export class GameRoom extends Room<GameState> {
 
         // 初始化 NPC 管理系統 (Phase 9, Phase 14: 從 Firebase 載入)
         this.npcManager = new NPCManager(this.state.enemies);
+        // 原裝：通緝或善惡值 ≤ −1000 就派警察
+        this.policeDispatch = new PoliceDispatch(this.state.enemies, this.state.players);
+        this.npcManager.policeTargetOf = (id) => this.policeDispatch.targetOf(id);
         // NPC 初始化是非同步的，使用 Promise 鏈確保順序初始化
         this.initializeAsyncSystems();
 
@@ -87,6 +95,13 @@ export class GameRoom extends Room<GameState> {
 
             // Phase 21: 地盤守衛 AI / 練功模式重生
             coreSystems.update();
+
+            // 原裝警察出動（每秒一次）
+            const nowMs = Date.now();
+            if (nowMs - this.lastPoliceTick >= 1000) {
+                this.lastPoliceTick = nowMs;
+                this.policeDispatch.tick(nowMs);
+            }
 
             // 死亡總掣：任何死因（PvP、敵人、守衛、巡邏 AI…）HP 跌到 0 都會喺呢度處理，
             // 唔使每條攻擊路徑自己排重生
@@ -223,14 +238,7 @@ export class GameRoom extends Room<GameState> {
                     return;
                 }
 
-                // Phase 14: 檢查是否攻擊市民 NPC（會增加罪惡值）
-                if (this.npcManager.isCitizen(payload.targetId)) {
-                    // 攻擊市民會增加罪惡值
-                    this.evilValueSystem.increaseEvilValue(attacker);
-                    client.send("notification", `你攻擊了無辜市民！罪惡值 +1（目前: ${attacker.evilValue}）`);
-                    this.npcManager.handleCitizenAttacked(client.sessionId, payload.targetId);
-                    return;
-                }
+                // 原裝：打市民同一般敵人一樣自動戰鬥；殺咗先扣善惡值同通緝（見 onNpcKill）
 
                 // Phase 9: 檢查是否攻擊商店或任務 NPC（不能攻擊）
                 const npcType = this.npcManager.getNPCType(payload.targetId);
@@ -239,16 +247,7 @@ export class GameRoom extends Room<GameState> {
                     return;
                 }
 
-                // Phase 14: 檢查是否攻擊警察（警察會還手，且非常難打敗）
-                if (this.npcManager.isPolice(payload.targetId)) {
-                    // 攻擊警察會增加罪惡值
-                    this.evilValueSystem.increaseEvilValue(attacker);
-                    client.send("notification", `你竟敢襲警！罪惡值 +1（目前: ${attacker.evilValue}）`);
-                    // 對警察造成傷害
-                    this.npcManager.handlePoliceAttacked(client.sessionId, payload.targetId);
-                    // 警察 AI 會自動還手（因為玩家現在是紅名）
-                    return;
-                }
+                // 原裝：打警察同樣自動戰鬥（警察會還手）；殺咗善惡值 −50、通緝
 
                 console.log(`✅ Attacking enemy ${payload.targetId}, HP: ${enemy.hp}/${enemy.maxHp}`);
                 // 攻擊敵人（PVE） - Phase 10: 傳入 client 用於任務更新
@@ -774,12 +773,19 @@ export class GameRoom extends Room<GameState> {
         this.clock.setInterval(() => {
             this.state.players.forEach((player) => {
                 if (player.hp <= 0) return; // 跳過死亡玩家
+                // 坐緊監：唔可以打人（入獄前嘅戰鬥狀態一律清走）
+                if (player.inPrison) {
+                    player.inCombatWith = "";
+                    player.inCombatWithEnemy = "";
+                    return;
+                }
 
                 // PvP 戰鬥
                 if (player.inCombatWith) {
                     const target = this.state.players.get(player.inCombatWith);
 
-                    if (target && target.hp > 0) {
+                    // 對方坐咗監就停手
+                    if (target && target.hp > 0 && !target.inPrison) {
                         // Continue attacking
                         this.dealDamage(player, target);
                     } else {
@@ -818,6 +824,7 @@ export class GameRoom extends Room<GameState> {
                                 sessionId: "SYSTEM",
                                 text: `${player.name} 擊敗了 ${enemy.name}！`,
                             });
+                            this.applyNpcKillLaw(player, enemy);
 
                             // 獎勵經驗值
                             const xpGained = expForKill(player, enemy.level, false);
@@ -849,12 +856,15 @@ export class GameRoom extends Room<GameState> {
                             // 結束戰鬥並移除敵人（修正 bug）
                             player.inCombatWithEnemy = "";
                             this.enemyManager.removeEnemy(deadEnemyId);
-                            // 1 分鐘後重生 NPC
-                            this.clock.setTimeout(() => {
-                                this.enemyManager.spawnEnemy();
-                            }, 60000); // 60 秒
+                            // 1 分鐘後重生街頭混混（測試敵人、市民、警察唔重生）
+                            if (deadEnemyId.startsWith("mob_thug_") && !deadEnemyId.startsWith("mob_thug_test_")) {
+                                this.clock.setTimeout(() => {
+                                    this.enemyManager.spawnEnemy();
+                                }, 60000); // 60 秒
+                            }
                         } else {
-                            // 敵人反擊（原裝公式）
+                            // 敵人反擊（原裝公式）；市民唔還手
+                            if (enemy.npcType === "citizen") return;
                             const back = enemyHitsPlayer(enemy, player);
                             player.hp = Math.max(0, player.hp - back.damage);
                             this.broadcast("combatText", { targetId: player.sessionId, text: combatText(back) });
@@ -888,10 +898,9 @@ export class GameRoom extends Room<GameState> {
                 return;
             }
 
-            // Phase 14: 攻擊非紅名玩家會增加罪惡值
+            // 原裝：殺人先通緝；記低邊個先出手，被打者反殺算自衛
             if (!this.evilValueSystem.isWanted(target)) {
-                this.evilValueSystem.increaseEvilValue(attacker);
-                client.send("notification", `你攻擊了無辜玩家！罪惡值 +1（目前: ${attacker.evilValue}）`);
+                this.aggressions.set(`${target.sessionId}|${attacker.sessionId}`, Date.now() + 60_000);
             }
 
             // Check if not already in combat
@@ -965,6 +974,7 @@ export class GameRoom extends Room<GameState> {
                         sessionId: "SYSTEM",
                         text: `${attacker.name} 秒殺了 ${enemy.name}！`,
                     });
+                    this.applyNpcKillLaw(attacker, enemy);
 
                     const xpGained = expForKill(attacker, enemy.level, false);
                     const newLevel = gainExp(attacker, xpGained);
@@ -994,10 +1004,12 @@ export class GameRoom extends Room<GameState> {
                     this.enemyManager.removeEnemy(enemyId);
                     console.log(`🧹 Removed dead enemy: ${enemyId}`);
 
-                    // 1 分鐘後重生 NPC
-                    this.clock.setTimeout(() => {
-                        this.enemyManager.spawnEnemy();
-                    }, 60000); // 60 秒
+                    // 1 分鐘後重生街頭混混（測試敵人、市民、警察唔重生）
+                    if (enemyId.startsWith("mob_thug_") && !enemyId.startsWith("mob_thug_test_")) {
+                        this.clock.setTimeout(() => {
+                            this.enemyManager.spawnEnemy();
+                        }, 60000); // 60 秒
+                    }
                 }
                 // 否則，自動戰鬥迴圈會繼續攻擊
             } else {
@@ -1019,12 +1031,26 @@ export class GameRoom extends Room<GameState> {
             // 雙方停手
             attacker.inCombatWith = "";
             console.log(`Player ${target.sessionId} was killed by ${attacker.sessionId}`);
+            // 原裝法律：殺無辜（唔係自衛）→ 善惡值 −5、通緝；市民殺通緝犯 → 賞金
+            const selfDefense = (this.aggressions.get(`${attacker.sessionId}|${target.sessionId}`) ?? 0) > Date.now();
+            const lawMsg = onPlayerKill(attacker, target, selfDefense);
+            if (lawMsg) this.clients.find((c) => c.sessionId === attacker.sessionId)?.send("notification", lawMsg);
             // 原裝：打低玩家都有經驗（比打 NPC 多 10%）
             const lv = gainExp(attacker, expForKill(attacker, target.level, true));
             if (lv !== null) {
                 this.broadcast("chat", { sessionId: "SYSTEM", text: `🎉 ${attacker.name} 升到 Lv${lv}！` });
             }
             this.handlePlayerDeath(target);
+        }
+    }
+
+    /** 殺 NPC 嘅原裝法律結算：市民 −5、警察 −50（通緝），殺警察 1% 跌警棍／警鎗 */
+    private applyNpcKillLaw(killer: Player, npc: Enemy): void {
+        const { message, dropBaseId } = onNpcKill(killer, npc);
+        if (message) this.clients.find((c) => c.sessionId === killer.sessionId)?.send("notification", message);
+        if (dropBaseId) {
+            const it = makeOriginalItemById(dropBaseId);
+            if (it) this.lootSystem.dropLoot(npc.x, npc.z, it, DEATH_CONSTANTS.DROP_LIFETIME_MS);
         }
     }
 

@@ -1,5 +1,5 @@
 import { Player } from "../rooms/schema/GameState";
-import { PRISON_CONSTANTS, EVIL_VALUE_CONSTANTS } from "@gangs-online/shared";
+import { PRISON_CONSTANTS, prisonMs } from "@gangs-online/shared";
 import { EvilValueSystem } from "./EvilValueSystem";
 
 /**
@@ -26,7 +26,9 @@ export class PrisonSystem {
         player.inPrison = true;
         player.x = PRISON_CONSTANTS.PRISON_X;
         player.z = PRISON_CONSTANTS.PRISON_Z;
-        player.prisonReleaseTime = Date.now() + EVIL_VALUE_CONSTANTS.PRISON_DURATION;
+        // 原裝刑期：5–15 分鐘，視善惡值（環境變數 PRISON_MS 可以縮短，測試用）
+        const ms = process.env.PRISON_MS ? Number(process.env.PRISON_MS) : prisonMs(player.moral);
+        player.prisonReleaseTime = Date.now() + ms;
 
         // 重生時恢復滿血
         player.hp = player.maxHp;
@@ -35,7 +37,7 @@ export class PrisonSystem {
         player.inCombatWith = "";
         player.inCombatWithEnemy = "";
 
-        console.log(`🔒 [Prison] ${player.name} 被送進監獄，${EVIL_VALUE_CONSTANTS.PRISON_DURATION / 1000} 秒後釋放`);
+        console.log(`🔒 [Prison] ${player.name} 被送進監獄（善惡值 ${player.moral}），${Math.round(ms / 1000)} 秒後釋放`);
     }
 
     /**

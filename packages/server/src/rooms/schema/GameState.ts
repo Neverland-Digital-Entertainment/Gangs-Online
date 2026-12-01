@@ -63,6 +63,7 @@ export class Player extends Schema {
     @type("number") statPoints: number = 0; // 未分配能力點數
     @type("number") vp: number = 0;         // 氣
     @type("number") maxVp: number = 0;
+    @type("number") moral: number = 0;      // 善惡值 −9999 至 +9999（原裝；通緝另用 evilValue > 0）
 
     // Inventory System (Phase 8)
     @type("number") money: number = 0;
