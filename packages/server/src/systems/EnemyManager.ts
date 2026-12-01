@@ -1,6 +1,7 @@
 import { MapSchema } from "@colyseus/schema";
 import { Enemy, Player } from "../rooms/schema/GameState";
-import { GAME_CONSTANTS } from "@gangs-online/shared";
+import { GAME_CONSTANTS, maxHpForLevel } from "@gangs-online/shared";
+import { enemyHitsPlayer } from "./OriginalCombat";
 
 /**
  * EnemyManager - 獨立的敵人管理系統
@@ -39,8 +40,9 @@ export class EnemyManager {
         enemy.x = Math.random() * 40 - 20;
         enemy.z = Math.random() * 40 - 20;
         enemy.name = "街頭混混";
-        enemy.hp = 50;
-        enemy.maxHp = 50;
+        enemy.level = 1;
+        enemy.maxHp = maxHpForLevel(enemy.level); // 原裝等級表
+        enemy.hp = enemy.maxHp;
         enemy.state = "idle";
 
         this.enemies.set(enemy.id, enemy);
@@ -166,10 +168,14 @@ export class EnemyManager {
     private attackPlayer(enemy: Enemy, player: Player): void {
         enemy.state = "attack";
 
+        // 玩家已經同呢隻敵人自動戰鬥：還手由 GameRoom 戰鬥迴圈負責，唔好再多打一次
+        if (player.inCombatWithEnemy === enemy.id) return;
+
         // 隨機機率攻擊（避免每幀都造成傷害）
         if (Math.random() < GAME_CONSTANTS.ENEMY_ATTACK_CHANCE) {
-            player.hp -= GAME_CONSTANTS.ENEMY_ATTACK_DAMAGE;
-            console.log(`🧟 ${enemy.name} attacked ${player.name} for ${GAME_CONSTANTS.ENEMY_ATTACK_DAMAGE} damage! HP: ${player.hp}/${player.maxHp}`);
+            const res = enemyHitsPlayer(enemy, player); // 原裝公式
+            player.hp -= res.damage;
+            console.log(`🧟 ${enemy.name} attacked ${player.name}: ${res.hit ? res.damage : "Miss"} HP: ${player.hp}/${player.maxHp}`);
 
             if (player.hp <= 0) {
                 player.hp = 0;

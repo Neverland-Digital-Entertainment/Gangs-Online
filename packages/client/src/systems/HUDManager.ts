@@ -13,6 +13,8 @@ import { IQuestState, IItem, ChatMessageType } from "@gangs-online/shared";
 export class HUDManager {
     private uiTexture: GUI.AdvancedDynamicTexture;
     private room: Room | null = null;
+    /** 「角色」掣：有設定就開原裝狀態欄 */
+    onCharacterButton: (() => void) | null = null;
 
     // Main UI elements
     private mainHUD: GUI.Container | null = null;
@@ -535,7 +537,9 @@ export class HUDManager {
         const btnSocial = this.findControlByName<GUI.Button>("btn_social");
         const btnSystem = this.findControlByName<GUI.Button>("btn_system");
 
-        btnCharacter?.onPointerClickObservable.add(() => this.showPopup("角色", "character"));
+        // 原裝狀態欄（OriginalStatusUI）有設定就用佢，否則沿用舊彈窗
+        btnCharacter?.onPointerClickObservable.add(() =>
+            this.onCharacterButton ? this.onCharacterButton() : this.showPopup("角色", "character"));
         btnSkills?.onPointerClickObservable.add(() => this.showPopup("技能", "skills"));
         btnInventory?.onPointerClickObservable.add(() => this.showPopup("道具", "inventory"));
         btnQuest?.onPointerClickObservable.add(() => this.showPopup("任務", "quest"));

@@ -1,5 +1,6 @@
 import { Player } from "../rooms/schema/GameState";
 import { GAME_CONSTANTS, getRankTitle } from "@gangs-online/shared";
+import { gainExp } from "./OriginalCombat";
 
 /**
  * ProgressionSystem - 獨立的玩家進度管理系統
@@ -20,16 +21,10 @@ export class ProgressionSystem {
         if (!player || player.hp <= 0) {
             return null; // 死亡的玩家不能獲得經驗
         }
-
-        player.xp += xpAmount;
+        // 原裝累計經驗表同升級規則（守衛擊殺、組隊分經驗等舊路徑都經呢度）
+        const lv = gainExp(player, xpAmount);
         console.log(`⭐ ${player.name} gained ${xpAmount} XP! (${player.xp}/${player.maxXp})`);
-
-        // 檢查是否升級
-        if (player.xp >= player.maxXp) {
-            return this.levelUp(player);
-        }
-
-        return null;
+        return lv;
     }
 
     /**

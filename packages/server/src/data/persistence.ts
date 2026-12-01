@@ -61,6 +61,15 @@ export const savePlayer = async (player: Player, firebaseUid: string): Promise<b
         equippedWeaponIndex: player.equippedWeaponIndex,
         equippedWeaponName: player.equippedWeaponName,
         attackBonus: player.attackBonus,
+        // 原裝屬性（舊存檔冇 modelId，登入時由 migrateToOriginal 補）
+        modelId: player.modelId,
+        str: player.str,
+        sta: player.sta,
+        sc: player.sc,
+        parry: player.parry,
+        force: player.force,
+        statPoints: player.statPoints,
+        maxVp: player.maxVp,
         lastOnline: getFieldValue().serverTimestamp()
     };
 
@@ -109,6 +118,19 @@ export const loadPlayer = async (
             player.hp = saved.maxHp ?? 100; // 登入時恢復滿血
             player.x = saved.x ?? 0;
             player.z = saved.z ?? 0;
+
+            // 原裝屬性（舊存檔冇 → modelId 留空，GameRoom 會補）
+            if (saved.modelId) {
+                player.modelId = saved.modelId;
+                player.str = saved.str ?? 0;
+                player.sta = saved.sta ?? 0;
+                player.sc = saved.sc ?? 0;
+                player.parry = saved.parry ?? 0;
+                player.force = saved.force ?? 0;
+                player.statPoints = saved.statPoints ?? 0;
+                player.maxVp = saved.maxVp ?? 0;
+                player.vp = player.maxVp;
+            }
 
             // 還原背包
             if (saved.inventory && Array.isArray(saved.inventory)) {

@@ -18,6 +18,8 @@ import { chatService } from "../services/ChatService"; // Phase 13
 import { EvilValueSystem } from "../systems/EvilValueSystem"; // Phase 14
 import { PrisonSystem } from "../systems/PrisonSystem"; // Phase 14
 import { coreSystems } from "../systems/CoreSystemsExtension"; // Phase 21: 武器升級/社團/地盤/組隊
+import { initOriginalStats, migrateToOriginal, gainExp, expForKill, allocateStat, combatText,
+    playerHitsPlayer, playerHitsEnemy, enemyHitsPlayer } from "../systems/OriginalCombat"; // 原裝戰鬥同成長
 
 export class GameRoom extends Room<GameState> {
     maxClients = 50;
@@ -132,6 +134,14 @@ export class GameRoom extends Room<GameState> {
                 player.x = input.x;
                 player.z = input.z;
             }
+        });
+
+        // 原裝：分配能力點數 { stat: "str"|"sta"|"sc"|"parry"|"force", amount }
+        this.onMessage("allocateStat", (client, input: { stat: string; amount: number }) => {
+            const player = this.state.players.get(client.sessionId);
+            if (!player) return;
+            const err = allocateStat(player, input?.stat, input?.amount ?? 1);
+            if (err) client.send("notification", err);
         });
 
         // Phase 15: Handle set_position (客戶端載入地圖後設定起始位置)
@@ -740,10 +750,12 @@ export class GameRoom extends Room<GameState> {
                     const enemy = this.state.enemies.get(player.inCombatWithEnemy);
 
                     if (enemy && enemy.hp > 0) {
-                        // 玩家攻擊敵人（Phase 21: 攻擊力含武器加成）
-                        const playerDamage = coreSystems.getPlayerDamage(player);
-                        const isDead = this.enemyManager.takeDamage(player.inCombatWithEnemy, playerDamage);
-                        console.log(`🗡️ ${player.name} hits ${enemy.name} for ${playerDamage} damage! HP: ${enemy.hp}/${enemy.maxHp}`);
+                        // 玩家攻擊敵人（原裝公式：命中、會心、傷害）
+                        const hitRes = playerHitsEnemy(player, enemy);
+                        const playerDamage = hitRes.damage;
+                        this.broadcast("combatText", { targetId: enemy.id, text: combatText(hitRes) });
+                        const isDead = playerDamage > 0 && this.enemyManager.takeDamage(player.inCombatWithEnemy, playerDamage);
+                        console.log(`🗡️ ${player.name} hits ${enemy.name}: ${combatText(hitRes)} HP: ${enemy.hp}/${enemy.maxHp}`);
 
                         if (isDead) {
                             // 敵人死亡
@@ -765,8 +777,8 @@ export class GameRoom extends Room<GameState> {
                             });
 
                             // 獎勵經驗值
-                            const xpGained = this.progressionSystem.getXPForEnemyKill();
-                            const newLevel = this.progressionSystem.awardXP(player, xpGained);
+                            const xpGained = expForKill(player, enemy.level, false);
+                            const newLevel = gainExp(player, xpGained);
 
                             if (newLevel !== null) {
                                 const newTitle = getRankTitle(newLevel);
@@ -799,9 +811,11 @@ export class GameRoom extends Room<GameState> {
                                 this.enemyManager.spawnEnemy();
                             }, 60000); // 60 秒
                         } else {
-                            // 敵人反擊
-                            player.hp -= GAME_CONSTANTS.ENEMY_ATTACK_DAMAGE;
-                            console.log(`🧟 ${enemy.name} hits ${player.name} for ${GAME_CONSTANTS.ENEMY_ATTACK_DAMAGE} damage! HP: ${player.hp}/${player.maxHp}`);
+                            // 敵人反擊（原裝公式）
+                            const back = enemyHitsPlayer(enemy, player);
+                            player.hp = Math.max(0, player.hp - back.damage);
+                            this.broadcast("combatText", { targetId: player.sessionId, text: combatText(back) });
+                            console.log(`🧟 ${enemy.name} hits ${player.name}: ${combatText(back)} HP: ${player.hp}/${player.maxHp}`);
 
                             if (player.hp <= 0) {
                                 console.log(`💀 Player ${player.name} was killed by ${enemy.name}`);
@@ -887,10 +901,12 @@ export class GameRoom extends Room<GameState> {
                 attacker.inCombatWithEnemy = enemyId;
                 console.log(`⚔️ Auto-combat started: ${attacker.name} vs ${enemy.name}`);
 
-                // 立即進行第一次攻擊（Phase 21: 攻擊力含武器加成）
-                const playerDamage = coreSystems.getPlayerDamage(attacker);
-                const isDead = this.enemyManager.takeDamage(enemyId, playerDamage);
-                console.log(`🗡️ ${attacker.name} hits ${enemy.name} for ${playerDamage} damage! HP: ${enemy.hp}/${enemy.maxHp}`);
+                // 立即進行第一次攻擊（原裝公式）
+                const firstHit = playerHitsEnemy(attacker, enemy);
+                const playerDamage = firstHit.damage;
+                this.broadcast("combatText", { targetId: enemy.id, text: combatText(firstHit) });
+                const isDead = playerDamage > 0 && this.enemyManager.takeDamage(enemyId, playerDamage);
+                console.log(`🗡️ ${attacker.name} hits ${enemy.name}: ${combatText(firstHit)} HP: ${enemy.hp}/${enemy.maxHp}`);
 
                 if (isDead) {
                     // 第一擊就擊殺
@@ -907,8 +923,8 @@ export class GameRoom extends Room<GameState> {
                         text: `${attacker.name} 秒殺了 ${enemy.name}！`,
                     });
 
-                    const xpGained = this.progressionSystem.getXPForEnemyKill();
-                    const newLevel = this.progressionSystem.awardXP(attacker, xpGained);
+                    const xpGained = expForKill(attacker, enemy.level, false);
+                    const newLevel = gainExp(attacker, xpGained);
 
                     if (newLevel !== null) {
                         const newTitle = getRankTitle(newLevel);
@@ -951,15 +967,20 @@ export class GameRoom extends Room<GameState> {
      * 造成傷害（玩家對玩家）。死亡由 handlePlayerDeath 統一處理。
      */
     dealDamage(attacker: Player, target: Player) {
-        const damage = GAME_CONSTANTS.ATTACK_DAMAGE;
-
-        target.hp -= damage;
-        console.log(`${attacker.sessionId} hit ${target.sessionId} for ${damage} damage! HP: ${target.hp}/${target.maxHp}`);
+        const res = playerHitsPlayer(attacker, target);
+        target.hp = Math.max(0, target.hp - res.damage);
+        this.broadcast("combatText", { targetId: target.sessionId, text: combatText(res) });
+        console.log(`${attacker.name} → ${target.name}: ${combatText(res)} HP: ${target.hp}/${target.maxHp}`);
 
         if (target.hp <= 0) {
             // 雙方停手
             attacker.inCombatWith = "";
             console.log(`Player ${target.sessionId} was killed by ${attacker.sessionId}`);
+            // 原裝：打低玩家都有經驗（比打 NPC 多 10%）
+            const lv = gainExp(attacker, expForKill(attacker, target.level, true));
+            if (lv !== null) {
+                this.broadcast("chat", { sessionId: "SYSTEM", text: `🎉 ${attacker.name} 升到 Lv${lv}！` });
+            }
             this.handlePlayerDeath(target);
         }
     }
@@ -1132,13 +1153,11 @@ export class GameRoom extends Room<GameState> {
             // Phase 15: 新玩家生成在旺角地圖的指定位置
             player.x = GAME_CONSTANTS.SPAWN_X;
             player.z = GAME_CONSTANTS.SPAWN_Z;
-            player.hp = 100;
-            player.maxHp = 100;
             player.inCombatWith = "";
             player.inCombatWithEnemy = "";
 
-            // === Phase 7: 初始化進度系統 ===
-            this.progressionSystem.initializePlayer(player);
+            // 原裝：用 Model.2GC 模板起始屬性、HP、氣、經驗表
+            initOriginalStats(player);
 
             // === Phase 8: 初始化背包系統 ===
             player.money = 0;
@@ -1153,6 +1172,8 @@ export class GameRoom extends Room<GameState> {
             // 已載入的玩家：確保戰鬥狀態清空
             player.inCombatWith = "";
             player.inCombatWithEnemy = "";
+            // 舊存檔未有原裝屬性：補返
+            if (!player.modelId) migrateToOriginal(player);
             console.log(`Returning player loaded: ${player.name} (UID: ${firebaseUid})`);
         }
 

@@ -48,10 +48,21 @@ export class Player extends Schema {
     @type("string") inCombatWith: string = "";
     @type("string") inCombatWithEnemy: string = "";
 
-    // Progression System (Phase 7)
+    // Progression System (Phase 7)；原裝：xp 係累計經驗，maxXp 係今級累計經驗上限（試算表 MAX_EXP）
     @type("number") level: number = 1;
     @type("number") xp: number = 0;
     @type("number") maxXp: number = 100;
+
+    // 原裝屬性（出街 client 狀態欄五項 + 能力點數；Model.2GC 起始模板）
+    @type("string") modelId: string = "";
+    @type("number") str: number = 0;        // 攻擊力／力量
+    @type("number") sta: number = 0;        // 防守力／耐力
+    @type("number") sc: number = 0;         // 命中
+    @type("number") parry: number = 0;      // 敏捷
+    @type("number") force: number = 0;      // 爆炸力
+    @type("number") statPoints: number = 0; // 未分配能力點數
+    @type("number") vp: number = 0;         // 氣
+    @type("number") maxVp: number = 0;
 
     // Inventory System (Phase 8)
     @type("number") money: number = 0;
@@ -115,6 +126,7 @@ export class Enemy extends Schema implements IEnemyData {
     @type("string") type: EntityType = "enemy"; // Phase 9: 可以是 'enemy' 或 'npc'
     @type("string") npcType: NPCType = "gangs"; // Phase 14: NPC 類型 (citizen, police, gangs, shop, quest)
     @type("number") attack: number = 5; // Phase 14: 攻擊力
+    @type("number") level: number = 1;  // 原裝：等級決定戰鬥屬性（當標準角色：每項 = 29 + 等級）同經驗
     @type("string") modelId: string = ""; // Phase 16-2: 自定義模型 ID，空字串時使用預設模型
     @type("string") dialogueTreeJson: string = ""; // Phase 16-2: 對話樹 JSON（序列化的 DialogueTree）
     @type("string") linkedShopId: string = ""; // Phase 16-3: 關聯商店 ID

@@ -27,6 +27,7 @@ import {
     getWeaponDef,
     getWeaponDisplayName,
     WEAPON_ENHANCE_CONFIG,
+    maxHpForLevel,
 } from "@gangs-online/shared";
 import { WeaponEnhanceSystem } from "./WeaponEnhanceSystem";
 import { TerritorySystem } from "./TerritorySystem";
@@ -402,8 +403,10 @@ export class CoreSystemsExtension {
                 enemy.x = player.x + Math.cos(angle) * 15;
                 enemy.z = player.z + Math.sin(angle) * 15;
                 enemy.name = "街頭混混";
-                enemy.hp = 50;
-                enemy.maxHp = 50;
+                // 原裝：同玩家同級嘅標準角色（HP 按原裝等級表）
+                enemy.level = player.level;
+                enemy.maxHp = maxHpForLevel(enemy.level);
+                enemy.hp = enemy.maxHp;
                 enemy.type = "enemy";
                 enemy.npcType = "gangs";
                 room.state.enemies.set(enemy.id, enemy);

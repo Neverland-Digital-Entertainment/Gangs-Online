@@ -137,10 +137,17 @@ export function killExp(killerLevel: number, targetLevel: number, targetIsPlayer
 }
 
 /**
- * NPC／敵人冇自己嘅屬性：當佢係試算表嘅「標準角色」——每項屬性 = 29 + 等級，冇裝備
- * （同試算表逐級模擬一樣）
+ * NPC／敵人冇自己嘅屬性：當佢係「標準角色」——第 1 級 = 16 個原裝模板（Model.2GC）嘅平均值
+ * （唔計自由能力點），之後每級每項 +1，冇裝備。
+ * 企劃試算表第 1 級每項 30，但出街模板只有 9–19；用試算表數會令同級敵人遠強過玩家，所以跟出街比例。
  */
+export const STANDARD_BASE = { str: 18, sta: 14, sc: 11, parry: 7, force: 9 } as const;
+
 export function standardStats(level: number): CombatStats {
-    const v = 29 + level;
-    return { level, str: v, sta: v, sc: v, parry: v, force: v };
+    const g = Math.max(0, level - 1);
+    return {
+        level,
+        str: STANDARD_BASE.str + g, sta: STANDARD_BASE.sta + g, sc: STANDARD_BASE.sc + g,
+        parry: STANDARD_BASE.parry + g, force: STANDARD_BASE.force + g,
+    };
 }
