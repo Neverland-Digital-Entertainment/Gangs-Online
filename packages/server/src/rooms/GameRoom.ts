@@ -29,6 +29,7 @@ import { routeOriginalChat, deliverVoicemail } from "../systems/OriginalChat"; /
 import { SocietyFounding } from "../systems/OriginalSocietyFounding"; // 原裝建立社團
 import { SocietyWarSystem } from "../systems/OriginalSocietyWar"; // 原裝社團戰
 import { ClubhouseSystem } from "../systems/OriginalClubhouse"; // 原裝社團會所
+import { UnderworldSystem, giveStarterKit } from "../systems/OriginalUnderworld"; // 原裝追殺令、保護費、六合彩、新手禮物
 
 export class GameRoom extends Room<GameState> {
     maxClients = 50;
@@ -42,6 +43,7 @@ export class GameRoom extends Room<GameState> {
     private founding!: SocietyFounding;
     private wars!: SocietyWarSystem;
     private clubhouse!: ClubhouseSystem;
+    private underworld!: UnderworldSystem;
     private lastPoliceTick = 0;
     private enemyManager!: EnemyManager; // 敵人管理系統
     private progressionSystem!: ProgressionSystem; // 進度系統 (Phase 7)
@@ -98,6 +100,12 @@ export class GameRoom extends Room<GameState> {
         this.founding = new SocietyFounding(this.state.players, () => this.clients,
             (text) => this.broadcast("chat", { sessionId: "SYSTEM", text }));
 
+        // 原裝追殺令、收保護費、六合彩
+        this.underworld = new UnderworldSystem(this.state.players, this.state.enemies,
+            (text) => this.broadcast("chat", { sessionId: "SYSTEM", text }));
+        this.underworld.setNotifier((pl, text) => this.clients.find((c) => c.sessionId === pl.sessionId)?.send("notification", text));
+        void this.underworld.load();
+
         // 原裝社團會所
         this.clubhouse = new ClubhouseSystem(this.state.players, this.state.enemies, (type, msg) => this.broadcast(type, msg));
 
@@ -146,6 +154,7 @@ export class GameRoom extends Room<GameState> {
                 this.tickPoliceSalary(nowMs);
                 void this.founding.tick(nowMs);
                 this.wars.tick(nowMs);
+                this.underworld.tick(nowMs);
             }
 
             // 死亡總掣：任何死因（PvP、敵人、守衛、巡邏 AI…）HP 跌到 0 都會喺呢度處理，
@@ -453,6 +462,39 @@ export class GameRoom extends Room<GameState> {
         });
         if (process.env.ENABLE_TEST_TOOLS === "true" || process.env.NODE_ENV !== "production") {
             this.onMessage("testWarAdvance", () => this.wars.testAdvance());
+        }
+
+        // 原裝追殺令、收保護費、六合彩
+        const uw = (client: Client, run: (p: Player) => Promise<string> | string) => {
+            const p = this.state.players.get(client.sessionId);
+            if (!p) return;
+            void Promise.resolve(run(p)).then((text) => { if (text) client.send("notification", text); });
+        };
+        this.onMessage("bountyIssue", (client, m: { targetName: string; reward: number }) => uw(client, (p) => this.underworld.issueBounty(p, m?.targetName, m?.reward)));
+        this.onMessage("bountyTake", (client, m: { id: string }) => uw(client, (p) => this.underworld.takeBounty(p, m?.id)));
+        this.onMessage("bountyList", (client) => {
+            const p = this.state.players.get(client.sessionId);
+            if (p) client.send("bountyList", this.underworld.listBounties(p));
+        });
+        this.onMessage("protectionCollect", (client, m: { npcId: string; amount: number }) => uw(client, (p) => this.underworld.collectProtection(p, m?.npcId, m?.amount)));
+        this.onMessage("mark6Info", (client) => client.send("mark6Info", this.underworld.mark6Info()));
+        this.onMessage("mark6Buy", (client, m: { numbers?: number[]; quickPick?: boolean }) => uw(client, (p) => this.underworld.buyMark6(p, m?.numbers, !!m?.quickPick)));
+        this.onMessage("mark6Claim", (client, m: { index: number }) => uw(client, (p) => this.underworld.claimMark6(p, m?.index)));
+        if (process.env.ENABLE_TEST_TOOLS === "true" || process.env.NODE_ENV !== "production") {
+            this.onMessage("testMark6Draw", () => { void this.underworld.testDraw(); });
+            // 測試用：喺身邊擺一個舖頭 NPC（本機數據庫冇舖頭）
+            this.onMessage("testSpawnShopNpc", (client) => {
+                const p = this.state.players.get(client.sessionId);
+                if (!p) return;
+                const npc = new Enemy();
+                npc.id = `npc_testshop_${Date.now().toString(36)}`;
+                npc.x = p.x + 1.5; npc.z = p.z;
+                npc.name = "測試士多老闆";
+                npc.type = "npc"; npc.npcType = "shop"; npc.state = "idle";
+                npc.hp = 9999; npc.maxHp = 9999; npc.attack = 0;
+                this.state.enemies.set(npc.id, npc);
+                client.send("notification", `測試：擺咗 ${npc.name}（${npc.id}）`);
+            });
         }
 
         // 原裝社團會所：租用、進入、改密碼、停租、會所守衛
@@ -1191,7 +1233,9 @@ export class GameRoom extends Room<GameState> {
             console.log(`Player ${target.sessionId} was killed by ${attacker.sessionId}`);
             // 原裝法律：殺無辜（唔係自衛）→ 善惡值 −5、通緝；市民殺通緝犯 → 賞金
             const selfDefense = (this.aggressions.get(`${attacker.sessionId}|${target.sessionId}`) ?? 0) > Date.now();
-            const lawMsg = onPlayerKill(attacker, target, selfDefense);
+            // 原裝追殺令：接咗任務嘅人殺目標 → 攞酬金、唔算犯法
+            const bounty = this.underworld.bountyKill(attacker, target);
+            const lawMsg = bounty > 0 ? `執行追殺令：殺咗 ${target.name}，攞到酬金 $${bounty}` : onPlayerKill(attacker, target, selfDefense);
             if (lawMsg) this.clients.find((c) => c.sessionId === attacker.sessionId)?.send("notification", lawMsg);
             // 原裝：打低玩家都有經驗（比打 NPC 多 10%）
             const lv = gainExp(attacker, expForKill(attacker, target.level, true));
@@ -1425,6 +1469,9 @@ export class GameRoom extends Room<GameState> {
 
             // === Phase 8: 初始化背包系統 ===
             player.money = 0;
+            // 原裝：「玩家登記後可以獲得一件隨機的武器及金錢」
+            const starter = giveStarterKit(player);
+            this.clock.setTimeout(() => client.send("notification", `新手禮物：${starter} 同 $${player.money}`), 1500);
 
             // Phase 12.1: 新玩家立即儲存
             if (firebaseUid) {
@@ -1451,6 +1498,8 @@ export class GameRoom extends Room<GameState> {
         if (player.guildId && player.role !== "police" && player.role !== "triad") becomeSocietyMember(player);
         // 原裝社團戰：九點半至十點上線，問參唔參戰
         this.wars.onJoin(player, client);
+        // 原裝追殺令：過咗期嘅退錢
+        this.underworld.onJoin(player);
     }
 
     /**

@@ -1,5 +1,5 @@
 /**
- * 原裝經濟介面：銀行、大押、醫院、會所大廈、交易
+ * 原裝經濟介面：銀行、大押、醫院、會所大廈、博彩會（六合彩）、交易；行近 NPC 按 E：追殺令、收保護費
  *
  * - 設施喺地上有色圈（銀行金、大押紫、醫院綠）；行近會提示「按 E」，E 開設施面板
  * - Y 鍵：附近玩家列表，可以邀請交易；收到邀請會彈出接受／拒絕
@@ -9,6 +9,7 @@ import * as BABYLON from "@babylonjs/core";
 import { Room } from "colyseus.js";
 import {
     FACILITIES, FacilityDef, ECONOMY_RULES, HOSPITAL_TREATMENTS, streetToWorld, originalItem,
+    MARK6_RULES, MARK6_PRIZES, BOUNTY_RULES, PROTECTION_RULES,
 } from "@gangs-online/shared";
 
 const PANEL = `
@@ -22,6 +23,7 @@ const INPUT = `width:90px;background:#222;color:#eee;border:1px solid #555;borde
 const COLORS: Record<string, BABYLON.Color3> = {
     bank: new BABYLON.Color3(1, 0.8, 0.1), pawn: new BABYLON.Color3(0.6, 0.3, 0.9), hospital: new BABYLON.Color3(0.2, 0.9, 0.4),
     clubhouse: new BABYLON.Color3(0.9, 0.2, 0.2),
+    betting: new BABYLON.Color3(0.2, 0.6, 1),
 };
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 
@@ -34,6 +36,10 @@ export class OriginalEconomyUI {
     private trade: any = null;                     // 最新 tradeState
     private tradeSel = new Set<number>();
     private club: any = null;                      // 最新 clubhouseInfo（會所大廈）
+    private mark6: any = null;                     // 最新 mark6Info（博彩會）
+    private bounties: any[] = [];                  // 最新 bountyList
+    private npc: any = null;                       // 開緊選單嘅 NPC（{ id, name, npcType }）
+    private nearbyNpc: any = null;
 
     constructor(private room: Room, scene: BABYLON.Scene, private myPos: () => BABYLON.Vector3 | null) {
         this.panel = this.div(PANEL);
@@ -65,6 +71,8 @@ export class OriginalEconomyUI {
             if (k === "y") this.toggleNearbyPlayers();
         });
 
+        room.onMessage("mark6Info", (m: any) => { this.mark6 = m; if (this.current?.kind === "betting") this.renderFacility(true); });
+        room.onMessage("bountyList", (m: any[]) => { this.bounties = m || []; if (this.npc) this.renderNpc(true); });
         room.onMessage("clubhouseInfo", (m: any) => { this.club = m; if (this.current?.kind === "clubhouse") this.renderFacility(true); });
         room.onMessage("tradeInvite", (m: { fromId: string; fromName: string }) => this.showInvite(m.fromId, m.fromName));
         room.onMessage("tradeState", (m: any) => { this.trade = m; this.renderTrade(); });
@@ -105,18 +113,34 @@ export class OriginalEconomyUI {
                 if (Math.hypot(pos.x - w.x, pos.z - w.z) <= ECONOMY_RULES.INTERACT_RANGE) { this.nearby = f; break; }
             }
         }
-        this.hint.style.display = this.nearby && !this.current ? "block" : "none";
-        if (this.nearby && !this.current) this.hint.textContent = `按 E 使用${this.nearby.name}`;
+        // 冇設施：搵身邊 NPC（市民、舖頭、任務），按 E「你想做乜？」
+        this.nearbyNpc = null;
+        if (pos && !this.nearby) {
+            let bd = Infinity;
+            (this.room.state as any).enemies?.forEach((e: any) => {
+                if (e.type !== "npc" || !["citizen", "shop", "quest"].includes(e.npcType)) return;
+                const d = Math.hypot(e.x - pos.x, e.z - pos.z);
+                if (d <= BOUNTY_RULES.NPC_RANGE && d < bd) { bd = d; this.nearbyNpc = { id: e.id, name: e.name, npcType: e.npcType }; }
+            });
+        }
+        const idle = !this.current && !this.npc;
+        this.hint.style.display = (this.nearby || this.nearbyNpc) && idle ? "block" : "none";
+        if (this.nearby && idle) this.hint.textContent = `按 E 使用${this.nearby.name}`;
+        else if (this.nearbyNpc && idle) this.hint.textContent = `按 E 同${this.nearbyNpc.name}傾偈`;
         if (this.current && this.current !== this.nearby) this.closeFacility();
+        if (this.npc && this.nearbyNpc?.id !== this.npc.id) this.closeNpc();
         if (this.current) this.renderFacility();
     }
 
     private toggleFacility(): void {
         if (this.current) return this.closeFacility();
+        if (this.npc) return this.closeNpc();
+        if (!this.nearby && this.nearbyNpc) return this.openNpc(this.nearbyNpc);
         if (!this.nearby) return;
         this.current = this.nearby;
         this.panel.style.display = "block";
         if (this.current.kind === "clubhouse") { this.club = null; this.room.send("clubhouseInfo"); }
+        if (this.current.kind === "betting") { this.mark6 = null; this.room.send("mark6Info"); }
         this.renderFacility();
     }
 
@@ -139,6 +163,8 @@ export class OriginalEconomyUI {
         if (this.panel.contains(document.activeElement) && !force) return;
         if (f.kind === "clubhouse") {
             this.renderClubhouse(p, f);
+        } else if (f.kind === "betting") {
+            this.renderBetting(p, f);
         } else if (f.kind === "bank") {
             this.panel.innerHTML = this.header(f.name) + `
                 <div>現金 <b>$${p.money}</b>　存款 <b>$${p.bank ?? 0}</b></div>
@@ -169,6 +195,88 @@ export class OriginalEconomyUI {
                     <span>$${t.price}<button data-a="h_${t.id}" style="${BTN}">做</button></span></div>`).join("");
             for (const t of HOSPITAL_TREATMENTS) this.bind(`h_${t.id}`, () => this.room.send("hospitalTreat", { id: t.id }));
         }
+    }
+
+    /** 原裝博彩會：買六合彩（自己揀 6 個號碼或者電腦揀）、睇攪珠結果、攞彩票對獎 */
+    private renderBetting(p: any, f: FacilityDef): void {
+        const m = this.mark6;
+        const pad2 = (n: number) => String(n).padStart(2, "0");
+        let html = this.header(f.name);
+        if (!m) { this.panel.innerHTML = html + "載入中…"; return; }
+        html += `<div>六合彩：每晚七點攪珠；一注 $${m.price}（揀 ${MARK6_RULES.PICK} 個 1–${MARK6_RULES.MAX_NUMBER}）。而家買係 <b>${esc(m.nextDrawId)}</b> 期</div>
+            <div style="margin:6px 0;">${Array.from({ length: MARK6_RULES.PICK }, (_, i) =>
+                `<input class="m6n" type="number" min="1" max="${MARK6_RULES.MAX_NUMBER}" style="${INPUT}width:38px;" data-i="${i}">`).join("")}</div>
+            <button data-a="buy" style="${BTN}">買</button><button data-a="qp" style="${BTN_DARK}">電腦揀</button>
+            <div style="margin-top:8px;"><b>攪珠結果</b></div>`;
+        html += (m.results || []).map((r: any) => `<div>${esc(r.drawId)}：${r.numbers.map(pad2).join(" ")}　特別 ${pad2(r.special)}</div>`).join("") || `<div style="color:#888;">未有</div>`;
+        const tickets: string[] = [];
+        p.inventory?.forEach((it: any, i: number) => {
+            if (it.baseId === MARK6_RULES.TICKET_BASE_ID) tickets.push(`<div style="display:flex;justify-content:space-between;"><span>${esc(it.name)}</span><button data-claim="${i}" style="${BTN}">對獎</button></div>`);
+        });
+        html += `<div style="margin-top:8px;"><b>你嘅彩票</b></div>` + (tickets.join("") || `<div style="color:#888;">冇</div>`);
+        html += `<div style="color:#888;font-size:11px;margin-top:6px;">${MARK6_PRIZES.map((x) => `${x.name} $${x.prize}`).join("、")}</div>`;
+        this.panel.innerHTML = html;
+        const refresh = () => window.setTimeout(() => this.room.send("mark6Info"), 400);
+        this.bind("buy", () => {
+            const nums = [...this.panel.querySelectorAll<HTMLInputElement>("input.m6n")].map((x) => Number(x.value));
+            this.room.send("mark6Buy", { numbers: nums });
+            refresh();
+        });
+        this.bind("qp", () => { this.room.send("mark6Buy", { quickPick: true }); refresh(); });
+        this.panel.querySelectorAll<HTMLButtonElement>("button[data-claim]").forEach((b) => {
+            b.onclick = () => { this.room.send("mark6Claim", { index: Number(b.dataset.claim) }); refresh(); };
+        });
+    }
+
+    // ==================== NPC 選單（追殺令、收保護費） ====================
+
+    private openNpc(npc: any): void {
+        this.npc = npc;
+        this.panel.style.display = "block";
+        this.room.send("bountyList");
+        this.renderNpc(true);
+    }
+
+    private closeNpc(): void {
+        this.npc = null;
+        this.panel.style.display = "none";
+    }
+
+    /** 原裝：NPC「你想做乜？」— 發追殺令、執行追殺任務（古惑仔）；舖頭可以收保護費 */
+    private renderNpc(force = false): void {
+        const p = this.me();
+        const n = this.npc;
+        if (!p || !n) return;
+        if (this.panel.contains(document.activeElement) && !force) return;
+        let html = this.header(n.name) + `<div style="margin-bottom:6px;">你想做乜？</div>`;
+        if (p.role === "triad") {
+            html += `<div><b>發追殺令</b><br>目標：<input id="bName" style="${INPUT}" placeholder="玩家名"> 酬金：<input id="bReward" type="number" min="${BOUNTY_RULES.MIN_REWARD}" style="${INPUT}width:70px;">
+                <button data-a="issue" style="${BTN}">確定</button></div>
+                <div style="margin-top:6px;"><b>執行追殺任務</b></div>`;
+            const rows = this.bounties.filter((b) => !b.onMe).map((b) => `<div style="display:flex;justify-content:space-between;padding:2px 0;">
+                <span>${esc(b.targetName)}　$${Number(b.reward)}（${esc(b.issuerName)} 發）</span>
+                ${b.mine ? `<span style="color:#888">你發嘅</span>` : b.taken ? `<span style="color:#6f6">已接</span>` : `<button data-take="${esc(b.id)}" style="${BTN}">執行</button>`}</div>`);
+            html += rows.join("") || `<div style="color:#888;">暫時冇追殺任務</div>`;
+        } else {
+            html += `<div style="color:#888;">古惑仔先可以發追殺令、執行追殺任務</div>`;
+        }
+        if (n.npcType === "shop" && p.role !== "police") {
+            html += `<div style="margin-top:8px;"><b>收保護費</b>（$${PROTECTION_RULES.MIN}–$${PROTECTION_RULES.MAX}，每 $${PROTECTION_RULES.UNIT} 扣 1 點善惡值）<br>
+                <input id="pAmt" type="range" min="${PROTECTION_RULES.MIN}" max="${PROTECTION_RULES.MAX}" step="${PROTECTION_RULES.UNIT}" value="100" style="width:200px;">
+                <span id="pShow">$100</span><button data-a="collect" style="${BTN}">收</button></div>`;
+        }
+        this.panel.innerHTML = html;
+        const val = (id: string) => (this.panel.querySelector(`#${id}`) as HTMLInputElement)?.value || "";
+        this.bind("issue", () => {
+            this.room.send("bountyIssue", { targetName: val("bName"), reward: Number(val("bReward")) });
+            window.setTimeout(() => this.room.send("bountyList"), 400);
+        });
+        this.panel.querySelectorAll<HTMLButtonElement>("button[data-take]").forEach((b) => {
+            b.onclick = () => { this.room.send("bountyTake", { id: b.dataset.take }); window.setTimeout(() => this.room.send("bountyList"), 400); };
+        });
+        const slider = this.panel.querySelector("#pAmt") as HTMLInputElement | null;
+        if (slider) slider.oninput = () => { (this.panel.querySelector("#pShow") as HTMLElement).textContent = `$${slider.value}`; };
+        this.bind("collect", () => this.room.send("protectionCollect", { npcId: n.id, amount: Number(val("pAmt")) }));
     }
 
     /** 原裝會所大廈大堂：租用會所、進入會所、更改密碼、停止租用；入咗會所用倉庫、擺會所守衛 */
