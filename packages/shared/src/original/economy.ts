@@ -7,7 +7,7 @@
  * - 交易：雙方揀物品同金錢 → 鎖定 → 確認，一次過交換
  * Gangs Online 場景用真實地圖，所以設施擺喺出生點附近驗證過嘅行人路（街道座標 u, v）同廣華醫院。
  */
-export type FacilityKind = "bank" | "pawn" | "hospital";
+export type FacilityKind = "bank" | "pawn" | "hospital" | "clubhouse";
 
 export interface FacilityDef { id: string; kind: FacilityKind; name: string; u: number; v: number; }
 
@@ -30,6 +30,8 @@ export const FACILITIES: FacilityDef[] = [
     { id: "atm_dundas", kind: "bank", name: "提款機", u: 1.5, v: -42 },
     { id: "pawn_nathan", kind: "pawn", name: "大押", u: 1.5, v: 45 },
     { id: "hospital_kwh", kind: "hospital", name: "廣華醫院", u: 136, v: -118 },
+    // 原裝「會所專用大廈」大堂：彌敦道東邊行人路，東面貼住大廈（射線掃過：u ≤ 2 係街面，u ≥ 4 係大廈）
+    { id: "clubhouse_tower", kind: "clubhouse", name: "會所大廈", u: 1, v: -78 },
 ];
 
-export const FACILITY_KIND_NAMES: Record<FacilityKind, string> = { bank: "銀行", pawn: "大押", hospital: "醫院" };
+export const FACILITY_KIND_NAMES: Record<FacilityKind, string> = { bank: "銀行", pawn: "大押", hospital: "醫院", clubhouse: "會所大廈" };

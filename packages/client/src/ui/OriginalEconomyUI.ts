@@ -1,5 +1,5 @@
 /**
- * 原裝經濟介面：銀行、大押、醫院、交易
+ * 原裝經濟介面：銀行、大押、醫院、會所大廈、交易
  *
  * - 設施喺地上有色圈（銀行金、大押紫、醫院綠）；行近會提示「按 E」，E 開設施面板
  * - Y 鍵：附近玩家列表，可以邀請交易；收到邀請會彈出接受／拒絕
@@ -21,6 +21,7 @@ const BTN_DARK = `background:#333;color:#FFD700;border:1px solid #FFD700;border-
 const INPUT = `width:90px;background:#222;color:#eee;border:1px solid #555;border-radius:4px;padding:2px 4px;`;
 const COLORS: Record<string, BABYLON.Color3> = {
     bank: new BABYLON.Color3(1, 0.8, 0.1), pawn: new BABYLON.Color3(0.6, 0.3, 0.9), hospital: new BABYLON.Color3(0.2, 0.9, 0.4),
+    clubhouse: new BABYLON.Color3(0.9, 0.2, 0.2),
 };
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 
@@ -32,6 +33,7 @@ export class OriginalEconomyUI {
     private nearby: FacilityDef | null = null;
     private trade: any = null;                     // 最新 tradeState
     private tradeSel = new Set<number>();
+    private club: any = null;                      // 最新 clubhouseInfo（會所大廈）
 
     constructor(private room: Room, scene: BABYLON.Scene, private myPos: () => BABYLON.Vector3 | null) {
         this.panel = this.div(PANEL);
@@ -63,6 +65,7 @@ export class OriginalEconomyUI {
             if (k === "y") this.toggleNearbyPlayers();
         });
 
+        room.onMessage("clubhouseInfo", (m: any) => { this.club = m; if (this.current?.kind === "clubhouse") this.renderFacility(true); });
         room.onMessage("tradeInvite", (m: { fromId: string; fromName: string }) => this.showInvite(m.fromId, m.fromName));
         room.onMessage("tradeState", (m: any) => { this.trade = m; this.renderTrade(); });
         room.onMessage("tradeClosed", (m: { reason: string }) => {
@@ -113,10 +116,12 @@ export class OriginalEconomyUI {
         if (!this.nearby) return;
         this.current = this.nearby;
         this.panel.style.display = "block";
+        if (this.current.kind === "clubhouse") { this.club = null; this.room.send("clubhouseInfo"); }
         this.renderFacility();
     }
 
     private closeFacility(): void {
+        if (this.current?.kind === "clubhouse" && this.club?.inside) this.room.send("clubhouseLeave");
         this.current = null;
         this.panel.style.display = "none";
     }
@@ -126,13 +131,15 @@ export class OriginalEconomyUI {
             <b style="color:#FFD700;font-size:15px;">${esc(title)}</b><span style="color:#888;font-size:11px;">E 關閉</span></div>`;
     }
 
-    private renderFacility(): void {
+    private renderFacility(force = false): void {
         const p = this.me();
         const f = this.current;
         if (!p || !f) return;
         // 輸入緊數字就唔好重畫（會清走輸入）
-        if (this.panel.contains(document.activeElement)) return;
-        if (f.kind === "bank") {
+        if (this.panel.contains(document.activeElement) && !force) return;
+        if (f.kind === "clubhouse") {
+            this.renderClubhouse(p, f);
+        } else if (f.kind === "bank") {
             this.panel.innerHTML = this.header(f.name) + `
                 <div>現金 <b>$${p.money}</b>　存款 <b>$${p.bank ?? 0}</b></div>
                 <div style="margin-top:8px;"><input id="ecoAmt" type="number" min="1" style="${INPUT}" placeholder="金額">
@@ -162,6 +169,73 @@ export class OriginalEconomyUI {
                     <span>$${t.price}<button data-a="h_${t.id}" style="${BTN}">做</button></span></div>`).join("");
             for (const t of HOSPITAL_TREATMENTS) this.bind(`h_${t.id}`, () => this.room.send("hospitalTreat", { id: t.id }));
         }
+    }
+
+    /** 原裝會所大廈大堂：租用會所、進入會所、更改密碼、停止租用；入咗會所用倉庫、擺會所守衛 */
+    private renderClubhouse(p: any, f: FacilityDef): void {
+        const c = this.club;
+        const kindName = (k: string) => (k === "active" ? "主動型" : "被動型");
+        const pw = (id: string) => (this.panel.querySelector(`#${id}`) as HTMLInputElement)?.value || "";
+        const refresh = () => window.setTimeout(() => this.room.send("clubhouseInfo"), 400);
+        let html = this.header(f.name);
+        if (!c) { this.panel.innerHTML = html + "載入中…"; return; }
+        if (!c.hasSociety) { this.panel.innerHTML = html + "會所係社團租用嘅；你未有社團。"; return; }
+        if (!c.rented) {
+            html += `<div>你哋社團未有會所。租金 $${c.rentPerWeek}／${c.rentDays} 日（社團資金付，到期自動續租），送 2 個會所守衛。</div>
+                <div style="color:#aaa;font-size:12px;margin:4px 0;">有會所先可以招聘更多地盤守衛；社戰否戰時，約戰方要殺晒會所守衛先贏。</div>`;
+            html += c.canManage
+                ? `<div>設定密碼：<input id="clubPw" type="password" maxlength="8" style="${INPUT}"><button data-a="rent" style="${BTN}">租用會所</button></div>`
+                : `<div style="color:#888;">要揸fit人或以上先可以租用</div>`;
+            this.panel.innerHTML = html;
+            this.bind("rent", () => this.room.send("clubhouseRent", { password: pw("clubPw") }));
+            return;
+        }
+        const until = new Date(c.rentedUntil).toLocaleString("zh-HK", { hour12: false });
+        if (!c.inside) {
+            html += `<div>租到 ${esc(until)}</div>
+                <div style="margin-top:6px;">密碼：<input id="clubPw" type="password" maxlength="8" style="${INPUT}"><button data-a="enter" style="${BTN}">進入會所</button></div>`;
+            this.panel.innerHTML = html;
+            this.bind("enter", () => this.room.send("clubhouseEnter", { password: pw("clubPw") }));
+            return;
+        }
+        html += `<div>租到 ${esc(until)}　社團資金 $${Number(c.funds)}<button data-a="leave" style="${BTN_DARK}">離開會所</button></div>`;
+        // 倉庫
+        html += `<div style="margin-top:8px;"><b>社團倉庫</b>（${(c.warehouse || []).length} 件）</div>`;
+        (c.warehouse || []).forEach((w: any, i: number) => {
+            html += `<div style="display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px solid #333;"><span>${esc(w.name)}</span><button data-wd="${i}" style="${BTN_DARK}">攞走</button></div>`;
+        });
+        html += `<div style="margin-top:6px;"><b>你嘅背包</b></div>`;
+        p.inventory?.forEach((it: any, i: number) => {
+            html += `<div style="display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px solid #333;"><span>${esc(it.name)}</span><button data-dep="${i}" style="${BTN}">存入</button></div>`;
+        });
+        // 會所守衛
+        html += `<div style="margin-top:8px;"><b>會所守衛</b>（${(c.guards || []).length}／${c.maxGuards}）</div>`;
+        (c.guards || []).forEach((g: any) => {
+            html += `<div>• ${kindName(g.kind)} Lv${g.level}${g.isDefault ? "（會所送）" : ""}${c.canManage && !g.isDefault ? `<button data-recall="${esc(g.id)}" style="${BTN_DARK}">撤走</button>` : ""}</div>`;
+        });
+        if (c.canManage && (c.pool || []).length && (c.guards || []).length < c.maxGuards) {
+            html += `<div>守衛庫：${c.pool.map((g: any) => `${kindName(g.kind)} Lv${g.level}<button data-deploy="${esc(g.id)}" style="${BTN}">擺入會所</button>`).join(" ")}</div>`;
+        }
+        if (c.canManage) {
+            html += `<div style="margin-top:8px;">新密碼：<input id="clubPw2" type="password" maxlength="8" style="${INPUT}"><button data-a="pw" style="${BTN}">更改密碼</button></div>
+                <div><button data-a="stop" style="${BTN_DARK}">停止租用</button></div>`;
+        }
+        this.panel.innerHTML = html;
+        this.bind("leave", () => { this.room.send("clubhouseLeave"); });
+        this.bind("pw", () => this.room.send("clubhousePassword", { password: pw("clubPw2") }));
+        this.bind("stop", () => { if (window.confirm("停止租用會所？（倉庫物品會保留）")) this.room.send("clubhouseStop"); });
+        this.panel.querySelectorAll<HTMLButtonElement>("button[data-wd]").forEach((b) => {
+            b.onclick = () => { this.room.send("societyWithdraw", { warehouseIndex: Number(b.dataset.wd) }); refresh(); };
+        });
+        this.panel.querySelectorAll<HTMLButtonElement>("button[data-dep]").forEach((b) => {
+            b.onclick = () => { this.room.send("societyDeposit", { itemIndex: Number(b.dataset.dep) }); refresh(); };
+        });
+        this.panel.querySelectorAll<HTMLButtonElement>("button[data-recall]").forEach((b) => {
+            b.onclick = () => this.room.send("clubhouseRecallGuard", { guardId: b.dataset.recall });
+        });
+        this.panel.querySelectorAll<HTMLButtonElement>("button[data-deploy]").forEach((b) => {
+            b.onclick = () => this.room.send("clubhouseDeployGuard", { guardId: b.dataset.deploy });
+        });
     }
 
     private bind(a: string, fn: () => void): void {

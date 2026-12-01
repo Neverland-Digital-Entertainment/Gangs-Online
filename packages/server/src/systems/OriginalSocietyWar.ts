@@ -17,9 +17,10 @@ import { Player } from "../rooms/schema/GameState";
 import { SOCIETY_WAR_RULES as W, WAR_BATTLEFIELDS, hkClock, streetToWorld } from "@gangs-online/shared";
 import { societyService } from "../services/SocietyService";
 import { TerritorySystem } from "./TerritorySystem";
+import { ClubhouseSystem } from "./OriginalClubhouse";
 
 type Side = "A" | "D";
-type WarState = "voting" | "accepted" | "rejected" | "fighting" | "done" | "cancelled";
+type WarState = "voting" | "accepted" | "rejected" | "fighting" | "assault" | "done" | "cancelled";
 
 interface War {
     id: string;
@@ -41,6 +42,7 @@ export interface WarDeps {
     players: MapSchema<Player>;
     clients: () => Client[];
     territory: TerritorySystem;
+    clubhouse: ClubhouseSystem;
     announce: (text: string) => void;
     teleport: (p: Player, x: number, z: number) => void;
     sendToHospital: (p: Player) => void;
@@ -51,7 +53,7 @@ const ANYTIME = process.env.SOCIETY_WAR_ANYTIME === "1";
 const GRACE_MS = Number(process.env.SOCIETY_WAR_GRACE_MS) || W.WIN_GRACE_MS;
 const STATE_NAMES: Record<WarState, string> = {
     voting: "守方投票中（九點結算）", accepted: "已接戰（九點半開打）", rejected: "守方否戰（約戰方決定攻唔攻會所）",
-    fighting: "開打中（十點完場）", done: "已完場", cancelled: "已取消",
+    fighting: "開打中（十點完場）", assault: "攻打會所中（十點前殺晒會所守衛）", done: "已完場", cancelled: "已取消",
 };
 
 export class SocietyWarSystem {
@@ -178,7 +180,7 @@ export class SocietyWarSystem {
         const w = this.wars.get(String(warId));
         if (!w || w.attackerId !== p.guildId) return "冇呢場你哋發動嘅社戰";
         if (!(await this.hasWarPermission(p))) return "要揸fit人或以上先可以取消社戰";
-        if (w.state === "fighting" || w.state === "done" || w.state === "cancelled") return "呢場社戰已經開打或者完咗，取消唔到";
+        if (w.state === "fighting" || w.state === "assault" || w.state === "done" || w.state === "cancelled") return "呢場社戰已經開打或者完咗，取消唔到";
         w.state = "cancelled";
         this.tell(w.attackerId, `「${w.attackerName}」跟「${w.defenderName}」的社團戰將會取消。`);
         this.tell(w.defenderId, `「${w.attackerName}」跟「${w.defenderName}」的社團戰將會取消。`);
@@ -206,7 +208,19 @@ export class SocietyWarSystem {
             this.tell(w.defenderId, `「${w.attackerName}」跟「${w.defenderName}」的社團戰將會取消。`);
             return "已取消社戰";
         }
-        // 會所未做：守方冇會所總部 → 即時失去勢力範圍（原裝「如沒有會所總部便會即時失去勢力範圍」）
+        // 守方有會所：十點前殺晒會所守衛就贏
+        if (await this.d.clubhouse.hasClubhouse(w.defenderId)) {
+            const n = await this.d.clubhouse.startAssault(w.id, w.defenderId, w.defenderName, w.attackerId);
+            if (n > 0) {
+                w.state = "assault";
+                w.startedAt = Date.now();
+                const msg = `「${w.attackerName}」開始攻打「${w.defenderName}」嘅會所（會所大廈門口 ${n} 個守衛），十點前殺晒就攞到「${w.territoryName}」同會所入面所有物品`;
+                this.tell(w.attackerId, msg);
+                this.tell(w.defenderId, msg);
+                return "開始攻打會所";
+            }
+        }
+        // 守方冇會所總部 → 即時失去勢力範圍（原裝「如沒有會所總部便會即時失去勢力範圍」）
         const t = this.d.territory.getTerritory(w.territoryId);
         if (t && t.ownerGuildId === w.defenderId) this.d.territory.transferTerritory(t, w.attackerId, w.attackerName);
         await this.finish(w, "A", `「${w.defenderName}」冇會所總部，即時失去「${w.territoryName}」`);
@@ -349,6 +363,23 @@ export class SocietyWarSystem {
         await this.finish(w, winner, text);
     }
 
+    /** 攻會所完：約戰方殺晒守衛 → 攞約戰地盤同守方會所倉庫；否則守方守住 */
+    private async finishAssault(w: War, winner: Side): Promise<void> {
+        if (w.state !== "assault") return;
+        w.state = "done";
+        this.d.clubhouse.endAssault(w.id);
+        let text: string;
+        if (winner === "A") {
+            const t = this.d.territory.getTerritory(w.territoryId);
+            if (t && t.ownerGuildId === w.defenderId) this.d.territory.transferTerritory(t, w.attackerId, w.attackerName);
+            const moved = await societyService.moveWarehouse(w.defenderId, w.attackerId);
+            text = `「${w.attackerName}」攻陷「${w.defenderName}」會所，得到「${w.territoryName}」同會所 ${moved} 件物品`;
+        } else {
+            text = `「${w.defenderName}」守住咗會所`;
+        }
+        await this.finish(w, winner, text);
+    }
+
     private async finish(w: War, winner: Side | null, text: string): Promise<void> {
         w.state = "done";
         w.result = text;
@@ -362,7 +393,9 @@ export class SocietyWarSystem {
         const { day, minutes } = hkClock(now);
         for (const w of this.wars.values()) {
             if (w.state === "fighting") this.checkVictory(w, now);
+            if (w.state === "assault" && this.d.clubhouse.assaultCleared(w.id)) void this.finishAssault(w, "A");
             if (ANYTIME) continue; // 測試模式：用 testWarAdvance 推
+            if (w.state === "assault" && (w.day < day || minutes >= W.END_MIN)) void this.finishAssault(w, "D");
             const past = w.day < day;
             if (w.state === "voting" && (past || minutes >= W.VOTE_CLOSE_MIN)) this.settleVotes(w);
             if (w.state === "rejected" && (past || minutes >= W.START_MIN)) {
@@ -383,6 +416,7 @@ export class SocietyWarSystem {
             if (w.state === "voting") this.settleVotes(w);
             else if (w.state === "accepted") this.startBattle(w);
             else if (w.state === "fighting") void this.finishBattle(w, null);
+            else if (w.state === "assault") void this.finishAssault(w, "D");
         }
     }
 }

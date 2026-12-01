@@ -43,6 +43,7 @@ import { savePlayer } from "../data/persistence";
 import { makeOriginalItemById } from "./OriginalItems";
 import { gainExp } from "./OriginalCombat";
 import { leaveSocietyToCitizen } from "./OriginalLaw";
+import { clubhouseInside } from "./OriginalClubhouse";
 
 export class CoreSystemsExtension {
     readonly weaponEnhance = new WeaponEnhanceSystem();
@@ -280,6 +281,8 @@ export class CoreSystemsExtension {
         room.onMessage("societyDeposit", async (client, payload: { itemIndex: number }) => {
             const player = getPlayer(client);
             if (!player || !player.guildId || !player.firebaseUid) return;
+            // 原裝：會所先係儲存物品嘅地方
+            if (!clubhouseInside.has(client.sessionId)) { client.send("notification", "要入咗社團會所先可以用倉庫（會所大廈）"); return; }
             const idx = payload.itemIndex;
             if (idx < 0 || idx >= player.inventory.length) return;
             const item = player.inventory.at(idx)!;
@@ -303,6 +306,7 @@ export class CoreSystemsExtension {
         room.onMessage("societyWithdraw", async (client, payload: { warehouseIndex: number }) => {
             const player = getPlayer(client);
             if (!player || !player.guildId || !player.firebaseUid) return;
+            if (!clubhouseInside.has(client.sessionId)) { client.send("notification", "要入咗社團會所先可以用倉庫（會所大廈）"); return; }
             const result = await societyService.warehouseWithdraw(player.guildId, player.firebaseUid, payload.warehouseIndex);
             if (result.success) {
                 const w = result.item;

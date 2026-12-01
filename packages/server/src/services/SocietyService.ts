@@ -25,10 +25,14 @@ import {
     GuardKind,
     guardPrice,
     GUARD_TIERS,
+    CLUBHOUSE_RULES,
 } from "@gangs-online/shared";
 
 /** 原裝守衛庫入面嘅守衛（招聘咗、未分佈落地盤） */
 export interface PoolGuard { id: string; tier: number; kind: GuardKind; }
+
+/** 原裝社團會所（存喺 society.clubhouse） */
+export interface ClubhouseData { rentedUntil: number; password: string; guards: (PoolGuard & { isDefault?: boolean })[]; }
 
 const GUILDS_PATH = "guilds";
 
@@ -92,7 +96,9 @@ export class SocietyService {
             const doc = snap.data() as ISocietyDoc;
             if (!doc.society) doc.society = JSON.parse(JSON.stringify(DEFAULT_EXTENSION));
             const { write, result } = mutator(doc);
-            if (write) txn.set(ref, { society: doc.society }, { merge: true });
+            // 用 update 成個 society 欄位換走：set(merge) 係深層合併，mutator 入面 delete 咗嘅欄位（例如停租後嘅 clubhouse、
+            // 篡位完嘅 coup）會刪唔走
+            if (write) txn.update(ref, { society: doc.society });
             return result;
         });
     }
@@ -340,6 +346,8 @@ export class SocietyService {
         const result = await this.mutateSociety<Result<{ guard: PoolGuard; price: number; remaining: number }>>(guildId, (doc) => {
             if (!this.checkPermission(doc, userId, 'deploy_guards')) return { write: false, result: { success: false, error: "要揸fit人或以上先可以招聘守衛" } };
             const s = doc.society! as any;
+            // 原裝「在擁有社團會所的情況下，社團頭三級成員可聘請更多NPC作守衞」
+            if (!(s.clubhouse?.rentedUntil > Date.now())) return { write: false, result: { success: false, error: "要有社團會所先可以招聘守衛（會所大廈租用）" } };
             if (s.funds < price) return { write: false, result: { success: false, error: `社團資金唔夠（要 $${price}，得 $${s.funds}）` } };
             s.funds -= price;
             const guard: PoolGuard = { id: `g${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, tier: t, kind };
@@ -371,6 +379,130 @@ export class SocietyService {
             s.guardPool = [...(s.guardPool || []), ...guards];
             return { write: true, result: true };
         });
+    }
+
+    // ==================== 原裝社團會所 ====================
+
+    /** 會所資料；過咗租期就試自動續租（社團資金唔夠就收返，非預設守衛返守衛庫） */
+    async ensureClubhouse(guildId: string): Promise<ClubhouseData | null> {
+        const r = await this.mutateSociety<ClubhouseData | null>(guildId, (doc) => {
+            const s = doc.society! as any;
+            const c: ClubhouseData | undefined = s.clubhouse;
+            if (!c) return { write: false, result: null };
+            const now = Date.now();
+            if (c.rentedUntil > now) return { write: false, result: c };
+            while (c.rentedUntil <= now && s.funds >= CLUBHOUSE_RULES.RENT_PER_WEEK) {
+                s.funds -= CLUBHOUSE_RULES.RENT_PER_WEEK;
+                c.rentedUntil += CLUBHOUSE_RULES.RENT_DAYS * 86400_000;
+            }
+            if (c.rentedUntil > now) return { write: true, result: c };
+            s.guardPool = [...(s.guardPool || []), ...c.guards.filter((g) => !g.isDefault).map(({ id, tier, kind }) => ({ id, tier, kind }))];
+            delete s.clubhouse;
+            return { write: true, result: null };
+        });
+        return r ?? null;
+    }
+
+    /** 租用會所：揸fit人或以上（同守衛權限）；用社團資金；送預設守衛 */
+    async rentClubhouse(guildId: string, userId: string, password: string): Promise<Result<{ rentedUntil: number; remaining: number }>> {
+        const pw = String(password ?? "");
+        if (pw.length < CLUBHOUSE_RULES.PASSWORD_MIN || pw.length > CLUBHOUSE_RULES.PASSWORD_MAX) {
+            return { success: false, error: `密碼要 ${CLUBHOUSE_RULES.PASSWORD_MIN} 至 ${CLUBHOUSE_RULES.PASSWORD_MAX} 個字` };
+        }
+        const result = await this.mutateSociety<Result<{ rentedUntil: number; remaining: number }>>(guildId, (doc) => {
+            if (!this.checkPermission(doc, userId, 'deploy_guards')) return { write: false, result: { success: false, error: "要揸fit人或以上先可以租用會所" } };
+            const s = doc.society! as any;
+            if (s.clubhouse?.rentedUntil > Date.now()) return { write: false, result: { success: false, error: "你哋社團已經有會所" } };
+            if (s.funds < CLUBHOUSE_RULES.RENT_PER_WEEK) return { write: false, result: { success: false, error: `社團資金唔夠（租金 $${CLUBHOUSE_RULES.RENT_PER_WEEK}／${CLUBHOUSE_RULES.RENT_DAYS} 日，得 $${s.funds}）` } };
+            s.funds -= CLUBHOUSE_RULES.RENT_PER_WEEK;
+            const now = Date.now();
+            const guards = Array.from({ length: CLUBHOUSE_RULES.DEFAULT_GUARDS }, (_, i) => ({
+                id: `chd${now.toString(36)}${i}`, tier: CLUBHOUSE_RULES.DEFAULT_GUARD_TIER, kind: "passive" as GuardKind, isDefault: true,
+            }));
+            s.clubhouse = { rentedUntil: now + CLUBHOUSE_RULES.RENT_DAYS * 86400_000, password: pw, guards } as ClubhouseData;
+            return { write: true, result: { success: true, rentedUntil: s.clubhouse.rentedUntil, remaining: s.funds } };
+        });
+        return result ?? { success: false, error: "社團不存在" };
+    }
+
+    async setClubhousePassword(guildId: string, userId: string, password: string): Promise<Result> {
+        const pw = String(password ?? "");
+        if (pw.length < CLUBHOUSE_RULES.PASSWORD_MIN || pw.length > CLUBHOUSE_RULES.PASSWORD_MAX) {
+            return { success: false, error: `密碼要 ${CLUBHOUSE_RULES.PASSWORD_MIN} 至 ${CLUBHOUSE_RULES.PASSWORD_MAX} 個字` };
+        }
+        const result = await this.mutateSociety<Result>(guildId, (doc) => {
+            if (!this.checkPermission(doc, userId, 'deploy_guards')) return { write: false, result: { success: false, error: "要揸fit人或以上先可以改密碼" } };
+            const s = doc.society! as any;
+            if (!s.clubhouse) return { write: false, result: { success: false, error: "你哋社團冇會所" } };
+            s.clubhouse.password = pw;
+            return { write: true, result: { success: true } };
+        });
+        return result ?? { success: false, error: "社團不存在" };
+    }
+
+    /** 停止租用：非預設守衛返守衛庫；倉庫物品保留（下次租返照用） */
+    async stopClubhouse(guildId: string, userId: string): Promise<Result> {
+        const result = await this.mutateSociety<Result>(guildId, (doc) => {
+            if (!this.checkPermission(doc, userId, 'deploy_guards')) return { write: false, result: { success: false, error: "要揸fit人或以上先可以停止租用" } };
+            const s = doc.society! as any;
+            const c: ClubhouseData | undefined = s.clubhouse;
+            if (!c) return { write: false, result: { success: false, error: "你哋社團冇會所" } };
+            s.guardPool = [...(s.guardPool || []), ...c.guards.filter((g) => !g.isDefault).map(({ id, tier, kind }) => ({ id, tier, kind }))];
+            delete s.clubhouse;
+            return { write: true, result: { success: true } };
+        });
+        return result ?? { success: false, error: "社團不存在" };
+    }
+
+    /** 會所守衛：由守衛庫擺入會所（最多 MAX_GUARDS 個，包括預設） */
+    async clubhouseDeployGuard(guildId: string, userId: string, guardId: string): Promise<Result> {
+        const result = await this.mutateSociety<Result>(guildId, (doc) => {
+            if (!this.checkPermission(doc, userId, 'deploy_guards')) return { write: false, result: { success: false, error: "要揸fit人或以上先可以分佈守衛" } };
+            const s = doc.society! as any;
+            const c: ClubhouseData | undefined = s.clubhouse;
+            if (!c || !(c.rentedUntil > Date.now())) return { write: false, result: { success: false, error: "你哋社團冇會所" } };
+            if (c.guards.length >= CLUBHOUSE_RULES.MAX_GUARDS) return { write: false, result: { success: false, error: "會所已有足夠的守衛" } };
+            const pool: PoolGuard[] = s.guardPool || [];
+            const g = pool.find((x) => x.id === guardId);
+            if (!g) return { write: false, result: { success: false, error: "守衛庫冇呢個守衛" } };
+            s.guardPool = pool.filter((x) => x.id !== guardId);
+            c.guards.push({ ...g });
+            return { write: true, result: { success: true } };
+        });
+        return result ?? { success: false, error: "社團不存在" };
+    }
+
+    async clubhouseRecallGuard(guildId: string, userId: string, guardId: string): Promise<Result> {
+        const result = await this.mutateSociety<Result>(guildId, (doc) => {
+            if (!this.checkPermission(doc, userId, 'deploy_guards')) return { write: false, result: { success: false, error: "要揸fit人或以上先可以分佈守衛" } };
+            const s = doc.society! as any;
+            const c: ClubhouseData | undefined = s.clubhouse;
+            const g = c?.guards.find((x) => x.id === guardId);
+            if (!c || !g) return { write: false, result: { success: false, error: "會所冇呢個守衛" } };
+            if (g.isDefault) return { write: false, result: { success: false, error: "會所送嘅守衛撤唔走" } };
+            c.guards = c.guards.filter((x) => x.id !== guardId);
+            s.guardPool = [...(s.guardPool || []), { id: g.id, tier: g.tier, kind: g.kind }];
+            return { write: true, result: { success: true } };
+        });
+        return result ?? { success: false, error: "社團不存在" };
+    }
+
+    /** 攻會所成功：守方會所倉庫所有物品搬去約戰方倉庫（約戰方倉庫滿咗就冇咗） */
+    async moveWarehouse(fromGuildId: string, toGuildId: string): Promise<number> {
+        const items = await this.mutateSociety<ISocietyWarehouseItem[]>(fromGuildId, (doc) => {
+            const s = doc.society!;
+            const all = s.warehouse || [];
+            s.warehouse = [];
+            return { write: all.length > 0, result: all };
+        }) ?? [];
+        if (!items.length) return 0;
+        const moved = await this.mutateSociety<number>(toGuildId, (doc) => {
+            const s = doc.society!;
+            const room = Math.max(0, SOCIETY_CONFIG.WAREHOUSE_CAPACITY - (s.warehouse || []).length);
+            s.warehouse = [...(s.warehouse || []), ...items.slice(0, room)];
+            return { write: true, result: Math.min(room, items.length) };
+        });
+        return moved ?? 0;
     }
 
     // ==================== 社團倉庫 ====================

@@ -28,6 +28,7 @@ import { bankDeposit, bankWithdraw, pawnSell, hospitalTreat, TradeManager } from
 import { routeOriginalChat, deliverVoicemail } from "../systems/OriginalChat"; // 原裝通訊頻道
 import { SocietyFounding } from "../systems/OriginalSocietyFounding"; // 原裝建立社團
 import { SocietyWarSystem } from "../systems/OriginalSocietyWar"; // 原裝社團戰
+import { ClubhouseSystem } from "../systems/OriginalClubhouse"; // 原裝社團會所
 
 export class GameRoom extends Room<GameState> {
     maxClients = 50;
@@ -40,6 +41,7 @@ export class GameRoom extends Room<GameState> {
     private trades!: TradeManager;
     private founding!: SocietyFounding;
     private wars!: SocietyWarSystem;
+    private clubhouse!: ClubhouseSystem;
     private lastPoliceTick = 0;
     private enemyManager!: EnemyManager; // 敵人管理系統
     private progressionSystem!: ProgressionSystem; // 進度系統 (Phase 7)
@@ -96,11 +98,15 @@ export class GameRoom extends Room<GameState> {
         this.founding = new SocietyFounding(this.state.players, () => this.clients,
             (text) => this.broadcast("chat", { sessionId: "SYSTEM", text }));
 
+        // 原裝社團會所
+        this.clubhouse = new ClubhouseSystem(this.state.players, this.state.enemies, (type, msg) => this.broadcast(type, msg));
+
         // 原裝社團戰
         this.wars = new SocietyWarSystem({
             players: this.state.players,
             clients: () => this.clients,
             territory: coreSystems.territory,
+            clubhouse: this.clubhouse,
             announce: (text) => this.broadcast("chat", { sessionId: "SYSTEM", text }),
             teleport: (p, x, z) => { p.x = x; p.z = z; this.broadcast("teleport", { sessionId: p.sessionId, x, z }); },
             sendToHospital: (p) => this.respawnAtHospital(p),
@@ -128,6 +134,7 @@ export class GameRoom extends Room<GameState> {
 
             // Phase 21: 地盤守衛 AI / 練功模式重生
             coreSystems.update();
+            this.clubhouse.update(); // 原裝會所：離開判定、攻會所守衛 AI
 
             // 原裝警察出動（每秒一次）
             const nowMs = Date.now();
@@ -447,6 +454,24 @@ export class GameRoom extends Room<GameState> {
         if (process.env.ENABLE_TEST_TOOLS === "true" || process.env.NODE_ENV !== "production") {
             this.onMessage("testWarAdvance", () => this.wars.testAdvance());
         }
+
+        // 原裝社團會所：租用、進入、改密碼、停租、會所守衛
+        const club = (client: Client, run: (p: Player) => Promise<string> | string) => {
+            const p = this.state.players.get(client.sessionId);
+            if (!p) return;
+            void Promise.resolve(run(p)).then(async (text) => {
+                if (text) client.send("notification", text);
+                client.send("clubhouseInfo", await this.clubhouse.info(p));
+            });
+        };
+        this.onMessage("clubhouseInfo", (client) => club(client, () => ""));
+        this.onMessage("clubhouseRent", (client, m: { password: string }) => club(client, (p) => this.clubhouse.rent(p, m?.password)));
+        this.onMessage("clubhouseEnter", (client, m: { password: string }) => club(client, (p) => this.clubhouse.enter(p, m?.password)));
+        this.onMessage("clubhouseLeave", (client) => club(client, (p) => { this.clubhouse.leave(p); return "離開咗會所"; }));
+        this.onMessage("clubhousePassword", (client, m: { password: string }) => club(client, (p) => this.clubhouse.setPassword(p, m?.password)));
+        this.onMessage("clubhouseStop", (client) => club(client, (p) => this.clubhouse.stop(p)));
+        this.onMessage("clubhouseDeployGuard", (client, m: { guardId: string }) => club(client, (p) => this.clubhouse.deployGuard(p, m?.guardId)));
+        this.onMessage("clubhouseRecallGuard", (client, m: { guardId: string }) => club(client, (p) => this.clubhouse.recallGuard(p, m?.guardId)));
 
         this.onMessage("supportSociety", (client, payload: { name: string }) => {
             const player = this.state.players.get(client.sessionId);
@@ -1532,6 +1557,7 @@ export class GameRoom extends Room<GameState> {
         this.trades?.cancel(client.sessionId, "對方離開咗");
         // 原裝社團戰：離線當敗陣
         if (leavingPlayer) this.wars?.onLeave(leavingPlayer);
+        this.clubhouse?.onLeave(client.sessionId);
 
         if (leavingPlayer) {
             // If player was in combat, end combat for opponent
