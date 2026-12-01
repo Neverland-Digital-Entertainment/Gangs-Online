@@ -64,7 +64,10 @@ export class Player extends Schema {
     @type("number") vp: number = 0;         // 氣
     @type("number") maxVp: number = 0;
     @type("boolean") running: boolean = false; // 原裝行／跑（Alt+Z）；跑步扣氣
-    @type("number") moral: number = 0;      // 善惡值 −9999 至 +9999（原裝；通緝另用 evilValue > 0）
+    @type("number") moral: number = 0;
+    @type("string") society: string = "";   // 原裝：古惑仔所屬預設社團名
+    @type("number") rank: number = 0;       // 原裝職銜級數（古惑仔 0–9、警察 0–14）
+    @type("number") arrests: number = 0;    // 警察拉咗幾多個通緝犯      // 善惡值 −9999 至 +9999（原裝；通緝另用 evilValue > 0）
 
     // Inventory System (Phase 8)
     @type("number") money: number = 0;

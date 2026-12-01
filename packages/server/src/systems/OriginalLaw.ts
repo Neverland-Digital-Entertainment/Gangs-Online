@@ -10,6 +10,7 @@ import { MapSchema } from "@colyseus/schema";
 import { Player, Enemy } from "../rooms/schema/GameState";
 import {
     MORAL_RULES, clampMoral, policeWillChase, maxHpForLevel, streetToWorld,
+    PROFESSION_RULES, POLICE_RANKS,
 } from "@gangs-online/shared";
 
 export const isWanted = (p: Player) => p.evilValue > 0;
@@ -21,6 +22,17 @@ export function markWanted(p: Player): void {
 /** 玩家殺玩家；selfDefense = 死者先出手打兇手。回傳俾兇手嘅通知 */
 export function onPlayerKill(killer: Player, victim: Player, selfDefense: boolean): string | null {
     if (isWanted(victim)) {
+        if (killer.role === "police") {
+            // 原裝：警察捉到一定數量通緝犯可以升級（原裝要考試；暫定每 10 個升一級）
+            killer.arrests += 1;
+            const want = Math.min(POLICE_RANKS.length - 4, Math.floor(killer.arrests / PROFESSION_RULES.POLICE_ARRESTS_PER_RANK));
+            let msg = `你拘捕咗通緝犯 ${victim.name}（累計 ${killer.arrests} 個）`;
+            if (want > killer.rank) {
+                killer.rank = want;
+                msg += `，升做${POLICE_RANKS[killer.rank]}`;
+            }
+            return msg;
+        }
         if (killer.role === "citizen" || !killer.role) {
             const bounty = MORAL_RULES.BOUNTY_PER_LEVEL * Math.max(1, victim.level);
             killer.money += bounty;
@@ -29,6 +41,8 @@ export function onPlayerKill(killer: Player, victim: Player, selfDefense: boolea
         return null;
     }
     if (selfDefense) return `自衛：${victim.name} 先打你，唔使負責`;
+    // 原裝：古惑仔殺古惑仔唔會紅名（只係殺非古惑仔先紅名）
+    if (killer.role === "triad" && victim.role === "triad") return null;
     killer.moral = clampMoral(killer.moral - MORAL_RULES.KILL_PENALTY);
     markWanted(killer);
     return `你殺咗無辜嘅 ${victim.name}！善惡值 −${MORAL_RULES.KILL_PENALTY}（${killer.moral}），被通緝`;

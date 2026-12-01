@@ -1,6 +1,6 @@
 import { Room, Client } from "colyseus";
 import { GameState, Player, Item, Enemy } from "./schema/GameState";
-import { IPlayerInput, GAME_CONSTANTS, EntityType, getRankTitle, IQuestDef, ChatMessageType, IChatMessage, EVIL_VALUE_CONSTANTS, IPurchaseRequest, IPurchaseResponse, DEATH_CONSTANTS, RUN_SECONDS } from "@gangs-online/shared";
+import { IPlayerInput, GAME_CONSTANTS, EntityType, getRankTitle, IQuestDef, ChatMessageType, IChatMessage, EVIL_VALUE_CONSTANTS, IPurchaseRequest, IPurchaseResponse, DEATH_CONSTANTS, RUN_SECONDS, PROFESSION_RULES } from "@gangs-online/shared";
 import { EnemyManager } from "../systems/EnemyManager";
 import { ProgressionSystem } from "../systems/ProgressionSystem";
 import { LootSystem } from "../systems/LootSystem"; // Phase 8
@@ -116,6 +116,7 @@ export class GameRoom extends Room<GameState> {
                 this.policeDispatch.tick(nowMs);
                 this.dangerZones?.tick(nowMs);
                 this.tickRunning();
+                this.tickPoliceSalary(nowMs);
             }
 
             // 死亡總掣：任何死因（PvP、敵人、守衛、巡邏 AI…）HP 跌到 0 都會喺呢度處理，
@@ -510,6 +511,11 @@ export class GameRoom extends Room<GameState> {
 
             if (player && loot && player.hp > 0) {
                 // 檢查距離
+                // 原裝：警察唔可以執地上嘅物品
+                if (player.role === "police") {
+                    client.send("notification", "警察唔可以執地上嘅嘢");
+                    return;
+                }
                 if (this.lootSystem.isInPickupRange(player.x, player.z, loot.x, loot.z)) {
                     // 添加到背包
                     if (loot.item.type === 'currency') {
@@ -652,6 +658,11 @@ export class GameRoom extends Room<GameState> {
             const player = this.state.players.get(client.sessionId);
             console.log("📋 [Server] Player found:", player ? player.name : "NOT FOUND");
             if (player && player.hp > 0) {
+                // 原裝轉職任務（tb_ 開頭）：暫時喺邊度都接得（未擺社團大佬／警署 NPC）
+                if (typeof questId === "string" && questId.startsWith("tb_")) {
+                    this.questManager.acceptQuest(client, player, questId);
+                    return;
+                }
                 // 檢查是否靠近任務 NPC
                 const questNpc = this.state.enemies.get("npc_quest");
                 console.log("📋 [Server] questNpc:", questNpc ? `found at (${questNpc.x}, ${questNpc.z})` : "NOT FOUND");
@@ -665,7 +676,7 @@ export class GameRoom extends Room<GameState> {
                         this.questManager.acceptQuest(client, player, questId);
                     } else {
                         console.log("📋 [Server] Too far from NPC!");
-                        client.send("notification", "離浩南哥太遠了！");
+                        client.send("notification", "離任務 NPC 太遠了！");
                     }
                 } else {
                     console.log("📋 [Server] ERROR: npc_quest not found in enemies!");
@@ -677,6 +688,11 @@ export class GameRoom extends Room<GameState> {
         this.onMessage("completeQuest", (client) => {
             const player = this.state.players.get(client.sessionId);
             if (player && player.hp > 0) {
+                // 原裝轉職任務：暫時喺邊度都交得
+                if (player.activeQuest?.id?.startsWith("tb_")) {
+                    this.questManager.completeQuest(client, player, (type, data) => this.broadcast(type, data));
+                    return;
+                }
                 // 檢查是否靠近任務 NPC
                 const questNpc = this.state.enemies.get("npc_quest");
                 if (questNpc) {
@@ -688,7 +704,7 @@ export class GameRoom extends Room<GameState> {
                             this.broadcast(type, data)
                         );
                     } else {
-                        client.send("notification", "離浩南哥太遠了！");
+                        client.send("notification", "離任務 NPC 太遠了！");
                     }
                 }
             }
@@ -948,6 +964,12 @@ export class GameRoom extends Room<GameState> {
                 return;
             }
 
+            // 原裝：警察只可以攻擊通緝犯
+            if (attacker.role === "police" && !this.evilValueSystem.isWanted(target)) {
+                client.send("notification", "警察只可以攻擊通緝犯");
+                return;
+            }
+
             // 原裝：殺人先通緝；記低邊個先出手，被打者反殺算自衛
             if (!this.evilValueSystem.isWanted(target)) {
                 this.aggressions.set(`${target.sessionId}|${attacker.sessionId}`, Date.now() + 60_000);
@@ -1111,6 +1133,21 @@ export class GameRoom extends Room<GameState> {
             } else if (p.vp < p.maxVp) {
                 p.vp = Math.min(p.maxVp, p.vp + p.maxVp / 60);
             }
+        });
+    }
+
+    /** 原裝：警察有定時薪金（暫定每 30 分鐘發 等級 × $50） */
+    private lastSalary = new Map<string, number>();
+    private tickPoliceSalary(now: number): void {
+        this.state.players.forEach((p, sid) => {
+            if (p.role !== "police") return;
+            const last = this.lastSalary.get(sid);
+            if (last === undefined) { this.lastSalary.set(sid, now); return; }
+            if (now - last < PROFESSION_RULES.POLICE_SALARY_INTERVAL_MS) return;
+            this.lastSalary.set(sid, now);
+            const pay = PROFESSION_RULES.POLICE_SALARY_PER_LEVEL * Math.max(1, p.level);
+            p.money += pay;
+            this.clients.find((c) => c.sessionId === sid)?.send("notification", `出糧：警察薪金 $${pay}`);
         });
     }
 

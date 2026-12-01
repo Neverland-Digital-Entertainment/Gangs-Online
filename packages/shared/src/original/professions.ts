@@ -1,0 +1,52 @@
+/**
+ * 原裝職業（Old_GDD/GamePlay.htm「職業」）：普通市民（開始）、古惑仔、警察
+ *
+ * - 古惑仔、警察要做任務先轉；轉咗唔可以再轉
+ * - 古惑仔：入預設社團（原裝係五大社團各自嘅入會劇情）；殺非古惑仔玩家或 NPC 先紅名；職銜 10 級
+ * - 警察：只可以攻擊通緝犯；唔可以執地上嘢；只可以用警棍、警鎗；有定時薪金；職銜 15 級
+ *
+ * 原裝社團名（洪興、東英…）係《古惑仔》漫畫授權內容，Gangs Online 唔可以用，換咗原創名（見問題清單）。
+ */
+export type Profession = "citizen" | "triad" | "police";
+
+export const PROFESSION_NAMES: Record<Profession, string> = { citizen: "普通市民", triad: "古惑仔", police: "警察" };
+
+/** 五個預設社團（原裝五大社團嘅位置；名係原創） */
+export const DEFAULT_SOCIETIES = [
+    { id: "yiwo", name: "義和社" },
+    { id: "donglyun", name: "東聯社" },
+    { id: "hungsing", name: "鴻勝堂" },
+    { id: "fukyi", name: "福義會" },
+    { id: "seihoi", name: "四海幫" },
+] as const;
+
+/** 原裝古惑仔職銜（低 → 高）同人數上限（每個社團）；0 = 唔限 */
+export const TRIAD_RANKS = [
+    { name: "會員", limit: 0 }, { name: "合子", limit: 200 }, { name: "三索", limit: 100 },
+    { name: "草頭", limit: 60 }, { name: "金牌打手", limit: 30 }, { name: "揸fit人", limit: 12 },
+    { name: "紅花帥", limit: 6 }, { name: "白先生", limit: 3 }, { name: "管數人", limit: 2 }, { name: "龍頭", limit: 1 },
+] as const;
+
+/** 原裝警察職銜（低 → 高）；最高三級原裝由 GM／指定玩家擔任 */
+export const POLICE_RANKS = [
+    "警員", "高級警員", "警長", "警署警長", "見習督察", "督察", "高級督察", "總督察",
+    "警司", "高級警司", "總警司", "警務處助理處長", "警務處高級助理處長", "副警務署長", "警務署長",
+] as const;
+
+/** 警察可以用嘅武器（原裝：警棍、警鎗） */
+export const POLICE_WEAPONS = new Set(["tb_60008", "tb_70010", "tb_70029", "tb_70038"]);
+
+export const PROFESSION_RULES = {
+    // ---- 暫定 ----
+    POLICE_SALARY_PER_LEVEL: 50,          // 警察薪金：每 SALARY_INTERVAL 發 等級 × $50
+    POLICE_SALARY_INTERVAL_MS: 30 * 60_000,
+    POLICE_ARRESTS_PER_RANK: 10,          // 每拉 10 個通緝犯升一級（原裝要考試，未做）
+    POLICE_MIN_MORAL: 0,                  // 投考警隊要善惡值 ≥ 0、冇通緝
+} as const;
+
+/** 顯示用稱號 */
+export function professionTitle(role: string, rank: number, citizenTitleText: string): string {
+    if (role === "triad") return TRIAD_RANKS[Math.min(Math.max(rank, 0), TRIAD_RANKS.length - 1)].name;
+    if (role === "police") return POLICE_RANKS[Math.min(Math.max(rank, 0), POLICE_RANKS.length - 1)];
+    return citizenTitleText;
+}

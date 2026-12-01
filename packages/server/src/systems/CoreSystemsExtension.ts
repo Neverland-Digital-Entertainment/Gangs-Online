@@ -28,6 +28,7 @@ import {
     getWeaponDisplayName,
     WEAPON_ENHANCE_CONFIG,
     maxHpForLevel,
+    expToLevelUp,
 } from "@gangs-online/shared";
 import { WeaponEnhanceSystem } from "./WeaponEnhanceSystem";
 import { TerritorySystem } from "./TerritorySystem";
@@ -36,6 +37,7 @@ import { ProgressionSystem } from "./ProgressionSystem";
 import { societyService } from "../services/SocietyService";
 import { savePlayer } from "../data/persistence";
 import { makeOriginalItemById } from "./OriginalItems";
+import { gainExp } from "./OriginalCombat";
 
 export class CoreSystemsExtension {
     readonly weaponEnhance = new WeaponEnhanceSystem();
@@ -396,9 +398,18 @@ export class CoreSystemsExtension {
             client.send("notification", "測試套件已發放：唐刀 x1、強化石 x20、$100,000、原裝小刀／白布鞋／暖內衣／近視眼鏡、餅乾 x3、可樂");
         });
 
+        // 測試工具：直接升到指定等級（原裝經驗表；能力點照計，要自己分配）
+        room.onMessage("testSetLevel", (client, input: { level: number }) => {
+            const player = getPlayer(client);
+            const lv = Math.floor(Number(input?.level));
+            if (!player || !(lv > player.level) || lv > 300) return;
+            gainExp(player, expToLevelUp(lv - 1) - player.xp);
+            client.send("notification", `測試：升到 Lv${player.level}`);
+        });
+
         // 測試工具：在玩家附近生成 5 隻練功用敵人（現有地圖出生點離原點極遠，舊生成邏輯不適用）
         let testEnemyCounter = 0;
-        room.onMessage("spawnTestEnemies", (client) => {
+        room.onMessage("spawnTestEnemies", (client, input?: { level?: number }) => {
             const player = getPlayer(client);
             if (!player) return;
             for (let i = 0; i < 5; i++) {
@@ -410,7 +421,8 @@ export class CoreSystemsExtension {
                 enemy.z = player.z + Math.sin(angle) * 15;
                 enemy.name = "街頭混混";
                 // 原裝：同玩家同級嘅標準角色（HP 按原裝等級表）
-                enemy.level = player.level;
+                // 可以指定等級（測試用），否則同玩家同級
+                enemy.level = Math.max(1, Math.floor(Number(input?.level)) || player.level);
                 enemy.maxHp = maxHpForLevel(enemy.level);
                 enemy.hp = enemy.maxHp;
                 enemy.type = "enemy";

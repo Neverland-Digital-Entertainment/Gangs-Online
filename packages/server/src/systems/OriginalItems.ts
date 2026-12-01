@@ -10,7 +10,7 @@
 import { Player, Item } from "../rooms/schema/GameState";
 import {
     ORIGINAL_ITEMS, OriginalItem, EquipSlot, EQUIP_SLOTS, EQUIP_SLOT_NAMES,
-    originalItem, equipSlotOf, itemTypeOf, weightOf, maxWeight, ITEM_STYLE,
+    originalItem, equipSlotOf, itemTypeOf, weightOf, maxWeight, ITEM_STYLE, POLICE_WEAPONS,
 } from "@gangs-online/shared";
 
 let itemSeq = 0;
@@ -87,6 +87,7 @@ export function equipItem(p: Player, index: number, onRemoved: (i: number) => vo
     const slot = equipSlotOf(def);
     if (!slot) return `${def.name} 唔可以裝備`;
     if ((def.lv ?? 0) > p.level) return `${def.name} 要 Lv${def.lv} 先用得（你 Lv${p.level}）`;
+    if (slot === "weapon" && p.role === "police" && !POLICE_WEAPONS.has(def.id)) return "警察只可以用警棍、警鎗";
 
     const incoming = cloneItem(it);
     p.inventory.deleteAt(index);

@@ -13,7 +13,7 @@ import { Room } from "colyseus.js";
 import {
     attackPower, defencePower, maxWeight, CombatStats,
     originalItem, equipSlotOf, describeStats, weightOf, EQUIP_SLOTS, EQUIP_SLOT_NAMES, OriginalItem,
-    citizenTitle,
+    citizenTitle, professionTitle, PROFESSION_NAMES, DEFAULT_SOCIETIES,
 } from "@gangs-online/shared";
 
 const PANEL_BASE = `
@@ -165,7 +165,8 @@ export class OriginalStatusUI {
             ${this.row("氣", `${Math.round(p.vp)} / ${p.maxVp}`)}
             ${this.row("經驗", `${p.xp} / ${p.maxXp}`)}
             ${this.row("現金", `$${p.money}`)}
-            ${this.row("稱號", citizenTitle(p.moral ?? 0))}
+            ${this.row("職業", `${PROFESSION_NAMES[(p.role || "citizen") as keyof typeof PROFESSION_NAMES] ?? p.role}${p.society ? `（${esc(p.society)}）` : ""}`)}
+            ${this.row("稱號", professionTitle(p.role || "citizen", p.rank ?? 0, citizenTitle(p.moral ?? 0)))}
             ${this.row("善惡值", `<span style="color:${(p.moral ?? 0) < 0 ? "#ff6666" : "#eee"}">${p.moral ?? 0}</span>${p.evilValue > 0 ? ` <b style="color:#ff4444">通緝中</b>` : ""}`)}
             ${this.row("負重", `<span style="color:${carried > limit ? "#ff6666" : "#eee"}">${carried} / ${limit}</span>`)}
             <hr style="border-color:#444;margin:8px 0;">
@@ -176,6 +177,7 @@ export class OriginalStatusUI {
             <hr style="border-color:#444;margin:8px 0;">
             <b style="color:#FFD700;">裝備</b>
             ${equipRows}
+            ${this.questSection(p)}
         `;
         this.statusPanel.querySelectorAll<HTMLButtonElement>("button[data-stat]").forEach((b) => {
             b.onclick = () => this.room.send("allocateStat", { stat: b.dataset.stat, amount: 1 });
@@ -183,6 +185,28 @@ export class OriginalStatusUI {
         this.statusPanel.querySelectorAll<HTMLButtonElement>("button[data-unequip]").forEach((b) => {
             b.onclick = () => this.room.send("unequipItem", { slot: b.dataset.unequip });
         });
+        this.statusPanel.querySelectorAll<HTMLButtonElement>("button[data-quest]").forEach((b) => {
+            b.onclick = () => this.room.send("acceptQuest", b.dataset.quest);
+        });
+        this.statusPanel.querySelectorAll<HTMLButtonElement>("button[data-qact]").forEach((b) => {
+            b.onclick = () => this.room.send(b.dataset.qact === "done" ? "completeQuest" : "abandonQuest");
+        });
+    }
+
+    /** 任務進度；市民未有任務就列原裝轉職任務（入會、投考警隊） */
+    private questSection(p: any): string {
+        const q = p.activeQuest;
+        if (q && q.id) {
+            return `<hr style="border-color:#444;margin:8px 0;"><b style="color:#FFD700;">任務</b>
+                ${this.row(esc(q.name), `${q.currentCount} / ${q.requiredCount}`)}
+                <div style="text-align:right;">${q.completed ? `<button data-qact="done" style="${BTN}">交任務</button>` : ""}
+                <button data-qact="quit" style="${BTN_DARK}">放棄</button></div>`;
+        }
+        if ((p.role || "citizen") !== "citizen") return "";
+        const rows = DEFAULT_SOCIETIES.map((s) =>
+            `<div style="display:flex;justify-content:space-between;margin:3px 0;"><span>入會：${s.name}</span><button data-quest="tb_join_${s.id}" style="${BTN}">接受</button></div>`).join("");
+        return `<hr style="border-color:#444;margin:8px 0;"><b style="color:#FFD700;">轉職（轉咗唔可以再轉）</b>${rows}
+            <div style="display:flex;justify-content:space-between;margin:3px 0;"><span>投考警隊</span><button data-quest="tb_join_police" style="${BTN}">接受</button></div>`;
     }
 
     private renderInventory(p: any): void {

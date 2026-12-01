@@ -1,6 +1,7 @@
 import { Client } from "colyseus";
 import { Player, Quest } from "../rooms/schema/GameState";
-import { IQuestDef, getRankTitle } from "@gangs-online/shared";
+import { IQuestDef, PROFESSION_RULES, PROFESSION_NAMES } from "@gangs-online/shared";
+import { gainExp } from "./OriginalCombat";
 // 使用 TypeScript resolveJsonModule 從外部 JSON 文件加載任務數據
 import questData from "../data/quests.json";
 
@@ -70,6 +71,16 @@ export class QuestManager {
             client.send("notification", "你已經有進行中的任務了！");
             return false;
         }
+        // 原裝轉職任務：只限指定職業接（轉咗唔可以再轉）
+        const role = player.role || "citizen";
+        if (questDef.requireRole && questDef.requireRole !== role) {
+            client.send("notification", `呢個任務只限${PROFESSION_NAMES[questDef.requireRole]}，你係${PROFESSION_NAMES[role as keyof typeof PROFESSION_NAMES] ?? role}`);
+            return false;
+        }
+        if (questDef.grantRole === "police" && (player.moral < PROFESSION_RULES.POLICE_MIN_MORAL || player.evilValue > 0)) {
+            client.send("notification", "警隊唔收有案底嘅人（善惡值要 0 或以上、冇通緝）");
+            return false;
+        }
 
         // 創建新的任務狀態
         const newQuest = new Quest();
@@ -120,7 +131,7 @@ export class QuestManager {
 
             if (player.activeQuest.currentCount >= player.activeQuest.requiredCount) {
                 player.activeQuest.completed = true;
-                client.send("notification", "任務目標達成！返回找浩南哥。");
+                client.send("notification", "任務目標達成！返去交任務。");
                 console.log(`✅ Quest completed: ${player.activeQuest.name}`);
             } else {
                 client.send(
@@ -163,24 +174,22 @@ export class QuestManager {
         const xpGained = quest.rewardXp;
         const moneyGained = quest.rewardMoney;
 
-        player.xp += xpGained;
         player.money += moneyGained;
 
-        // 檢查升級
-        let newLevel: number | null = null;
-        if (player.xp >= player.maxXp) {
-            player.xp -= player.maxXp;
-            player.level++;
-            player.maxXp = Math.floor(player.maxXp * 1.5);
-            player.maxHp += 20;
-            player.hp = player.maxHp;
-            newLevel = player.level;
+        // 原裝累計經驗表同升級
+        const newLevel = gainExp(player, xpGained);
+        if (newLevel !== null) {
+            broadcast("chat", { sessionId: "SYSTEM", text: `🎉 ${player.name} 升到 Lv${newLevel}！` });
+        }
 
-            const newTitle = getRankTitle(newLevel);
-            broadcast("chat", {
-                sessionId: "SYSTEM",
-                text: `${player.name} 升職了！現在是 ${newTitle} (Lv${newLevel})`,
-            });
+        // 原裝轉職：古惑仔入預設社團（由會員做起）、警察由警員做起
+        if (questDef?.grantRole && (player.role || "citizen") === "citizen") {
+            player.role = questDef.grantRole;
+            player.rank = 0;
+            player.society = questDef.grantRole === "triad" ? (questDef.grantSociety ?? "") : "";
+            const what = questDef.grantRole === "triad" ? `加入咗${player.society}，由會員做起` : "加入咗警隊，由警員做起";
+            client.send("notification", `你${what}！`);
+            broadcast("chat", { sessionId: "SYSTEM", text: `${player.name} ${what}` });
         }
 
         client.send("notification", `任務完成！獲得 $${moneyGained}, ${xpGained}XP`);

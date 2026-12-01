@@ -186,6 +186,10 @@ export interface IQuestDef {
         itemId?: string;
     };
     nextQuestId?: string;
+    // 原裝轉職任務：完成後轉職業（古惑仔要指定預設社團）；requireRole = 邊個職業先接得
+    grantRole?: 'triad' | 'police';
+    grantSociety?: string;
+    requireRole?: 'citizen' | 'triad' | 'police';
 }
 
 /**
@@ -786,3 +790,4 @@ export * from "./original/items.js";
 export * from "./original/morality.js";
 export * from "./original/dangerZones.js";
 export * from "./original/economy.js";
+export * from "./original/professions.js";
