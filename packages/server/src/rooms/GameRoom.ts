@@ -26,6 +26,7 @@ import { onPlayerKill, onNpcKill, PoliceDispatch } from "../systems/OriginalLaw"
 import { DangerZoneSystem } from "../systems/OriginalDangerZones"; // 原裝禁區
 import { bankDeposit, bankWithdraw, pawnSell, hospitalTreat, TradeManager } from "../systems/OriginalEconomy"; // 原裝銀行、大押、醫院、交易
 import { routeOriginalChat, deliverVoicemail } from "../systems/OriginalChat"; // 原裝通訊頻道
+import { SocietyFounding } from "../systems/OriginalSocietyFounding"; // 原裝建立社團
 
 export class GameRoom extends Room<GameState> {
     maxClients = 50;
@@ -36,6 +37,7 @@ export class GameRoom extends Room<GameState> {
     private policeDispatch!: PoliceDispatch;
     private dangerZones!: DangerZoneSystem;
     private trades!: TradeManager;
+    private founding!: SocietyFounding;
     private lastPoliceTick = 0;
     private enemyManager!: EnemyManager; // 敵人管理系統
     private progressionSystem!: ProgressionSystem; // 進度系統 (Phase 7)
@@ -88,6 +90,10 @@ export class GameRoom extends Room<GameState> {
         // 初始化監獄系統 (Phase 14)
         this.prisonSystem = new PrisonSystem(this.evilValueSystem);
 
+        // 原裝建立社團
+        this.founding = new SocietyFounding(this.state.players, () => this.clients,
+            (text) => this.broadcast("chat", { sessionId: "SYSTEM", text }));
+
         // 原裝交易
         this.trades = new TradeManager(this.state.players, (sid) => this.clients.find((c) => c.sessionId === sid),
             (p, i) => coreSystems.weaponEnhance.onInventoryRemoved(p, i));
@@ -118,6 +124,7 @@ export class GameRoom extends Room<GameState> {
                 this.dangerZones?.tick(nowMs);
                 this.tickRunning();
                 this.tickPoliceSalary(nowMs);
+                void this.founding.tick(nowMs);
             }
 
             // 死亡總掣：任何死因（PvP、敵人、守衛、巡邏 AI…）HP 跌到 0 都會喺呢度處理，
@@ -386,37 +393,20 @@ export class GameRoom extends Room<GameState> {
         });
 
         // --- Phase 13: Guild Handlers ---
-        this.onMessage("createGuild", async (client, payload: { name: string }) => {
-            console.log(`[GameRoom] createGuild 收到請求: name=${payload.name}`);
+        // 原裝建立社團：Lv70 籌組 → 24 小時內 20 人支持 → 時間到先結算（見 OriginalSocietyFounding）
+        this.onMessage("createGuild", (client, payload: { name: string }) => {
             const player = this.state.players.get(client.sessionId);
-            if (!player) {
-                console.log(`[GameRoom] createGuild 失敗: 找不到玩家`);
-                client.send("notification", "請先登入才能創建幫會");
-                return;
-            }
-            if (!player.firebaseUid) {
-                console.log(`[GameRoom] createGuild 失敗: 玩家沒有 firebaseUid`);
-                client.send("notification", "請先登入才能創建幫會");
-                return;
-            }
-
-            console.log(`[GameRoom] createGuild 呼叫 GuildService: userId=${player.firebaseUid}`);
-            const result = await guildService.createGuild(payload.name, player.firebaseUid);
-            console.log(`[GameRoom] createGuild 結果:`, result);
-
-            if (result.success && result.guildId) {
-                player.guildId = result.guildId;
-                player.guildName = payload.name;
-                client.send("notification", `幫會「${payload.name}」創建成功！你現在是龍頭！`);
-                client.send("guildUpdate", { guildId: result.guildId, guildName: payload.name, role: "龍頭" });
-
-                // 儲存更新
-                if (player.firebaseUid) {
-                    savePlayer(player, player.firebaseUid);
-                }
-            } else {
-                client.send("notification", result.error || "創建幫會失敗");
-            }
+            if (!player) return;
+            const err = this.founding.start(player, payload?.name);
+            client.send("notification", err ?? `開始籌組「${payload?.name}」，等人支持`);
+        });
+        this.onMessage("supportSociety", (client, payload: { name: string }) => {
+            const player = this.state.players.get(client.sessionId);
+            if (!player) return;
+            client.send("notification", this.founding.support(player, payload?.name));
+        });
+        this.onMessage("societyFoundingList", (client) => {
+            client.send("societyFoundingList", this.founding.list());
         });
 
         this.onMessage("joinGuild", async (client, payload: { guildId: string }) => {

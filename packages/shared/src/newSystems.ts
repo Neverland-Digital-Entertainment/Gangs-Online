@@ -143,8 +143,10 @@ export const SOCIETY_ROLE_LIMITS: Record<SocietyRole, number> = {
 
 /** 社團系統數值設定 */
 export const SOCIETY_CONFIG = {
-    CREATE_MIN_LEVEL: 5,          // 建立社團的玩家等級門檻
-    CREATE_GOLD_COST: 10000,      // 建立社團的金幣費用
+    CREATE_MIN_LEVEL: 70,         // 原裝：建立社團要 Lv70
+    CREATE_GOLD_COST: 0,          // 原裝冇開團費，改為成立時每位成員俾 20% 總財產（見 server OriginalSocietyFounding）
+    CREATE_SUPPORTERS: 20,        // 原裝：24 小時內要 20 位玩家支持
+    CREATE_WINDOW_HOURS: 24,
     GOLD_PER_CONTRIBUTION: 100,   // 捐獻 100 金 = 1 貢獻度
     MAX_SOCIETY_LEVEL: 5,
     // 社團升級所需累計經驗（成員總貢獻 + 佔地貢獻），index = 目前等級-1 → 升下一級

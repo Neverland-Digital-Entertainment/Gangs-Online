@@ -32,6 +32,10 @@ export class GuildSystem {
     // 是否正在等待幫會列表刷新（用戶手動點擊刷新按鈕時設為 true）
     private pendingGuildListRefresh: boolean = false;
 
+    // 原裝建立社團：籌組緊嘅社團（等人支持）
+    private foundingList: { name: string; founderName: string; supporters: number; needed: number; secondsLeft: number }[] = [];
+    private pendingFoundingRefresh: boolean = false;
+
     constructor(room: Room, uiTexture: GUI.AdvancedDynamicTexture) {
         this.room = room;
         this.uiTexture = uiTexture;
@@ -84,6 +88,15 @@ export class GuildSystem {
             // 只有用戶手動刷新時才刷新 popup
             if (this.pendingGuildListRefresh && this.refreshPopupCallback) {
                 this.pendingGuildListRefresh = false;
+                this.refreshPopupCallback();
+            }
+        });
+
+        // 原裝建立社團：籌組緊嘅社團列表
+        this.room.onMessage("societyFoundingList", (list: GuildSystem["foundingList"]) => {
+            this.foundingList = Array.isArray(list) ? list : [];
+            if (this.pendingFoundingRefresh && this.refreshPopupCallback) {
+                this.pendingFoundingRefresh = false;
                 this.refreshPopupCallback();
             }
         });
@@ -227,7 +240,7 @@ export class GuildSystem {
 
         // === 創建幫會區塊 ===
         const createTitle = new GUI.TextBlock();
-        createTitle.text = "創建新幫會";
+        createTitle.text = "籌組新社團（原裝：Lv70，24 小時內要 20 人支持）";
         createTitle.color = "#FFD700";
         createTitle.fontSize = 14;
         createTitle.height = "25px";
@@ -254,7 +267,7 @@ export class GuildSystem {
         controls.push(nameInput);
 
         // 創建按鈕
-        const createBtn = GUI.Button.CreateSimpleButton("createGuildBtn", "創建幫會");
+        const createBtn = GUI.Button.CreateSimpleButton("createGuildBtn", "開始籌組");
         createBtn.width = "120px";
         createBtn.height = "35px";
         createBtn.color = "white";
@@ -281,6 +294,59 @@ export class GuildSystem {
             }
         });
         controls.push(createBtn);
+
+        const foundNote = new GUI.TextBlock();
+        foundNote.text = "成立嗰陣，你同每位支持者都要俾 20% 總財產做社團資金";
+        foundNote.color = "#888888";
+        foundNote.fontSize = 11;
+        foundNote.height = "20px";
+        controls.push(foundNote);
+
+        // === 籌組緊嘅社團（支持）===
+        this.room.send("societyFoundingList");
+        const foundTitle = new GUI.TextBlock();
+        foundTitle.text = "籌組緊嘅社團";
+        foundTitle.color = "#e67e22";
+        foundTitle.fontSize = 14;
+        foundTitle.height = "25px";
+        foundTitle.top = "10px";
+        controls.push(foundTitle);
+        if (this.foundingList.length === 0) {
+            const none = new GUI.TextBlock();
+            none.text = "暫時冇人籌組";
+            none.color = "#666666";
+            none.fontSize = 12;
+            none.height = "22px";
+            controls.push(none);
+        }
+        for (const f of this.foundingList.slice(0, 5)) {
+            const row = new GUI.StackPanel();
+            row.isVertical = false;
+            row.height = "32px";
+            row.width = "90%";
+            const label = new GUI.TextBlock();
+            const h = Math.floor(f.secondsLeft / 3600), m = Math.floor((f.secondsLeft % 3600) / 60);
+            label.text = `${f.name}（${f.founderName}）${f.supporters}/${f.needed} 人，剩 ${h > 0 ? `${h} 小時 ` : ""}${m} 分`;
+            label.color = "white";
+            label.fontSize = 12;
+            label.width = "260px";
+            label.textHorizontalAlignment = GUI.Control.HORIZONTAL_ALIGNMENT_LEFT;
+            row.addControl(label);
+            const supportBtn = GUI.Button.CreateSimpleButton(`support_${f.name}`, "支持");
+            supportBtn.width = "60px";
+            supportBtn.height = "28px";
+            supportBtn.color = "white";
+            supportBtn.background = "#e67e22";
+            supportBtn.fontSize = 12;
+            supportBtn.cornerRadius = 5;
+            supportBtn.onPointerClickObservable.add(() => {
+                this.room.send("supportSociety", { name: f.name });
+                this.pendingFoundingRefresh = true;
+                setTimeout(() => this.room.send("societyFoundingList"), 300);
+            });
+            row.addControl(supportBtn);
+            controls.push(row);
+        }
 
         // === 分隔線 ===
         const separator = new GUI.Rectangle();
@@ -330,7 +396,9 @@ export class GuildSystem {
         refreshBtn.onPointerClickObservable.add(() => {
             // 設置標記，讓收到回應時刷新 popup
             this.pendingGuildListRefresh = true;
+            this.pendingFoundingRefresh = true;
             this.room.send("getGuildList");
+            this.room.send("societyFoundingList");
         });
         controls.push(refreshBtn);
 
