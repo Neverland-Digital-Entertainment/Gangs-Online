@@ -142,10 +142,24 @@ export class Enemy extends Schema implements IEnemyData {
 }
 
 /**
+ * 原裝禁區：每段時間有幾個區域變禁區，有警察把守，入去會被捕
+ */
+export class DangerZone extends Schema {
+    @type("string") id: string = "";
+    @type("string") name: string = "";
+    @type("number") x: number = 0;
+    @type("number") z: number = 0;
+    @type("number") radius: number = 15;
+    @type("boolean") active: boolean = false;
+    @type("number") until: number = 0; // 今輪禁區幾時完（毫秒時間戳）
+}
+
+/**
  * Game State - 包含所有玩家、敵人和戰利品 (Phase 8)
  */
 export class GameState extends Schema {
     @type({ map: Player }) players = new MapSchema<Player>();
     @type({ map: Enemy }) enemies = new MapSchema<Enemy>();
     @type({ map: Loot }) lootItems = new MapSchema<Loot>();
+    @type({ map: DangerZone }) dangerZones = new MapSchema<DangerZone>();
 }

@@ -16,6 +16,7 @@ import { DialogueSystem } from "./ui/DialogueSystem"; // Phase 16-2: 對話系�
 import { QuestBlueprintUI } from "./ui/QuestBlueprintUI"; // Phase 20: 藍圖任務 UI
 import { CoreSystemsUI } from "./ui/CoreSystemsUI"; // Phase 21: 武器升級/社團/地盤/組隊 UI
 import { OriginalStatusUI } from "./ui/OriginalStatusUI"; // 原裝狀態欄 + 戰鬥字
+import { DangerZoneRenderer } from "./ui/DangerZoneRenderer"; // 原裝禁區
 // Phase 9.1: InventorySystem UI 已移除，金錢改為在 HUD 顯示
 // Phase 10.1: ShopSystem 已整合到 HUDManager 的 Popup 系統
 import { HUDManager } from "./systems/HUDManager"; // Phase 9.1
@@ -233,6 +234,9 @@ const createScene = async (loginResult: LoginResult): Promise<BABYLON.Scene> => 
         const statusUI = new OriginalStatusUI(room, scene, camera, (id) =>
             playerManager.getEntity(id)?.mesh.position ?? enemyManager.getEntity(id)?.mesh.position ?? null);
         if (hudManager) hudManager.onCharacterButton = () => statusUI.toggle();
+
+        // 原裝禁區：地上紅圈
+        new DangerZoneRenderer(room, scene);
 
         // Phase 16-3: 連接對話系統和商店系統
         dialogueSystem.setOnOpenShop((npcId, shopId, npcName) => {

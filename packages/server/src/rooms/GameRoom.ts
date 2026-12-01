@@ -22,6 +22,7 @@ import { initOriginalStats, migrateToOriginal, gainExp, expForKill, allocateStat
     playerHitsPlayer, playerHitsEnemy, enemyHitsPlayer } from "../systems/OriginalCombat"; // 原裝戰鬥同成長
 import { equipItem, unequipItem, useOriginalItem, canCarry, cloneItem, makeOriginalItemById } from "../systems/OriginalItems"; // 原裝物品同裝備
 import { onPlayerKill, onNpcKill, PoliceDispatch } from "../systems/OriginalLaw"; // 原裝善惡值、通緝、警察出動
+import { DangerZoneSystem } from "../systems/OriginalDangerZones"; // 原裝禁區
 
 export class GameRoom extends Room<GameState> {
     maxClients = 50;
@@ -30,6 +31,7 @@ export class GameRoom extends Room<GameState> {
     // PvP 先出手記錄：「被打者|出手者」→ 到期時間；被打者反殺出手者算自衛
     private aggressions = new Map<string, number>();
     private policeDispatch!: PoliceDispatch;
+    private dangerZones!: DangerZoneSystem;
     private lastPoliceTick = 0;
     private enemyManager!: EnemyManager; // 敵人管理系統
     private progressionSystem!: ProgressionSystem; // 進度系統 (Phase 7)
@@ -82,6 +84,10 @@ export class GameRoom extends Room<GameState> {
         // 初始化監獄系統 (Phase 14)
         this.prisonSystem = new PrisonSystem(this.evilValueSystem);
 
+        // 原裝禁區：定時轉，有警察把守，入去被捕
+        this.dangerZones = new DangerZoneSystem(this.state, this.prisonSystem, () => this.clients,
+            (text) => this.broadcast("chat", { sessionId: "SYSTEM", text }));
+
         // 設置 NPC Manager 的引用 (Phase 14)
         this.npcManager.setReferences(
             this.state.players,
@@ -101,6 +107,7 @@ export class GameRoom extends Room<GameState> {
             if (nowMs - this.lastPoliceTick >= 1000) {
                 this.lastPoliceTick = nowMs;
                 this.policeDispatch.tick(nowMs);
+                this.dangerZones?.tick(nowMs);
             }
 
             // 死亡總掣：任何死因（PvP、敵人、守衛、巡邏 AI…）HP 跌到 0 都會喺呢度處理，
