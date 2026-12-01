@@ -803,4 +803,6 @@ export * from "./original/questsSociety.js";
 export * from "./original/questsPolice.js";
 export * from "./original/questsStory.js";
 export * from "./original/questsCivil.js";
+export * from "./original/ambient.js";
+export * from "./original/ambientLanes.js";
 export * from "./original/questsAll.js";

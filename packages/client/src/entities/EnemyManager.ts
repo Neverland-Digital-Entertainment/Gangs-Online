@@ -22,7 +22,15 @@ interface EnemyEntity {
     targetX: number;
     targetZ: number;
     type: EntityType; // Phase 9: 追蹤實體類型
+    dispose?: () => void; // 複製出嚟嘅骨架、動畫要一齊清
+    culled?: boolean;     // 離鏡頭太遠：收埋、停動畫
 }
+
+/** 離鏡頭幾遠嘅 NPC／敵人收埋（米） */
+const CULL_DIST = 80;
+
+/** 會行嘅 NPC（其他 NPC 企定）：警察、原裝街頭市民 */
+const isWalkingNpc = (id: string) => id.startsWith("npc_police_") || id.startsWith("npc_citizen_");
 
 /**
  * EnemyManager - 客戶端敵人管理系統 (Phase 9: 也管理 NPC)
@@ -36,6 +44,31 @@ export class EnemyManager {
     private uiSystem: UISystem;
     private enemies: Map<string, EnemyEntity> = new Map();
     private groundMeshes: BABYLON.AbstractMesh[] = []; // Phase 16-2: 地面偵測用
+    // 角色模型只載一次，之後每個 NPC 複製（共用幾何、貼圖）；
+    // 之前每個 NPC 都 ImportMeshAsync 一次，幾十個 NPC 就頂爆記憶體
+    private containers = new Map<string, Promise<BABYLON.AssetContainer>>();
+    private cullTick = 0;
+
+    /** 每 15 幀：離鏡頭 CULL_DIST 以外嘅收埋、停動畫；返入範圍再顯示 */
+    private cull(): void {
+        const cam = this.scene.activeCamera as any;
+        if (!cam) return;
+        const c: BABYLON.Vector3 = cam.target ?? cam.position;
+        this.enemies.forEach((e) => {
+            const far = Math.hypot(e.mesh.position.x - c.x, e.mesh.position.z - c.z) > CULL_DIST;
+            if (far === !!e.culled) return;
+            e.culled = far;
+            e.mesh.setEnabled(!far);
+            e.ui.container.isVisible = !far;
+            if (far) {
+                e.idleAnim?.stop(); e.runAnim?.stop(); e.attackAnim?.stop();
+                e.currentAnim = "";
+            } else {
+                e.idleAnim?.play(true);
+                e.currentAnim = "idle";
+            }
+        });
+    }
 
     constructor(scene: BABYLON.Scene, uiSystem: UISystem) {
         this.scene = scene;
@@ -77,6 +110,32 @@ export class EnemyManager {
         return 0;
     }
 
+    private loadContainer(rootUrl: string, file: string): Promise<BABYLON.AssetContainer> {
+        const key = rootUrl + file;
+        let p = this.containers.get(key);
+        if (!p) {
+            p = BABYLON.SceneLoader.LoadAssetContainerAsync(rootUrl, file, this.scene);
+            this.containers.set(key, p);
+            p.catch(() => this.containers.delete(key));
+        }
+        return p;
+    }
+
+    /** 由快取模型複製一份（回傳同 ImportMeshAsync 一樣形狀，另加 dispose） */
+    private async instantiateModel(rootUrl: string, file: string, enemyId: string) {
+        const c = await this.loadContainer(rootUrl, file);
+        const suffix = `_${enemyId}`;
+        const inst = c.instantiateModelsToScene((n) => n + suffix, false, { doNotInstantiate: true });
+        // 動畫組名都加咗後綴，還原返（下面用 "Idle"、"Walking"、"Punching" 搵）
+        inst.animationGroups.forEach((g) => { if (g.name.endsWith(suffix)) g.name = g.name.slice(0, -suffix.length); });
+        const rootNode = inst.rootNodes[0] as BABYLON.AbstractMesh;
+        return {
+            meshes: [rootNode, ...rootNode.getChildMeshes(false)],
+            animationGroups: inst.animationGroups,
+            dispose: () => { inst.animationGroups.forEach((g) => g.dispose()); inst.skeletons.forEach((s) => s.dispose()); },
+        };
+    }
+
     /**
      * Phase 21: 模型載入失敗時的膠囊體佔位模型
      * 回傳與 ImportMeshAsync 相同形狀的結果（meshes + animationGroups）
@@ -113,18 +172,13 @@ export class EnemyManager {
         // 載入 3D 模型（使用跟 PlayerManager 相同的方式）
         // Phase 21: 預設模型來自外部網址（models.babylonjs.com），載入失敗時改用
         // 膠囊體佔位模型，確保實體永遠可見、可點擊（避免「隱形怪」圍攻玩家）
-        let result;
+        let result: { meshes: BABYLON.AbstractMesh[]; animationGroups: BABYLON.AnimationGroup[]; dispose?: () => void };
 
         if (useDefaultModel) {
-            // 使用預設模型（跟 PlayerManager 完全一樣的方式）
+            // 使用預設模型：載一次，之後複製
             if (debugVerbose) console.log(`📦 Loading default model from ${modelConfig.baseUrl}${modelConfig.characterModel} for ${enemyId}`);
             try {
-                result = await BABYLON.SceneLoader.ImportMeshAsync(
-                    "",
-                    modelConfig.baseUrl,
-                    modelConfig.characterModel,
-                    this.scene
-                );
+                result = await this.instantiateModel(modelConfig.baseUrl, modelConfig.characterModel, enemyId);
             } catch (error) {
                 console.warn(`⚠️ Default model failed for ${enemyId}, using capsule placeholder:`, error);
                 result = this.createPlaceholderModel(enemyId, isNPC);
@@ -133,21 +187,11 @@ export class EnemyManager {
             // 嘗試載入自定義模型，失敗時使用預設模型
             try {
                 if (debugVerbose) console.log(`📦 Loading custom model "${modelId}" for ${enemyId}`);
-                result = await BABYLON.SceneLoader.ImportMeshAsync(
-                    "",
-                    "/models/",
-                    `${modelId}.glb`,
-                    this.scene
-                );
+                result = await this.instantiateModel("/models/", `${modelId}.glb`, enemyId);
             } catch (error) {
                 console.warn(`⚠️ Failed to load custom model "${modelId}", falling back to default:`, error);
                 try {
-                    result = await BABYLON.SceneLoader.ImportMeshAsync(
-                        "",
-                        modelConfig.baseUrl,
-                        modelConfig.characterModel,
-                        this.scene
-                    );
+                    result = await this.instantiateModel(modelConfig.baseUrl, modelConfig.characterModel, enemyId);
                 } catch (fallbackError) {
                     console.warn(`⚠️ Default model also failed for ${enemyId}, using capsule placeholder:`, fallbackError);
                     result = this.createPlaceholderModel(enemyId, isNPC);
@@ -209,6 +253,7 @@ export class EnemyManager {
             targetX: enemyData.x,
             targetZ: enemyData.z,
             type: entityType, // Phase 9: 儲存類型
+            dispose: result.dispose,
         };
 
         this.enemies.set(enemyId, entity);
@@ -217,8 +262,8 @@ export class EnemyManager {
         const isCitizen = enemyId.startsWith("npc_citizen_");
         const isPolice = enemyId.startsWith("npc_police_");
 
-        // Phase 9: 大部分 NPC 不需要監聽位置變化（靜態），但警察會移動
-        if (!isNPC || isPolice) {
+        // Phase 9: 大部分 NPC 不需要監聽位置變化（靜態），但警察、原裝街頭市民會行
+        if (!isNPC || isWalkingNpc(enemyId)) {
             // 監聽位置變化
             enemyData.onChange(() => {
                 entity.targetX = enemyData.x;
@@ -249,6 +294,7 @@ export class EnemyManager {
         const entity = this.enemies.get(enemyId);
         if (entity) {
             entity.mesh.dispose();
+            entity.dispose?.();
             entity.ui.container.dispose();
             this.enemies.delete(enemyId);
             if (debugVerbose) console.log(`🗑️ Enemy removed: ${enemyId}`);
@@ -259,14 +305,17 @@ export class EnemyManager {
      * 更新所有敵人（每幀調用）- Phase 9: 跳過靜態 NPC, Phase 14: 警察會移動
      */
     updateAll(): void {
+        if (++this.cullTick % 15 === 0) this.cull();
         this.enemies.forEach((entity, enemyId) => {
             // Phase 9: 跳過靜態 NPC（商店、任務、市民）
             // Phase 14: 警察 NPC 會移動
-            if (entity.type === 'npc' && !enemyId.startsWith("npc_police_")) {
+            if (entity.type === 'npc' && !isWalkingNpc(enemyId)) {
                 return;
             }
 
             const mesh = entity.mesh;
+            // 收埋咗：直接跟伺服器位置，唔使計碰撞同動畫
+            if (entity.culled) { mesh.position.x = entity.targetX; mesh.position.z = entity.targetZ; return; }
             const dx = entity.targetX - mesh.position.x;
             const dz = entity.targetZ - mesh.position.z;
             const dist = Math.sqrt(dx * dx + dz * dz);
@@ -327,7 +376,7 @@ export class EnemyManager {
      */
     private updateState(enemyId: string, state: "idle" | "chase" | "attack"): void {
         const entity = this.enemies.get(enemyId);
-        if (!entity) return;
+        if (!entity || entity.culled) return;
 
         // 根據狀態切換動畫
         if (state === "attack" && entity.currentAnim !== "attack") {

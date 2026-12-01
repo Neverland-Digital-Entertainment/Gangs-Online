@@ -33,6 +33,7 @@ import { UnderworldSystem, giveStarterKit } from "../systems/OriginalUnderworld"
 import { PoliceGmSystem } from "../systems/OriginalPoliceGm"; // 原裝搜身、保釋、放犯、GM 模式
 import { JobsSystem } from "../systems/OriginalJobs"; // 原裝搏擊會、速遞、大細、魚蝦蟹
 import { OriginalQuestSystem } from "../systems/OriginalQuests"; // 原裝任務（入會、升職…）
+import { AmbientNpcSystem } from "../systems/OriginalAmbient"; // 原裝街頭 32 市民 + 32 古惑仔
 import { DownlineSystem } from "../systems/OriginalDownline"; // 原裝傳銷（手下）
 
 export class GameRoom extends Room<GameState> {
@@ -51,6 +52,7 @@ export class GameRoom extends Room<GameState> {
     private policeGm!: PoliceGmSystem;
     private jobs!: JobsSystem;
     private origQuests!: OriginalQuestSystem;
+    private ambient!: AmbientNpcSystem;
     private downline!: DownlineSystem;
     private lastPoliceTick = 0;
     private enemyManager!: EnemyManager; // 敵人管理系統
@@ -124,6 +126,10 @@ export class GameRoom extends Room<GameState> {
             (type, msg) => this.broadcast(type, msg));
         this.origQuests.spawnNpcs();
 
+        // 原裝街頭 NPC：32 市民 + 32 古惑仔，沿行人路行
+        this.ambient = new AmbientNpcSystem(this.state.enemies, this.state.players);
+        this.ambient.spawnAll();
+
         // 原裝搜身、保釋、放犯、GM 模式
         this.policeGm = new PoliceGmSystem({
             players: this.state.players,
@@ -182,6 +188,7 @@ export class GameRoom extends Room<GameState> {
             this.policeGm.update(); // 原裝 GM 無敵
             this.jobs.update(); // 原裝搏擊會對手、速遞送貨
             this.origQuests.update(); // 原裝任務：行到地點、任務敵人 AI
+            this.ambient.update(); // 原裝街頭 NPC 行路、重生
 
             // 原裝警察出動（每秒一次）
             const nowMs = Date.now();
@@ -220,7 +227,8 @@ export class GameRoom extends Room<GameState> {
             });
 
             // Phase 14: 清理死亡的市民 NPC
-            const deadNPCs = this.npcManager.removeDeadNPCs();
+            // 街頭 NPC（_amb_）由 AmbientNpcSystem 自己重生
+            const deadNPCs = this.npcManager.removeDeadNPCs().filter((id) => !id.includes("_amb_"));
             deadNPCs.forEach(() => {
                 // 1 分鐘後重生市民
                 this.clock.setTimeout(() => {
@@ -1177,7 +1185,7 @@ export class GameRoom extends Room<GameState> {
                             player.inCombatWithEnemy = "";
                             this.enemyManager.removeEnemy(deadEnemyId);
                             // 1 分鐘後重生街頭混混（測試敵人、市民、警察唔重生）
-                            if (deadEnemyId.startsWith("mob_thug_") && !deadEnemyId.startsWith("mob_thug_test_")) {
+                            if (deadEnemyId.startsWith("mob_thug_") && !deadEnemyId.startsWith("mob_thug_test_") && !deadEnemyId.startsWith("mob_thug_amb_")) {
                                 this.clock.setTimeout(() => {
                                     this.enemyManager.spawnEnemy();
                                 }, 60000); // 60 秒
@@ -1331,7 +1339,7 @@ export class GameRoom extends Room<GameState> {
                     console.log(`🧹 Removed dead enemy: ${enemyId}`);
 
                     // 1 分鐘後重生街頭混混（測試敵人、市民、警察唔重生）
-                    if (enemyId.startsWith("mob_thug_") && !enemyId.startsWith("mob_thug_test_")) {
+                    if (enemyId.startsWith("mob_thug_") && !enemyId.startsWith("mob_thug_test_") && !enemyId.startsWith("mob_thug_amb_")) {
                         this.clock.setTimeout(() => {
                             this.enemyManager.spawnEnemy();
                         }, 60000); // 60 秒
