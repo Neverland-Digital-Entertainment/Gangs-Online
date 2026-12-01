@@ -63,6 +63,8 @@ export class OriginalStatusUI {
             if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA")) return;
             if (e.key === "q" || e.key === "Q") this.toggle();
             if (e.key === "w" || e.key === "W") this.toggleInventory();
+            // 原裝 Alt+Z：行／跑切換（跑步兩倍速、扣氣）
+            if (e.key === "z" || e.key === "Z") this.room.send("setRun", { on: !this.me()?.running });
         });
 
         room.onMessage("combatText", (m: { targetId: string; text: string }) => this.showCombatText(m.targetId, m.text));

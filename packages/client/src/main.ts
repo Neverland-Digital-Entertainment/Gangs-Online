@@ -365,6 +365,7 @@ const createScene = async (loginResult: LoginResult): Promise<BABYLON.Scene> => 
             // 同步位置
             player.onChange(() => {
                 playerManager.updateTarget(sessionId, player.x, player.z);
+                playerManager.setRunning(sessionId, !!(player as any).running);
             });
 
             // 同步血量

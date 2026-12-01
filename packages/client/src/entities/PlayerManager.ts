@@ -146,6 +146,12 @@ export class PlayerManager {
     /**
      * 更新玩家目標位置
      */
+    /** 原裝行／跑狀態（main.ts 由伺服器 state 同步） */
+    private running: Record<string, boolean> = {};
+    setRunning(sessionId: string, on: boolean): void {
+        this.running[sessionId] = on;
+    }
+
     updateTarget(sessionId: string, x: number, z: number): void {
         if (this.playerTargets[sessionId]) {
             this.playerTargets[sessionId].x = x;
@@ -231,13 +237,15 @@ export class PlayerManager {
                 // Threshold to stop moving
                 if (dist > 0.1) {
                     // --- MOVEMENT WITH COLLISIONS ---
+                    // 原裝：跑步速度係行嘅兩倍（client 拆解：行 8、跑 16）
+                    const speed = config.moveSpeed * (this.running[sessionId] ? 2 : 1);
                     const velocity = new BABYLON.Vector3(dx, 0, dz)
                         .normalize()
-                        .scale(config.moveSpeed);
+                        .scale(speed);
 
                     // If close to target, clamp velocity to avoid overshooting
-                    if (dist < config.moveSpeed) {
-                        velocity.scaleInPlace(dist / config.moveSpeed);
+                    if (dist < speed) {
+                        velocity.scaleInPlace(dist / speed);
                     }
 
                     // Look at target

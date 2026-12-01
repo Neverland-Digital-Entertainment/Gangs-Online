@@ -1,6 +1,6 @@
 import { Room, Client } from "colyseus";
 import { GameState, Player, Item, Enemy } from "./schema/GameState";
-import { IPlayerInput, GAME_CONSTANTS, EntityType, getRankTitle, IQuestDef, ChatMessageType, IChatMessage, EVIL_VALUE_CONSTANTS, IPurchaseRequest, IPurchaseResponse, DEATH_CONSTANTS } from "@gangs-online/shared";
+import { IPlayerInput, GAME_CONSTANTS, EntityType, getRankTitle, IQuestDef, ChatMessageType, IChatMessage, EVIL_VALUE_CONSTANTS, IPurchaseRequest, IPurchaseResponse, DEATH_CONSTANTS, RUN_SECONDS } from "@gangs-online/shared";
 import { EnemyManager } from "../systems/EnemyManager";
 import { ProgressionSystem } from "../systems/ProgressionSystem";
 import { LootSystem } from "../systems/LootSystem"; // Phase 8
@@ -24,6 +24,7 @@ import { equipItem, unequipItem, useOriginalItem, canCarry, cloneItem, makeOrigi
 import { onPlayerKill, onNpcKill, PoliceDispatch } from "../systems/OriginalLaw"; // 原裝善惡值、通緝、警察出動
 import { DangerZoneSystem } from "../systems/OriginalDangerZones"; // 原裝禁區
 import { bankDeposit, bankWithdraw, pawnSell, hospitalTreat, TradeManager } from "../systems/OriginalEconomy"; // 原裝銀行、大押、醫院、交易
+import { routeOriginalChat, deliverVoicemail } from "../systems/OriginalChat"; // 原裝通訊頻道
 
 export class GameRoom extends Room<GameState> {
     maxClients = 50;
@@ -114,6 +115,7 @@ export class GameRoom extends Room<GameState> {
                 this.lastPoliceTick = nowMs;
                 this.policeDispatch.tick(nowMs);
                 this.dangerZones?.tick(nowMs);
+                this.tickRunning();
             }
 
             // 死亡總掣：任何死因（PvP、敵人、守衛、巡邏 AI…）HP 跌到 0 都會喺呢度處理，
@@ -200,6 +202,14 @@ export class GameRoom extends Room<GameState> {
             coreSystems.weaponEnhance.onInventoryRemoved(player, input.index);
             this.lootSystem.dropLoot(player.x, player.z, dropped, DEATH_CONSTANTS.DROP_LIFETIME_MS);
             client.send("notification", `丟咗 ${dropped.name}`);
+        });
+
+        // 原裝行／跑：{ on: boolean }；冇氣跑唔到
+        this.onMessage("setRun", (client, input: { on: boolean }) => {
+            const player = this.state.players.get(client.sessionId);
+            if (!player) return;
+            if (input?.on && player.vp <= 0) { client.send("notification", "冇氣，跑唔到"); return; }
+            player.running = !!input?.on;
         });
 
         // ===== 原裝經濟：銀行、大押、醫院（要行近設施）=====
@@ -298,6 +308,12 @@ export class GameRoom extends Room<GameState> {
             const text = typeof payload === "string" ? payload : payload.text;
             const chatType: ChatMessageType = typeof payload === "string" ? "GLOBAL" : (payload.type || "GLOBAL");
             const targetId = typeof payload === "string" ? undefined : payload.targetId;
+
+            // 原裝通訊頻道：直接對話（附近）、/p 電話、/w 對講機、/s 衛星 $50、/r 謠言 $500、/gm
+            if (routeOriginalChat({ players: this.state.players, clients: () => this.clients,
+                broadcast: (m) => this.broadcast("chat", m) }, client, player, text, chatType)) {
+                return;
+            }
 
             const chatMessage: IChatMessage = {
                 senderId: player.firebaseUid || client.sessionId,
@@ -1078,6 +1094,26 @@ export class GameRoom extends Room<GameState> {
         }
     }
 
+    /**
+     * 原裝跑步扣氣（每秒）：每級可以連續跑 RUN_SECONDS 秒（試算表），即每秒扣 氣上限 / 可跑秒數；
+     * 唔跑就回氣（暫定：一分鐘回滿）。冇氣自動變返行。
+     */
+    private tickRunning(): void {
+        this.state.players.forEach((p) => {
+            if (p.maxVp <= 0) return;
+            if (p.running) {
+                const secs = RUN_SECONDS[Math.min(Math.max(p.level, 1), RUN_SECONDS.length) - 1] || 180;
+                p.vp = Math.max(0, p.vp - p.maxVp / secs);
+                if (p.vp <= 0) {
+                    p.running = false;
+                    this.clients.find((c) => c.sessionId === p.sessionId)?.send("notification", "冇氣喇，變返行");
+                }
+            } else if (p.vp < p.maxVp) {
+                p.vp = Math.min(p.maxVp, p.vp + p.maxVp / 60);
+            }
+        });
+    }
+
     /** 殺 NPC 嘅原裝法律結算：市民 −5、警察 −50（通緝），殺警察 1% 跌警棍／警鎗 */
     private applyNpcKillLaw(killer: Player, npc: Enemy): void {
         const { message, dropBaseId } = onNpcKill(killer, npc);
@@ -1284,6 +1320,8 @@ export class GameRoom extends Room<GameState> {
         await coreSystems.onPlayerJoin(player);
 
         this.state.players.set(client.sessionId, player);
+        // 原裝手提電話：派離線時收到嘅留言
+        deliverVoicemail(client, player);
     }
 
     /**
