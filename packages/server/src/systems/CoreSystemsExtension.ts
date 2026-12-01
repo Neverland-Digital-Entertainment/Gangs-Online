@@ -29,6 +29,10 @@ import {
     WEAPON_ENHANCE_CONFIG,
     maxHpForLevel,
     expToLevelUp,
+    GUARD_TIERS,
+    guardPrice,
+    guardTier,
+    GuardKind,
 } from "@gangs-online/shared";
 import { WeaponEnhanceSystem } from "./WeaponEnhanceSystem";
 import { TerritorySystem } from "./TerritorySystem";
@@ -353,12 +357,26 @@ export class CoreSystemsExtension {
         });
 
         // ---------- 地盤 ----------
-        room.onMessage("territoryList", (client) => {
+        room.onMessage("territoryList", async (client) => {
             const player = room.state.players.get(client.sessionId);
             const current = player ? this.territory.getTerritoryAt(player.x, player.z) : null;
+            // 原裝：社團守衛庫、招聘價錢、有冇權招聘／分佈
+            let pool: { id: string; tier: number; kind: string; level: number }[] = [];
+            let canManage = false;
+            let funds = 0;
+            if (player?.guildId && player.firebaseUid) {
+                const doc = await societyService.getSocietyDoc(player.guildId);
+                pool = societyService.getGuardPool(doc).map((g) => ({ ...g, level: guardTier(g.tier).level }));
+                canManage = !!doc && societyService.checkPermission(doc, player.firebaseUid, 'deploy_guards');
+                funds = doc?.society?.funds ?? 0;
+            }
             client.send("territoryList", {
                 territories: this.territory.getStatusList(),
                 currentTerritoryId: current?.id || "",
+                pool,
+                canManage,
+                funds,
+                tiers: GUARD_TIERS.map((t) => ({ ...t, passive: guardPrice(t.tier, "passive"), active: guardPrice(t.tier, "active") })),
             });
         });
 
@@ -367,16 +385,21 @@ export class CoreSystemsExtension {
             client.send("territoryDetail", t || null);
         });
 
-        room.onMessage("territoryHireGuard", (client, payload: { territoryId: string; slot: number; level: number }) => {
+        // 原裝：招聘守衛（入社團守衛庫）→ 守衛分佈（擺落地盤）→ 撤走（返守衛庫）
+        room.onMessage("guardHire", (client, payload: { tier: number; kind: GuardKind }) => {
             const player = getPlayer(client);
             if (!player) return;
-            this.territory.hireGuard(client, player, payload.territoryId, payload.slot, payload.level);
+            void this.territory.hireGuard(client, player, Number(payload?.tier), payload?.kind);
         });
-
-        room.onMessage("territoryClaim", (client, payload: { territoryId: string }) => {
+        room.onMessage("guardDeploy", (client, payload: { territoryId: string; guardId: string }) => {
             const player = getPlayer(client);
             if (!player) return;
-            this.territory.claimTerritory(client, player, payload.territoryId);
+            void this.territory.deployGuard(client, player, String(payload?.territoryId), String(payload?.guardId));
+        });
+        room.onMessage("guardRecall", (client, payload: { territoryId: string; slot: number }) => {
+            const player = getPlayer(client);
+            if (!player) return;
+            void this.territory.recallGuard(client, player, String(payload?.territoryId), Number(payload?.slot));
         });
 
         // ---------- 組隊 ----------

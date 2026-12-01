@@ -791,3 +791,4 @@ export * from "./original/morality.js";
 export * from "./original/dangerZones.js";
 export * from "./original/economy.js";
 export * from "./original/professions.js";
+export * from "./original/territory.js";

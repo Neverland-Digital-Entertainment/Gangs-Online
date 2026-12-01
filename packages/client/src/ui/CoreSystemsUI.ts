@@ -47,6 +47,16 @@ const PANEL_STYLE = `
     z-index: 900;
 `;
 
+/** 原裝地盤面板資料（server territoryList） */
+interface TerritoryListData {
+    territories: ITerritoryStatus[];
+    currentTerritoryId: string;
+    pool: { id: string; tier: number; kind: string; level: number }[];
+    canManage: boolean;
+    funds: number;
+    tiers: { tier: number; level: number; price: number; passive: number; active: number }[];
+}
+
 const BTN_STYLE = `
     background: #FFD700; color: #000; border: none; border-radius: 4px;
     padding: 3px 8px; margin: 2px; cursor: pointer; font-size: 12px;
@@ -235,8 +245,8 @@ export class CoreSystemsUI {
             if (this.isVisible("party")) this.renderParty();
         });
 
-        this.room.onMessage("territoryList", (data: { territories: ITerritoryStatus[]; currentTerritoryId: string }) => {
-            this.renderTerritories(data.territories, data.currentTerritoryId);
+        this.room.onMessage("territoryList", (data: TerritoryListData) => {
+            this.renderTerritories(data);
         });
     }
 
@@ -545,64 +555,102 @@ export class CoreSystemsUI {
 
     // ==================== 地盤 ====================
 
-    private renderTerritories(list: ITerritoryStatus[], currentId: string): void {
+    private renderTerritories(data: TerritoryListData): void {
+        const list = data.territories || [];
+        const currentId = data.currentTerritoryId;
         const body = this.body("territory");
         body.innerHTML = "";
         const me = this.me();
+        const kindName = (k: string) => (k === "active" ? "主動型" : "被動型");
+        const refresh = () => setTimeout(() => this.room.send("territoryList"), 500);
+
+        const intro = document.createElement("div");
+        intro.style.cssText = "color:#aaa;font-size:12px;margin-bottom:6px;";
+        intro.textContent = "無主勢力範圍：打低晒入面嘅守衛，你社團就佔到。已佔嘅勢力範圍要靠社戰先搶到。";
+        body.appendChild(intro);
+
+        const mineCount = list.filter((t) => me?.guildId && t.ownerGuildId === me.guildId).length;
+
+        // 招聘守衛（原裝：社團有勢力範圍、揸fit人或以上；招聘咗先入守衛庫）
+        if (mineCount > 0 && data.canManage) {
+            const hire = document.createElement("div");
+            hire.style.cssText = "border:1px solid #555;border-radius:6px;padding:8px;margin-bottom:8px;";
+            hire.innerHTML = `<b>招聘守衛</b>（社團資金 $${Number(data.funds)}）<br>`;
+            const tierSel = document.createElement("select");
+            tierSel.style.cssText = "background:#222;color:#fff;border:1px solid #555;margin:4px;";
+            (data.tiers || []).forEach((t) => {
+                const o = document.createElement("option");
+                o.value = String(t.tier);
+                o.textContent = `Lv${t.level}：被動 $${t.passive}／主動 $${t.active}`;
+                tierSel.appendChild(o);
+            });
+            const kindSel = document.createElement("select");
+            kindSel.style.cssText = "background:#222;color:#fff;border:1px solid #555;margin:4px;";
+            kindSel.innerHTML = `<option value="passive">被動型（打佢先還手）</option><option value="active">主動型（入範圍就打）</option>`;
+            const hireBtn = document.createElement("button");
+            hireBtn.style.cssText = BTN_STYLE;
+            hireBtn.textContent = "招聘";
+            hireBtn.onclick = () => { this.room.send("guardHire", { tier: parseInt(tierSel.value, 10), kind: kindSel.value }); refresh(); };
+            hire.appendChild(tierSel);
+            hire.appendChild(kindSel);
+            hire.appendChild(hireBtn);
+            const pool = document.createElement("div");
+            pool.style.cssText = "color:#ccc;font-size:12px;margin-top:4px;";
+            pool.textContent = (data.pool || []).length
+                ? `守衛庫：${data.pool.map((g) => `${kindName(g.kind)} Lv${g.level}`).join("、")}`
+                : "守衛庫：冇守衛";
+            hire.appendChild(pool);
+            body.appendChild(hire);
+        }
 
         if (list.length === 0) {
-            body.innerHTML = `<div style="color:#888;">目前沒有任何地盤（請先在 Dashboard 的地盤設置模組繪製地盤）</div>`;
-            return;
+            body.innerHTML += `<div style="color:#888;">暫時冇勢力範圍</div>`;
         }
 
         list.forEach((t) => {
             const isCurrent = t.id === currentId;
-            const isMine = me && me.guildId && t.ownerGuildId === me.guildId;
-            const protectedNow = t.protectionUntil > Date.now();
+            const isMine = !!(me && me.guildId && t.ownerGuildId === me.guildId);
             const box = document.createElement("div");
             box.style.cssText = `border:1px solid ${isCurrent ? "#FFD700" : "#444"};border-radius:6px;padding:8px;margin-bottom:8px;`;
             box.innerHTML = `
-                <b style="color:#FFD700;">${esc(t.name)}</b>${isCurrent ? "（你在此地盤內）" : ""}<br>
-                持有：${esc(t.ownerGuildName || "無主")}${isMine ? "（我的社團）" : ""}<br>
-                守衛：${Number(t.guardCount)} 存活 / ${Number(t.hiredGuardCount)} 已招聘 / ${Number(t.maxGuardSlots)} 位<br>
-                ${protectedNow ? `🛡️ 保護期剩 ${Math.ceil((t.protectionUntil - Date.now()) / 60000)} 分鐘<br>` : ""}
+                <b style="color:#FFD700;">${esc(t.name)}</b>${isCurrent ? "（你喺入面）" : ""}<br>
+                持有：${esc(t.ownerGuildName || "無主")}${isMine ? "（我嘅社團）" : ""}<br>
+                守衛：${Number(t.guardCount)} 個企喺度 / ${Number(t.hiredGuardCount)} 個 / 最多 ${Number(t.maxGuardSlots)} 個
             `;
+            const gl = document.createElement("div");
+            gl.style.cssText = "font-size:12px;color:#ccc;margin-top:4px;";
+            (t.guards || []).forEach((g) => {
+                const row = document.createElement("div");
+                const label = g.neutral ? "地頭蟲" : `${kindName(g.kind)}${g.isDefault ? "（預設）" : ""}`;
+                row.textContent = `• ${label} Lv${g.level} ${g.alive ? "✅" : `💀 ${Math.ceil(g.respawnInSec / 60)} 分鐘後重生`}`;
+                if (isMine && data.canManage && !g.isDefault) {
+                    const rb = document.createElement("button");
+                    rb.style.cssText = BTN_DARK_STYLE + "padding:0 6px;margin-left:6px;";
+                    rb.textContent = "撤走";
+                    rb.onclick = () => { this.room.send("guardRecall", { territoryId: t.id, slot: g.slot }); refresh(); };
+                    row.appendChild(rb);
+                }
+                gl.appendChild(row);
+            });
+            box.appendChild(gl);
 
-            // 宣告佔領（守衛全滅 / 中立、非保護期、在地盤內）
-            if (isCurrent && !isMine && t.guardCount === 0 && !protectedNow) {
-                const claimBtn = document.createElement("button");
-                claimBtn.style.cssText = BTN_STYLE;
-                claimBtn.textContent = "⚑ 宣告佔領";
-                claimBtn.onclick = () => {
-                    this.room.send("territoryClaim", { territoryId: t.id });
-                    setTimeout(() => this.room.send("territoryList"), 500);
-                };
-                box.appendChild(claimBtn);
+            // 守衛分佈（由守衛庫揀守衛擺落嚟）
+            if (isMine && data.canManage && (data.pool || []).length > 0 && t.hiredGuardCount < t.maxGuardSlots) {
+                const sel = document.createElement("select");
+                sel.style.cssText = "background:#222;color:#fff;border:1px solid #555;margin:4px;";
+                data.pool.forEach((g) => {
+                    const o = document.createElement("option");
+                    o.value = g.id;
+                    o.textContent = `${kindName(g.kind)} Lv${g.level}`;
+                    sel.appendChild(o);
+                });
+                const db = document.createElement("button");
+                db.style.cssText = BTN_STYLE;
+                db.textContent = "守衛分佈";
+                db.onclick = () => { this.room.send("guardDeploy", { territoryId: t.id, guardId: sel.value }); refresh(); };
+                box.appendChild(sel);
+                box.appendChild(db);
             }
-
-            // 招聘守衛（自家地盤）
-            if (isMine && t.hiredGuardCount < t.maxGuardSlots) {
-                const lvInput = document.createElement("input");
-                lvInput.type = "number"; lvInput.min = "1"; lvInput.max = "10"; lvInput.value = "1";
-                lvInput.style.cssText = "width:50px;margin:0 4px;background:#222;color:#fff;border:1px solid #555;padding:2px;";
-                const hireBtn = document.createElement("button");
-                hireBtn.style.cssText = BTN_STYLE;
-                hireBtn.textContent = "招聘守衛";
-                hireBtn.onclick = () => {
-                    this.room.send("territoryHireGuard", {
-                        territoryId: t.id,
-                        slot: t.hiredGuardCount, // 下一個空位
-                        level: parseInt(lvInput.value, 10) || 1,
-                    });
-                    setTimeout(() => this.room.send("territoryList"), 600);
-                };
-                const label = document.createElement("span");
-                label.textContent = "守衛等級：";
-                box.appendChild(label);
-                box.appendChild(lvInput);
-                box.appendChild(hireBtn);
-            }
-
             body.appendChild(box);
         });
 

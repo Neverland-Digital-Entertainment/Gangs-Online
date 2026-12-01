@@ -22,7 +22,13 @@ import {
     SOCIETY_CONFIG,
     SOCIETY_SHOP_ITEMS,
     IGuildDataStored,
+    GuardKind,
+    guardPrice,
+    GUARD_TIERS,
 } from "@gangs-online/shared";
+
+/** 原裝守衛庫入面嘅守衛（招聘咗、未分佈落地盤） */
+export interface PoolGuard { id: string; tier: number; kind: GuardKind; }
 
 const GUILDS_PATH = "guilds";
 
@@ -298,6 +304,54 @@ export class SocietyService {
     async addFunds(guildId: string, amount: number): Promise<void> {
         await this.mutateSociety(guildId, (doc) => {
             doc.society!.funds += amount;
+            return { write: true, result: true };
+        });
+    }
+
+    // ==================== 原裝守衛庫（招聘守衛 → 存喺社團 → 守衛分佈） ====================
+
+    getGuardPool(doc: ISocietyDoc | null): PoolGuard[] {
+        return ((doc?.society as any)?.guardPool as PoolGuard[]) || [];
+    }
+
+    /** 原裝招聘守衛：揸fit人或以上，用社團資金，招聘咗存喺社團守衛庫 */
+    async hireGuardToPool(guildId: string, userId: string, tier: number, kind: GuardKind): Promise<Result<{ guard: PoolGuard; price: number; remaining: number }>> {
+        const t = Math.floor(tier);
+        if (!(t >= 1 && t <= GUARD_TIERS.length)) return { success: false, error: "冇呢個守衛等級" };
+        if (kind !== "passive" && kind !== "active") return { success: false, error: "守衛要揀被動型或者主動型" };
+        const price = guardPrice(t, kind);
+        const result = await this.mutateSociety<Result<{ guard: PoolGuard; price: number; remaining: number }>>(guildId, (doc) => {
+            if (!this.checkPermission(doc, userId, 'deploy_guards')) return { write: false, result: { success: false, error: "要揸fit人或以上先可以招聘守衛" } };
+            const s = doc.society! as any;
+            if (s.funds < price) return { write: false, result: { success: false, error: `社團資金唔夠（要 $${price}，得 $${s.funds}）` } };
+            s.funds -= price;
+            const guard: PoolGuard = { id: `g${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, tier: t, kind };
+            s.guardPool = [...(s.guardPool || []), guard];
+            return { write: true, result: { success: true, guard, price, remaining: s.funds } };
+        });
+        return result ?? { success: false, error: "社團不存在" };
+    }
+
+    /** 原裝守衛分佈：由守衛庫攞一個守衛出嚟（揸fit人或以上） */
+    async takeGuardFromPool(guildId: string, userId: string, guardId: string): Promise<Result<{ guard: PoolGuard }>> {
+        const result = await this.mutateSociety<Result<{ guard: PoolGuard }>>(guildId, (doc) => {
+            if (!this.checkPermission(doc, userId, 'deploy_guards')) return { write: false, result: { success: false, error: "要揸fit人或以上先可以分佈守衛" } };
+            const s = doc.society! as any;
+            const pool: PoolGuard[] = s.guardPool || [];
+            const guard = pool.find((g) => g.id === guardId);
+            if (!guard) return { write: false, result: { success: false, error: "守衛庫冇呢個守衛" } };
+            s.guardPool = pool.filter((g) => g.id !== guardId);
+            return { write: true, result: { success: true, guard } };
+        });
+        return result ?? { success: false, error: "社團不存在" };
+    }
+
+    /** 守衛撤走／地盤易手：守衛返去社團守衛庫 */
+    async returnGuardsToPool(guildId: string, guards: PoolGuard[]): Promise<void> {
+        if (!guards.length) return;
+        await this.mutateSociety(guildId, (doc) => {
+            const s = doc.society! as any;
+            s.guardPool = [...(s.guardPool || []), ...guards];
             return { write: true, result: true };
         });
     }

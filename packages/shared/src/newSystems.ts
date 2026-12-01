@@ -208,7 +208,12 @@ export interface ITerritoryVertex {
 /** 守衛槽位狀態 */
 export interface ITerritoryGuard {
     slot: number;        // 0~9
-    level: number;       // 1~10
+    level: number;       // 原裝：守衛嘅角色等級（舊 Phase 21 資料係 1~10，載入時轉換）
+    id?: string;         // 原裝：守衛編號（招聘時產生）
+    tier?: number;       // 原裝：守衛等級表（GUARD_TIERS）
+    kind?: "passive" | "active"; // 原裝：被動型／主動型
+    neutral?: boolean;   // 原裝：無主地盤嘅守衛
+    isDefault?: boolean; // 原裝：佔地盤時送嘅預設守衛（唔可以撤走）
     alive: boolean;
     hp: number;
     maxHp: number;
@@ -268,6 +273,8 @@ export interface ITerritoryStatus {
     guardCount: number;      // 存活守衛數
     hiredGuardCount: number; // 已招聘槽位數
     maxGuardSlots: number;
+    /** 原裝：每個守衛（被動／主動、等級、存唔存活） */
+    guards?: { slot: number; level: number; tier: number; kind: "passive" | "active"; alive: boolean; respawnInSec: number; neutral: boolean; isDefault: boolean }[];
 }
 
 // ==================== 4. 練功掉落擴展 ====================
