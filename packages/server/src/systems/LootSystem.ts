@@ -41,6 +41,22 @@ export class LootSystem {
     }
 
     /**
+     * 喺指定位置放低一件指定物品（例如玩家死亡跌落），任何人都可以執
+     * @param lifetimeMs 幾耐冇人執就消失
+     */
+    dropLoot(x: number, z: number, item: Item, lifetimeMs: number): void {
+        const loot = new Loot();
+        loot.id = `loot_${Math.random().toString(36).substr(2, 9)}`;
+        loot.x = x + (Math.random() - 0.5); // 稍微偏移，唔好同屍體重疊
+        loot.z = z + (Math.random() - 0.5);
+        loot.item = item;
+        this.room.state.lootItems.set(loot.id, loot);
+        this.room.clock.setTimeout(() => {
+            this.room.state.lootItems.delete(loot.id);
+        }, lifetimeMs);
+    }
+
+    /**
      * 生成隨機物品
      * @returns 隨機生成的物品
      */

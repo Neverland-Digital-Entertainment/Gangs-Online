@@ -238,6 +238,23 @@ export interface IPlayerData extends IEntityData {
     prisonReleaseTime: number;
 }
 
+/**
+ * 本地街道座標 → 遊戲世界座標
+ *
+ * 街道座標（u, v，米）：原點 = 出生點（旺角彌敦道東邊行人路，HK1980 E835575.4 N819658.9），
+ * u 沿街道網格向東、v 向北，網格轉咗 10°；同 tools/buildings/data/*.json 嘅 frame 一樣。
+ * 遊戲世界座標：x = -東距、z = -北距（底圖 glTF 經 Babylon 載入後嘅軸）。
+ * 地圖上面嘅固定位置（醫院、出獄點、NPC 出世點）用街道座標寫，易啲對返地圖。
+ */
+export const STREET_FRAME = { originE: 835575.4, originN: 819658.9, angleDeg: 10 };
+
+export function streetToWorld(u: number, v: number): { x: number; z: number } {
+    const a = (STREET_FRAME.angleDeg * Math.PI) / 180;
+    const e = STREET_FRAME.originE + u * Math.cos(a) - v * Math.sin(a);
+    const n = STREET_FRAME.originN + u * Math.sin(a) + v * Math.cos(a);
+    return { x: -e, z: -n };
+}
+
 // Game Constants
 export const GAME_CONSTANTS = {
     MAP_WIDTH: 100,
@@ -269,9 +286,31 @@ export const GAME_CONSTANTS = {
     LOOT_PICKUP_RANGE: 2.0, // Distance to pickup loot
     DROP_CHANCE: 0.8, // 80% chance to drop loot
 
-    // Safe Zone & Shop System (Phase 9)
-    SAFE_ZONE_RADIUS: 8.0, // 安全區半徑（地圖中心）- 縮小方便測試
+    // Shop System (Phase 9)；原裝冇安全區，安全區已拎走
     SHOP_INTERACTION_RANGE: 5.0, // 與商店 NPC 互動距離
+};
+
+/**
+ * 死亡規則（原裝）：
+ *   有通緝 → 送監獄（PrisonSystem），唔跌嘢
+ *   冇通緝 → 隨機跌一件物品或一成現金喺死亡位置，等陣喺醫院重生，HP = 1
+ */
+export const DEATH_CONSTANTS = {
+    RESPAWN_DELAY_MS: 3000,               // 倒地幾耐先喺醫院重生
+    HOSPITAL: streetToWorld(140, -120),   // 廣華醫院（東華三院文物館前地），HK1980 約 E835734.1 N819565.0
+    HOSPITAL_HP: 1,                       // 原裝：重生時生命值只有 1
+    CASH_DROP_RATIO: 0.1,                 // 抽中跌現金時跌身上現金嘅一成
+    DROP_LIFETIME_MS: 120000,             // 跌喺地上嘅嘢幾耐冇人執就消失
+};
+
+/**
+ * NPC 出世點（街道座標）：彌敦道東邊行人路（u 0.5–2.5），出生點南北兩邊。
+ * 伺服器冇碰撞資料，所以只揀試過行得通嘅行人路，唔好隨機撒落街段（會撒入大廈）。
+ */
+export const NPC_SPAWN_CONSTANTS = {
+    SIDEWALK_U: [0.5, 2.5] as [number, number],
+    CITIZEN_V: [-60, 60] as [number, number],
+    POLICE_V: [-40, 40] as [number, number],
 };
 
 /**
@@ -444,9 +483,9 @@ export const PRISON_CONSTANTS = {
     PRISON_X: -350,
     PRISON_Z: 500,
     PRISON_RADIUS: 10.0, // 監獄活動範圍
-    // Phase 15: 釋放後重生點（場景南邊道路）
-    RELEASE_X: 0,
-    RELEASE_Z: -450,
+    // 出獄後返去出生點（旺角彌敦道）；舊值 (0, -450) 喺地圖以外
+    RELEASE_X: -835575.4,
+    RELEASE_Z: -819658.9,
 };
 
 // ==================== Phase 16.3: Shop & Economy System ====================

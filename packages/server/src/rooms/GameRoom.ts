@@ -1,10 +1,9 @@
 import { Room, Client } from "colyseus";
 import { GameState, Player, Item } from "./schema/GameState";
-import { IPlayerInput, GAME_CONSTANTS, EntityType, getRankTitle, IQuestDef, ChatMessageType, IChatMessage, EVIL_VALUE_CONSTANTS, IPurchaseRequest, IPurchaseResponse } from "@gangs-online/shared";
+import { IPlayerInput, GAME_CONSTANTS, EntityType, getRankTitle, IQuestDef, ChatMessageType, IChatMessage, EVIL_VALUE_CONSTANTS, IPurchaseRequest, IPurchaseResponse, DEATH_CONSTANTS } from "@gangs-online/shared";
 import { EnemyManager } from "../systems/EnemyManager";
 import { ProgressionSystem } from "../systems/ProgressionSystem";
 import { LootSystem } from "../systems/LootSystem"; // Phase 8
-// Phase 15: 移除安全區系統 - import { SafeZoneSystem } from "../systems/SafeZoneSystem";
 import { ShopSystem } from "../systems/ShopSystem"; // Phase 9
 import { NPCManager } from "../systems/NPCManager"; // Phase 9
 import { QuestManager } from "../systems/QuestManager"; // Phase 10
@@ -22,13 +21,11 @@ import { coreSystems } from "../systems/CoreSystemsExtension"; // Phase 21: 武�
 
 export class GameRoom extends Room<GameState> {
     maxClients = 50;
-    firstPlayerSessionId: string | null = null; // Track first player for special advantage
-    // Phase 21: 死亡安全重生 — 已排程重生的玩家（避免重複排程）
+    // 已經倒地、等緊喺醫院重生嘅玩家（避免重複處理死亡）
     private pendingRespawns = new Set<string>();
     private enemyManager!: EnemyManager; // 敵人管理系統
     private progressionSystem!: ProgressionSystem; // 進度系統 (Phase 7)
     private lootSystem!: LootSystem; // 戰利品系統 (Phase 8)
-    // Phase 15: 移除安全區系統 - private safeZoneSystem!: SafeZoneSystem;
     private shopSystem!: ShopSystem; // 商店系統 (Phase 9)
     private npcManager!: NPCManager; // NPC 管理系統 (Phase 9)
     private questManager!: QuestManager; // 任務管理系統 (Phase 10)
@@ -52,9 +49,6 @@ export class GameRoom extends Room<GameState> {
 
         // 初始化戰利品系統 (Phase 8)
         this.lootSystem = new LootSystem(this);
-
-        // Phase 15: 移除安全區系統初始化
-        // this.safeZoneSystem = new SafeZoneSystem();
 
         // 初始化商店系統 (Phase 9)
         this.shopSystem = new ShopSystem();
@@ -91,24 +85,11 @@ export class GameRoom extends Room<GameState> {
             // Phase 21: 地盤守衛 AI / 練功模式重生
             coreSystems.update();
 
-            // Phase 21: 死亡安全重生 — 涵蓋所有死因（含巡邏 AI / 守衛擊殺，
-            // 這些路徑原本沒有重生排程，玩家會永久卡在 HP=0 無法移動）
+            // 死亡總掣：任何死因（PvP、敵人、守衛、巡邏 AI…）HP 跌到 0 都會喺呢度處理，
+            // 唔使每條攻擊路徑自己排重生
             this.state.players.forEach((player) => {
-                if (player.hp <= 0 && !this.pendingRespawns.has(player.sessionId)) {
-                    this.pendingRespawns.add(player.sessionId);
-                    this.clock.setTimeout(() => {
-                        this.pendingRespawns.delete(player.sessionId);
-                        const p = this.state.players.get(player.sessionId);
-                        if (p && p.hp <= 0) {
-                            p.hp = p.maxHp;
-                            p.inCombatWith = "";
-                            p.inCombatWithEnemy = "";
-                            // 原地重生（既有路徑的隨機座標在原點附近，遠離實際地圖）
-                            const client = this.clients.find((c) => c.sessionId === p.sessionId);
-                            client?.send("notification", "你被打倒了...已原地復活");
-                            console.log(`♻️ [SafetyRespawn] ${p.name} respawned in place`);
-                        }
-                    }, 4000);
+                if (player.hp <= 0 && !player.inPrison && !this.pendingRespawns.has(player.sessionId)) {
+                    this.handlePlayerDeath(player);
                 }
             });
 
@@ -178,11 +159,6 @@ export class GameRoom extends Room<GameState> {
                 return;
             }
 
-            // Phase 15: 移除安全區檢查 - 全地圖回歸實戰狀態
-            // if (this.safeZoneSystem.isInSafeZone(attacker.x, attacker.z)) {
-            //     client.send("notification", "這裡是安全區，不能打架！");
-            //     return;
-            // }
 
             if (payload.type === "player") {
                 // 攻擊玩家（PVP）
@@ -828,24 +804,8 @@ export class GameRoom extends Room<GameState> {
                             console.log(`🧟 ${enemy.name} hits ${player.name} for ${GAME_CONSTANTS.ENEMY_ATTACK_DAMAGE} damage! HP: ${player.hp}/${player.maxHp}`);
 
                             if (player.hp <= 0) {
-                                player.hp = 0;
-                                player.inCombatWithEnemy = "";
                                 console.log(`💀 Player ${player.name} was killed by ${enemy.name}`);
-
-                                // Phase 14: 紅名玩家死亡懲罰
-                                this.handleRedNameDeathPenalty(player);
-
-                                // 重生玩家
-                                this.clock.setTimeout(() => {
-                                    if (this.state.players.has(player.sessionId)) {
-                                        const respawnedPlayer = this.state.players.get(player.sessionId);
-                                        if (respawnedPlayer) {
-                                            respawnedPlayer.hp = respawnedPlayer.maxHp;
-                                            respawnedPlayer.x = Math.random() * 10 - 5;
-                                            respawnedPlayer.z = Math.random() * 10 - 5;
-                                        }
-                                    }
-                                }, 3000);
+                                this.handlePlayerDeath(player);
                             }
                         }
                     } else {
@@ -864,11 +824,6 @@ export class GameRoom extends Room<GameState> {
         const target = this.state.players.get(targetSessionId);
 
         if (target && target.hp > 0) {
-            // Phase 15: 移除安全區檢查 - 全地圖回歸實戰狀態
-            // if (this.safeZoneSystem.isInSafeZone(target.x, target.z)) {
-            //     client.send("notification", "對方在安全區內！");
-            //     return;
-            // }
 
             // Phase 14: 檢查目標是否在監獄中
             if (target.inPrison) {
@@ -993,110 +948,103 @@ export class GameRoom extends Room<GameState> {
     }
 
     /**
-     * 造成傷害（玩家對玩家）
+     * 造成傷害（玩家對玩家）。死亡由 handlePlayerDeath 統一處理。
      */
     dealDamage(attacker: Player, target: Player) {
-        // Special advantage: First player (me) deals 50 damage, others deal 10
-        const damage = attacker.sessionId === this.firstPlayerSessionId ? 50 : GAME_CONSTANTS.ATTACK_DAMAGE;
+        const damage = GAME_CONSTANTS.ATTACK_DAMAGE;
 
         target.hp -= damage;
         console.log(`${attacker.sessionId} hit ${target.sessionId} for ${damage} damage! HP: ${target.hp}/${target.maxHp}`);
 
         if (target.hp <= 0) {
-            target.hp = 0;
-            target.inCombatWith = ""; // Stop target from attacking
-
-            // Stop attacker's combat
+            // 雙方停手
             attacker.inCombatWith = "";
-
             console.log(`Player ${target.sessionId} was killed by ${attacker.sessionId}`);
-
-            // Phase 14: 紅名玩家死亡懲罰 - 隨機掉落物品
-            this.handleRedNameDeathPenalty(target);
-
-            // Special respawn for first player (me): immediate full heal
-            if (target.sessionId === this.firstPlayerSessionId) {
-                console.log(`First player died - instant respawn with full HP`);
-                this.clock.setTimeout(() => {
-                    if (this.state.players.has(target.sessionId)) {
-                        const respawnedPlayer = this.state.players.get(target.sessionId);
-                        if (respawnedPlayer) {
-                            respawnedPlayer.hp = respawnedPlayer.maxHp;
-                            respawnedPlayer.x = Math.random() * 10 - 5;
-                            respawnedPlayer.z = Math.random() * 10 - 5;
-                            console.log(`First player respawned`);
-                        }
-                    }
-                }, 1000); // 1 second respawn for first player
-            } else {
-                // Regular respawn (3 seconds)
-                this.clock.setTimeout(() => {
-                    if (this.state.players.has(target.sessionId)) {
-                        const respawnedPlayer = this.state.players.get(target.sessionId);
-                        if (respawnedPlayer) {
-                            respawnedPlayer.hp = respawnedPlayer.maxHp;
-                            respawnedPlayer.x = Math.random() * 10 - 5;
-                            respawnedPlayer.z = Math.random() * 10 - 5;
-                            console.log(`Player ${target.sessionId} respawned`);
-                        }
-                    }
-                }, 3000);
-            }
+            this.handlePlayerDeath(target);
         }
     }
 
     /**
-     * Phase 14: 處理紅名玩家死亡懲罰 - 隨機掉落物品
+     * 玩家死亡（原裝規則）：
+     *   有通緝 → 送監獄（唔跌嘢）
+     *   冇通緝 → 隨機跌一件物品或一成現金喺死亡位置，倒地一陣之後喺醫院重生，HP = 1
+     * 所有死因都經呢度；模擬迴圈會接住冇直接叫呢度嘅死因（守衛、巡邏 AI 等）。
      */
-    private handleRedNameDeathPenalty(player: Player): void {
-        // 只有紅名玩家才會掉落物品
-        if (!this.evilValueSystem.isWanted(player)) {
+    private handlePlayerDeath(player: Player): void {
+        if (this.pendingRespawns.has(player.sessionId) || player.inPrison) return;
+
+        player.hp = 0;
+        player.inCombatWith = "";
+        player.inCombatWithEnemy = "";
+        const client = this.clients.find((c) => c.sessionId === player.sessionId);
+
+        if (this.evilValueSystem.isWanted(player)) {
+            // 有通緝：直接送監獄（PrisonSystem 會補返血、計刑期）
+            this.prisonSystem.sendToPrison(player);
+            client?.send("notification", "你被打倒咗，通緝犯要坐監！");
             return;
         }
 
-        // 檢查玩家背包是否有物品
-        if (player.inventory.length === 0) {
-            console.log(`🔴 [Phase 14] ${player.name} 是紅名但背包為空，無物品掉落`);
-            return;
+        const dropped = this.dropOnDeath(player);
+        client?.send("notification", dropped ? `你被打倒咗，跌咗 ${dropped}` : "你被打倒咗");
+
+        this.pendingRespawns.add(player.sessionId);
+        this.clock.setTimeout(() => {
+            this.pendingRespawns.delete(player.sessionId);
+            const p = this.state.players.get(player.sessionId);
+            if (!p || p.inPrison) return;
+            this.respawnAtHospital(p);
+        }, DEATH_CONSTANTS.RESPAWN_DELAY_MS);
+    }
+
+    /**
+     * 死亡跌嘢：有物品又有現金就一半一半機會；只有其中一樣就跌嗰樣。
+     * 跌喺死亡位置，任何人都可以執。
+     * @returns 跌咗咩（俾通知用），冇嘢跌就 null
+     */
+    private dropOnDeath(player: Player): string | null {
+        const cash = Math.floor(player.money * DEATH_CONSTANTS.CASH_DROP_RATIO);
+        const hasItem = player.inventory.length > 0;
+        if (cash <= 0 && !hasItem) return null;
+
+        const dropCash = cash > 0 && (!hasItem || Math.random() < 0.5);
+        const item = new Item();
+        if (dropCash) {
+            player.money -= cash;
+            item.id = `money_${Date.now()}`;
+            item.name = "港幣";
+            item.type = "currency";
+            item.value = cash;
+        } else {
+            const index = Math.floor(Math.random() * player.inventory.length);
+            const src = player.inventory.at(index)!;
+            item.id = src.id;
+            item.name = src.name;
+            item.type = src.type;
+            item.value = src.value;
+            item.baseId = src.baseId;
+            item.enhanceLevel = src.enhanceLevel;
+            item.failCount = src.failCount;
+            player.inventory.deleteAt(index);
+            // 跌咗嘅如果係裝備緊嘅武器，要卸下；後面物品嘅 index 亦要修正
+            coreSystems.weaponEnhance.onInventoryRemoved(player, index);
         }
+        this.lootSystem.dropLoot(player.x, player.z, item, DEATH_CONSTANTS.DROP_LIFETIME_MS);
+        const what = dropCash ? `$${cash}` : item.name;
+        console.log(`💸 [Death] ${player.name} 跌咗 ${what}`);
+        return what;
+    }
 
-        // 根據罪惡值決定掉落數量 (evilValue 1-3 對應 1-3 件物品)
-        const dropCount = Math.min(player.evilValue, player.inventory.length);
-
-        // 隨機選擇要掉落的物品索引
-        const indicesToDrop: number[] = [];
-        const availableIndices = Array.from({ length: player.inventory.length }, (_, i) => i);
-
-        for (let i = 0; i < dropCount && availableIndices.length > 0; i++) {
-            const randomIndex = Math.floor(Math.random() * availableIndices.length);
-            indicesToDrop.push(availableIndices[randomIndex]);
-            availableIndices.splice(randomIndex, 1);
-        }
-
-        // 從大到小排序索引，以便從後往前刪除（避免索引偏移問題）
-        indicesToDrop.sort((a, b) => b - a);
-
-        // 記錄掉落的物品名稱
-        const droppedItems: string[] = [];
-
-        // 移除物品
-        for (const index of indicesToDrop) {
-            const item = player.inventory.at(index);
-            if (item) {
-                droppedItems.push(item.name);
-                player.inventory.deleteAt(index);
-            }
-        }
-
-        if (droppedItems.length > 0) {
-            console.log(`🔴 [Phase 14] ${player.name} 紅名死亡，掉落了 ${droppedItems.length} 件物品: ${droppedItems.join(", ")}`);
-
-            // 通知玩家掉落了物品
-            const targetClient = this.clients.find((c) => c.sessionId === player.sessionId);
-            if (targetClient) {
-                targetClient.send("notification", `紅名懲罰：你掉落了 ${droppedItems.join(", ")}`);
-            }
-        }
+    /** 喺醫院重生（HP = 1），並叫所有 client 即刻瞬移，唔好由死亡位置行過去 */
+    private respawnAtHospital(player: Player): void {
+        const { x, z } = DEATH_CONSTANTS.HOSPITAL;
+        player.hp = DEATH_CONSTANTS.HOSPITAL_HP;
+        player.x = x;
+        player.z = z;
+        this.broadcast("teleport", { sessionId: player.sessionId, x, z });
+        this.clients.find((c) => c.sessionId === player.sessionId)
+            ?.send("notification", "你喺醫院醒返，生命值得返 1");
+        console.log(`🏥 [Death] ${player.name} 喺醫院重生`);
     }
 
     /**
@@ -1161,12 +1109,6 @@ export class GameRoom extends Room<GameState> {
                     break;
                 }
             }
-        }
-
-        // Track first player for special advantage
-        if (!this.firstPlayerSessionId) {
-            this.firstPlayerSessionId = client.sessionId;
-            console.log(`First player detected: ${client.sessionId} - Will deal 50 damage per hit`);
         }
 
         const player = new Player();

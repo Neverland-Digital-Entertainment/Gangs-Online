@@ -117,17 +117,14 @@ export class EnemyManager {
     }
 
     /**
-     * 尋找最近的玩家（跳過安全區內的玩家）
+     * 尋找最近的玩家（原裝冇安全區，全地圖都可以打）
      */
     private findNearestPlayer(enemy: Enemy): Player | null {
         let nearestPlayer: Player | null = null;
         let minDistance = Infinity;
 
         this.players.forEach((player) => {
-            if (player.hp <= 0) return; // 跳過死亡的玩家
-
-            // 跳過在安全區內的玩家
-            if (this.isInSafeZone(player.x, player.z)) return;
+            if (player.hp <= 0 || player.inPrison) return; // 跳過死亡同坐緊監嘅玩家
 
             const distance = this.calculateDistance(enemy, player);
             if (distance < minDistance) {
@@ -137,14 +134,6 @@ export class EnemyManager {
         });
 
         return nearestPlayer;
-    }
-
-    /**
-     * 檢查位置是否在安全區內
-     */
-    private isInSafeZone(x: number, z: number): boolean {
-        const distanceFromCenter = Math.sqrt(x * x + z * z);
-        return distanceFromCenter < GAME_CONSTANTS.SAFE_ZONE_RADIUS;
     }
 
     /**

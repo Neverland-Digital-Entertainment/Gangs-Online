@@ -301,6 +301,14 @@ const createScene = async (loginResult: LoginResult): Promise<BABYLON.Scene> => 
             window.location.reload();
         });
 
+        // 伺服器搬人（例如死咗之後喺醫院重生）：所有人即刻瞬移，唔好由舊位置撞住樓行過去
+        room.onMessage("teleport", (data: { sessionId: string; x: number; z: number }) => {
+            playerManager.teleportPlayer(data.sessionId, data.x, data.z);
+            if (data.sessionId === room.sessionId) {
+                teleportCamera(camera, new BABYLON.Vector3(data.x, 0, data.z));
+            }
+        });
+
         // Phase 15: 設定場景切換回調（更新其他玩家的可見性）
         sceneManager.setOnSceneSwitch((sceneName, position) => {
             const localInPrison = (sceneName === "Prison");

@@ -1,6 +1,14 @@
 import { MapSchema } from "@colyseus/schema";
 import { Enemy, Player } from "../rooms/schema/GameState";
-import { NPCType, EVIL_VALUE_CONSTANTS, GAME_CONSTANTS, INPCData } from "@gangs-online/shared";
+import { NPCType, EVIL_VALUE_CONSTANTS, GAME_CONSTANTS, INPCData, NPC_SPAWN_CONSTANTS, streetToWorld } from "@gangs-online/shared";
+
+/** 喺彌敦道東邊行人路（街道座標 u 0.5–2.5）南北範圍入面隨機揀一點 */
+function sidewalkPoint(vRange: [number, number]): { x: number; z: number } {
+    const [u0, u1] = NPC_SPAWN_CONSTANTS.SIDEWALK_U;
+    const u = u0 + Math.random() * (u1 - u0);
+    const v = vRange[0] + Math.random() * (vRange[1] - vRange[0]);
+    return streetToWorld(u, v);
+}
 import { EvilValueSystem } from "./EvilValueSystem";
 import { PrisonSystem } from "./PrisonSystem";
 import { npcService } from "../services/NPCService";
@@ -153,8 +161,10 @@ export class NPCManager {
         for (let i = 0; i < count; i++) {
             const citizen = new Enemy();
             citizen.id = `npc_citizen_${this.npcIdCounter++}`;
-            citizen.x = Math.random() * 30 - 15;
-            citizen.z = Math.random() * 30 - 15;
+            // 舊值喺原點 (0,0) 附近 = 地圖以外
+            const pos = sidewalkPoint(NPC_SPAWN_CONSTANTS.CITIZEN_V);
+            citizen.x = pos.x;
+            citizen.z = pos.z;
             citizen.name = names[Math.floor(Math.random() * names.length)];
             citizen.type = "npc";
             citizen.npcType = "citizen";
@@ -176,9 +186,10 @@ export class NPCManager {
         for (let i = 0; i < count; i++) {
             const police = new Enemy();
             police.id = `npc_police_${this.npcIdCounter++}`;
-            // 警察在安全區附近巡邏
-            police.x = (Math.random() * 10 - 5) + GAME_CONSTANTS.SAFE_ZONE_RADIUS;
-            police.z = (Math.random() * 10 - 5) + GAME_CONSTANTS.SAFE_ZONE_RADIUS;
+            // 警察喺出生點附近嘅彌敦道行人路巡邏（舊值喺原點附近 = 地圖以外，永遠見唔到玩家）
+            const pos = sidewalkPoint(NPC_SPAWN_CONSTANTS.POLICE_V);
+            police.x = pos.x;
+            police.z = pos.z;
             police.name = "警察";
             police.type = "npc";
             police.npcType = "police";
