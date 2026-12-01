@@ -5,11 +5,16 @@
 import * as admin from "firebase-admin";
 import * as path from "path";
 import * as fs from "fs";
+import { MemoryFirestore, MemoryFieldValue } from "./MemoryFirestore";
 
 // 服務帳號路徑
 const serviceAccountPath = path.resolve(__dirname, "../config/service-account.json");
 
 let db: admin.firestore.Firestore | null = null;
+
+const LOCAL_FIRESTORE = process.env.LOCAL_FIRESTORE === "1";
+const memoryDb = LOCAL_FIRESTORE ? new MemoryFirestore() : null;
+if (LOCAL_FIRESTORE) console.log("[Firebase] LOCAL_FIRESTORE=1：用記憶體 Firestore（本機開發，唔連正式數據庫）");
 let initialized = false;
 
 /**
@@ -63,6 +68,8 @@ export const initializeFirebase = (): boolean => {
  * 取得 Firestore 實例
  */
 export const getFirestore = (): admin.firestore.Firestore | null => {
+    // 本機開發：LOCAL_FIRESTORE=1 用記憶體 Firestore（唔連正式數據庫，伺服器重開清空）
+    if (LOCAL_FIRESTORE) return memoryDb as unknown as admin.firestore.Firestore;
     if (!initialized) {
         initializeFirebase();
     }
@@ -72,11 +79,12 @@ export const getFirestore = (): admin.firestore.Firestore | null => {
 /**
  * 取得 Firebase Admin FieldValue（用於 serverTimestamp 等）
  */
-export const getFieldValue = () => admin.firestore.FieldValue;
+export const getFieldValue = () =>
+    (LOCAL_FIRESTORE ? MemoryFieldValue : admin.firestore.FieldValue) as typeof admin.firestore.FieldValue;
 
 /**
  * 檢查 Firebase 是否已初始化
  */
 export const isFirebaseInitialized = (): boolean => {
-    return db !== null;
+    return LOCAL_FIRESTORE || db !== null;
 };
