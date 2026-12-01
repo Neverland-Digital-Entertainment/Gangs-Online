@@ -32,6 +32,7 @@ import { ClubhouseSystem } from "../systems/OriginalClubhouse"; // 原裝社團�
 import { UnderworldSystem, giveStarterKit } from "../systems/OriginalUnderworld"; // 原裝追殺令、保護費、六合彩、新手禮物
 import { PoliceGmSystem } from "../systems/OriginalPoliceGm"; // 原裝搜身、保釋、放犯、GM 模式
 import { JobsSystem } from "../systems/OriginalJobs"; // 原裝搏擊會、速遞、大細、魚蝦蟹
+import { OriginalQuestSystem } from "../systems/OriginalQuests"; // 原裝任務（入會、升職…）
 import { DownlineSystem } from "../systems/OriginalDownline"; // 原裝傳銷（手下）
 
 export class GameRoom extends Room<GameState> {
@@ -49,6 +50,7 @@ export class GameRoom extends Room<GameState> {
     private underworld!: UnderworldSystem;
     private policeGm!: PoliceGmSystem;
     private jobs!: JobsSystem;
+    private origQuests!: OriginalQuestSystem;
     private downline!: DownlineSystem;
     private lastPoliceTick = 0;
     private enemyManager!: EnemyManager; // 敵人管理系統
@@ -116,6 +118,12 @@ export class GameRoom extends Room<GameState> {
             (pl, type, msg) => this.clients.find((c) => c.sessionId === pl.sessionId)?.send(type, msg),
             (type, msg) => this.broadcast(type, msg));
 
+        // 原裝任務（入會、升職…）：任務 NPC 開服就企喺固定位
+        this.origQuests = new OriginalQuestSystem(this.state.players, this.state.enemies,
+            (pl, type, msg) => this.clients.find((c) => c.sessionId === pl.sessionId)?.send(type, msg),
+            (type, msg) => this.broadcast(type, msg));
+        this.origQuests.spawnNpcs();
+
         // 原裝搜身、保釋、放犯、GM 模式
         this.policeGm = new PoliceGmSystem({
             players: this.state.players,
@@ -173,6 +181,7 @@ export class GameRoom extends Room<GameState> {
             this.clubhouse.update(); // 原裝會所：離開判定、攻會所守衛 AI
             this.policeGm.update(); // 原裝 GM 無敵
             this.jobs.update(); // 原裝搏擊會對手、速遞送貨
+            this.origQuests.update(); // 原裝任務：行到地點、任務敵人 AI
 
             // 原裝警察出動（每秒一次）
             const nowMs = Date.now();
@@ -959,24 +968,36 @@ export class GameRoom extends Room<GameState> {
         this.onMessage("bpQuestAccept", (client, payload: { blueprintId: string }) => {
             const player = this.state.players.get(client.sessionId);
             if (!player || player.hp <= 0) return;
+            if (this.origQuests.isQuest(String(payload?.blueprintId))) { this.origQuests.accept(player, String(payload.blueprintId)); return; }
             this.questBlueprintManager.startQuest(client, player, payload.blueprintId);
         });
+
+        // 測試工具：原裝任務而家要去邊（production 停用）
+        if (process.env.ENABLE_TEST_TOOLS === "true" || process.env.NODE_ENV !== "production") {
+            this.onMessage("testQuestWhere", (client) => {
+                const p = this.state.players.get(client.sessionId);
+                if (p) client.send("testQuestWhere", this.origQuests.debugWhere(p));
+            });
+        }
 
         this.onMessage("bpQuestDialogueNext", (client) => {
             const player = this.state.players.get(client.sessionId);
             if (!player) return;
+            if (this.origQuests.inDialog(player)) { this.origQuests.next(player); return; }
             this.questBlueprintManager.handleDialogueNext(client, player);
         });
 
         this.onMessage("bpQuestChoice", (client, payload: { optionIndex: number }) => {
             const player = this.state.players.get(client.sessionId);
             if (!player) return;
+            if (this.origQuests.inChoice(player)) { this.origQuests.choose(player, payload?.optionIndex); return; }
             this.questBlueprintManager.handleChoice(client, player, payload.optionIndex);
         });
 
         this.onMessage("bpQuestAbandon", (client) => {
             const player = this.state.players.get(client.sessionId);
             if (!player) return;
+            if (this.origQuests.abandon(player)) return;
             this.questBlueprintManager.abandonQuest(client, player);
         });
 
@@ -1008,6 +1029,9 @@ export class GameRoom extends Room<GameState> {
                 client.send("notification", "太遠了，請靠近一點！");
                 return;
             }
+
+            // 原裝任務 NPC
+            if (this.origQuests.interact(player, payload.npcId)) return;
 
             // Phase 20: 檢查是否有藍圖任務可接
             // 先查找 NPC 模板 ID：優先從藍圖生成的任務 NPC 映射表查找，再從 npcService 查找
@@ -1612,6 +1636,8 @@ export class GameRoom extends Room<GameState> {
         this.underworld.onJoin(player);
         // 原裝傳銷：讀定上線鏈
         this.downline.onJoin(player);
+        // 原裝任務：做緊嘅任務由嗰步再嚟
+        this.origQuests.onJoin(player);
     }
 
     /**
@@ -1720,6 +1746,7 @@ export class GameRoom extends Room<GameState> {
         if (leavingPlayer) this.wars?.onLeave(leavingPlayer);
         this.clubhouse?.onLeave(client.sessionId);
         this.jobs?.onLeave(client.sessionId);
+        this.origQuests?.onLeave(client.sessionId);
 
         if (leavingPlayer) {
             // If player was in combat, end combat for opponent

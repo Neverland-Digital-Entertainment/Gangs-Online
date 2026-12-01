@@ -85,6 +85,8 @@ export const savePlayer = async (player: Player, firebaseUid: string): Promise<b
         uplineUid: player.uplineUid,
         downlineExp: player.downlineExp,
         downlineCount: player.downlineCount,
+        origQuestJson: player.origQuestJson,
+        origQuestsDone: player.origQuestsDone,
         equipment,
         lastOnline: getFieldValue().serverTimestamp()
     };
@@ -156,6 +158,8 @@ export const loadPlayer = async (
             player.uplineUid = saved.uplineUid ?? "";
             player.downlineExp = saved.downlineExp ?? 0;
             player.downlineCount = saved.downlineCount ?? 0;
+            player.origQuestJson = saved.origQuestJson ?? "";
+            player.origQuestsDone = saved.origQuestsDone ?? "";
             // 原裝裝備位
             if (saved.equipment && typeof saved.equipment === "object") {
                 for (const [slot, d] of Object.entries<any>(saved.equipment)) {

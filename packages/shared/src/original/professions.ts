@@ -7,18 +7,20 @@
  *
  * 原裝社團名（洪興、東英…）係《古惑仔》漫畫授權內容，Gangs Online 唔可以用，換咗原創名（見問題清單）。
  */
+import { nameOf } from "./names.js";
+
 export type Profession = "citizen" | "triad" | "police";
 
 export const PROFESSION_NAMES: Record<Profession, string> = { citizen: "普通市民", triad: "古惑仔", police: "警察" };
 
-/** 五個預設社團（原裝五大社團嘅位置；名係原創） */
-export const DEFAULT_SOCIETIES = [
-    { id: "yiwo", name: "義和社" },
-    { id: "donglyun", name: "東聯社" },
-    { id: "hungsing", name: "鴻勝堂" },
-    { id: "fukyi", name: "福義會" },
-    { id: "seihoi", name: "四海幫" },
-] as const;
+/** 五個預設社團（原裝五大社團嘅位置；名由 docs/original-names.csv 決定，見 names.ts） */
+export const DEFAULT_SOCIETIES: readonly { id: string; name: string; nameKey: string }[] = [
+    { id: "yiwo", name: nameOf("soc_hn"), nameKey: "soc_hn" },
+    { id: "donglyun", name: nameOf("soc_ty"), nameKey: "soc_ty" },
+    { id: "hungsing", name: nameOf("soc_ht"), nameKey: "soc_ht" },
+    { id: "fukyi", name: nameOf("soc_lf"), nameKey: "soc_lf" },
+    { id: "seihoi", name: nameOf("soc_ts"), nameKey: "soc_ts" },
+];
 
 /** 原裝古惑仔職銜（低 → 高）同人數上限（每個社團）；0 = 唔限 */
 export const TRIAD_RANKS = [

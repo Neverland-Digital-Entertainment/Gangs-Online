@@ -13,7 +13,7 @@ import { Room } from "colyseus.js";
 import {
     attackPower, defencePower, maxWeight, CombatStats,
     originalItem, equipSlotOf, describeStats, weightOf, EQUIP_SLOTS, EQUIP_SLOT_NAMES, OriginalItem,
-    citizenTitle, professionTitle, PROFESSION_NAMES, DEFAULT_SOCIETIES,
+    citizenTitle, professionTitle, PROFESSION_NAMES, joinQuestHints,
 } from "@gangs-online/shared";
 
 const PANEL_BASE = `
@@ -193,7 +193,7 @@ export class OriginalStatusUI {
         });
     }
 
-    /** 任務進度；市民未有任務就列原裝轉職任務（入會、投考警隊） */
+    /** 任務進度；市民未有任務就列原裝轉職任務（入會要親身去搵社團大佬、投考警隊） */
     private questSection(p: any): string {
         const q = p.activeQuest;
         if (q && q.id) {
@@ -203,8 +203,8 @@ export class OriginalStatusUI {
                 <button data-qact="quit" style="${BTN_DARK}">放棄</button></div>`;
         }
         if ((p.role || "citizen") !== "citizen") return "";
-        const rows = DEFAULT_SOCIETIES.map((s) =>
-            `<div style="display:flex;justify-content:space-between;margin:3px 0;"><span>入會：${s.name}</span><button data-quest="tb_join_${s.id}" style="${BTN}">接受</button></div>`).join("");
+        const rows = joinQuestHints().map((h) =>
+            `<div style="margin:3px 0;">入會：${esc(h.society)}　<span style="color:#aaa;">去${esc(h.where)}搵${esc(h.npc)}</span></div>`).join("");
         return `<hr style="border-color:#444;margin:8px 0;"><b style="color:#FFD700;">轉職（轉咗唔可以再轉）</b>${rows}
             <div style="display:flex;justify-content:space-between;margin:3px 0;"><span>投考警隊</span><button data-quest="tb_join_police" style="${BTN}">接受</button></div>`;
     }

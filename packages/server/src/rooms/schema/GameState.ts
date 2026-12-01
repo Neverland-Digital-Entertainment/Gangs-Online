@@ -70,6 +70,8 @@ export class Player extends Schema {
     @type("string") uplineUid: string = "";  // 原裝傳銷：上線（徵召你嘅人）
     @type("number") downlineExp: number = 0; // 原裝傳銷：未攞嘅手下經驗（會所秘書處攞）
     @type("number") downlineCount: number = 0; // 原裝傳銷：手下數目（隱藏數值，所有代）
+    origQuestJson: string = "";               // 原裝任務：做緊邊個、第幾步（唔同步去 client，存檔用）
+    origQuestsDone: string = "";              // 原裝任務：做完嘅任務 id（逗號分隔）
     @type("number") arrests: number = 0;    // 警察拉咗幾多個通緝犯      // 善惡值 −9999 至 +9999（原裝；通緝另用 evilValue > 0）
 
     // Inventory System (Phase 8)

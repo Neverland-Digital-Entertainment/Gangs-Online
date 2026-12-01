@@ -5,6 +5,14 @@
  * 裝備位跟出街 client：武器 + 手、眼、身、腳、飾物。
  */
 import { ORIGINAL_ITEMS, OriginalItem } from "./data.js";
+import { ORIGINAL_NAMES } from "./names.js";
+
+// 有《古惑仔》授權名嘅物品改名（docs/original-names.csv 嘅 item_<id> 行）
+for (const it of ORIGINAL_ITEMS) {
+    const n = ORIGINAL_NAMES[`item_${it.id}`];
+    if (n) it.name = n;
+    if (it.desc.includes("《古惑仔》漫畫")) it.desc = it.desc.replace("《古惑仔》漫畫的精品", "限量版精品");
+}
 
 export type EquipSlot = "weapon" | "hand" | "eye" | "body" | "foot" | "accessory";
 export const EQUIP_SLOTS: EquipSlot[] = ["weapon", "hand", "eye", "body", "foot", "accessory"];

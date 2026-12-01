@@ -797,3 +797,8 @@ export * from "./original/clubhouse.js";
 export * from "./original/underworld.js";
 export * from "./original/downline.js";
 export * from "./original/fortune.js";
+export * from "./original/names.js";
+export * from "./original/quests.js";
+export * from "./original/questsSociety.js";
+export * from "./original/questsPolice.js";
+export * from "./original/questsAll.js";
