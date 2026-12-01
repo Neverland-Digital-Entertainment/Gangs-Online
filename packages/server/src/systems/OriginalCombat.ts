@@ -97,6 +97,18 @@ export function gainExp(p: Player, amount: number): number | null {
     return null;
 }
 
+// 原裝傳銷：手下打鬥攞經驗，上線分成（OriginalDownline 註冊）
+let fightExpHook: ((p: Player, amount: number) => void) | null = null;
+export function setFightExpHook(fn: (p: Player, amount: number) => void): void { fightExpHook = fn; }
+export function notifyFightExp(p: Player, amount: number): void { fightExpHook?.(p, amount); }
+
+/** 打鬥經驗（殺 NPC／玩家／守衛）：加經驗，再通知傳銷系統 */
+export function gainFightExp(p: Player, amount: number): number | null {
+    const lv = gainExp(p, amount);
+    notifyFightExp(p, amount);
+    return lv;
+}
+
 /** 打低敵人／玩家攞幾多經驗（原裝等級差表；打玩家 +10%） */
 export function expForKill(killer: Player, targetLevel: number, targetIsPlayer: boolean): number {
     return killExp(killer.level, Math.max(1, targetLevel || 1), targetIsPlayer);

@@ -41,7 +41,7 @@ import { ProgressionSystem } from "./ProgressionSystem";
 import { societyService } from "../services/SocietyService";
 import { savePlayer } from "../data/persistence";
 import { makeOriginalItemById } from "./OriginalItems";
-import { gainExp } from "./OriginalCombat";
+import { gainExp, notifyFightExp } from "./OriginalCombat";
 import { leaveSocietyToCitizen } from "./OriginalLaw";
 import { clubhouseInside } from "./OriginalClubhouse";
 
@@ -88,6 +88,7 @@ export class CoreSystemsExtension {
         messages.forEach((m) => client.send("notification", m));
 
         const newLevel = this.progression.awardXP(killer, xp);
+        notifyFightExp(killer, xp); // 原裝傳銷：上線分成
         if (newLevel !== null) {
             this.room.broadcast("chat", {
                 sessionId: "SYSTEM",

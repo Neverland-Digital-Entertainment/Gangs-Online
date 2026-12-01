@@ -82,6 +82,9 @@ export const savePlayer = async (player: Player, firebaseUid: string): Promise<b
         society: player.society,
         rank: player.rank,
         arrests: player.arrests,
+        uplineUid: player.uplineUid,
+        downlineExp: player.downlineExp,
+        downlineCount: player.downlineCount,
         equipment,
         lastOnline: getFieldValue().serverTimestamp()
     };
@@ -150,6 +153,9 @@ export const loadPlayer = async (
             player.society = saved.society ?? "";
             player.rank = saved.rank ?? 0;
             player.arrests = saved.arrests ?? 0;
+            player.uplineUid = saved.uplineUid ?? "";
+            player.downlineExp = saved.downlineExp ?? 0;
+            player.downlineCount = saved.downlineCount ?? 0;
             // 原裝裝備位
             if (saved.equipment && typeof saved.equipment === "object") {
                 for (const [slot, d] of Object.entries<any>(saved.equipment)) {

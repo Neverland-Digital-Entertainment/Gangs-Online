@@ -19,7 +19,7 @@ import { chatService } from "../services/ChatService"; // Phase 13
 import { EvilValueSystem } from "../systems/EvilValueSystem"; // Phase 14
 import { PrisonSystem } from "../systems/PrisonSystem"; // Phase 14
 import { coreSystems } from "../systems/CoreSystemsExtension"; // Phase 21: 武器升級/社團/地盤/組隊
-import { initOriginalStats, migrateToOriginal, gainExp, expForKill, allocateStat, combatText,
+import { initOriginalStats, migrateToOriginal, gainExp, gainFightExp, setFightExpHook, expForKill, allocateStat, combatText,
     playerHitsPlayer, playerHitsEnemy, enemyHitsPlayer } from "../systems/OriginalCombat"; // 原裝戰鬥同成長
 import { equipItem, unequipItem, useOriginalItem, canCarry, cloneItem, makeOriginalItemById } from "../systems/OriginalItems"; // 原裝物品同裝備
 import { onPlayerKill, onNpcKill, PoliceDispatch, becomeSocietyMember, leaveSocietyToCitizen } from "../systems/OriginalLaw"; // 原裝善惡值、通緝、警察出動
@@ -32,6 +32,7 @@ import { ClubhouseSystem } from "../systems/OriginalClubhouse"; // 原裝社團�
 import { UnderworldSystem, giveStarterKit } from "../systems/OriginalUnderworld"; // 原裝追殺令、保護費、六合彩、新手禮物
 import { PoliceGmSystem } from "../systems/OriginalPoliceGm"; // 原裝搜身、保釋、放犯、GM 模式
 import { JobsSystem } from "../systems/OriginalJobs"; // 原裝搏擊會、速遞、大細、魚蝦蟹
+import { DownlineSystem } from "../systems/OriginalDownline"; // 原裝傳銷（手下）
 
 export class GameRoom extends Room<GameState> {
     maxClients = 50;
@@ -48,6 +49,7 @@ export class GameRoom extends Room<GameState> {
     private underworld!: UnderworldSystem;
     private policeGm!: PoliceGmSystem;
     private jobs!: JobsSystem;
+    private downline!: DownlineSystem;
     private lastPoliceTick = 0;
     private enemyManager!: EnemyManager; // 敵人管理系統
     private progressionSystem!: ProgressionSystem; // 進度系統 (Phase 7)
@@ -103,6 +105,11 @@ export class GameRoom extends Room<GameState> {
         // 原裝建立社團
         this.founding = new SocietyFounding(this.state.players, () => this.clients,
             (text) => this.broadcast("chat", { sessionId: "SYSTEM", text }));
+
+        // 原裝傳銷：手下打鬥經驗上線分成；唔喺線嘅上線每 30 秒寫入數據庫
+        this.downline = new DownlineSystem(this.state.players, () => this.clients);
+        setFightExpHook((pl, amount) => this.downline.onFightExp(pl, amount));
+        this.clock.setInterval(() => { void this.downline.flush(); }, 30_000);
 
         // 原裝搏擊會、速遞公司、大細、魚蝦蟹
         this.jobs = new JobsSystem(this.state.players, this.state.enemies,
@@ -490,6 +497,20 @@ export class GameRoom extends Room<GameState> {
         if (process.env.ENABLE_TEST_TOOLS === "true" || process.env.NODE_ENV !== "production") {
             this.onMessage("testWarAdvance", () => this.wars.testAdvance());
         }
+
+        // 原裝傳銷：徵召手下、答應、會所秘書處攞手下經驗
+        this.onMessage("downlineInvite", (client, m: { targetId: string }) => {
+            const p = this.state.players.get(client.sessionId);
+            if (p) client.send("notification", this.downline.invite(p, m?.targetId));
+        });
+        this.onMessage("downlineRespond", async (client, m: { fromId: string; accept: boolean }) => {
+            const p = this.state.players.get(client.sessionId);
+            if (p) client.send("notification", await this.downline.respond(p, m?.fromId, !!m?.accept));
+        });
+        this.onMessage("downlineCollect", (client) => {
+            const p = this.state.players.get(client.sessionId);
+            if (p) client.send("notification", this.downline.collect(p));
+        });
 
         // 原裝搏擊會、速遞公司、大細、魚蝦蟹
         const job = (client: Client, run: (p: Player) => string) => {
@@ -1095,7 +1116,7 @@ export class GameRoom extends Room<GameState> {
 
                             // 獎勵經驗值
                             const xpGained = expForKill(player, enemy.level, false);
-                            const newLevel = gainExp(player, xpGained);
+                            const newLevel = gainFightExp(player, xpGained);
 
                             if (newLevel !== null) {
                                 const newTitle = getRankTitle(newLevel);
@@ -1250,7 +1271,7 @@ export class GameRoom extends Room<GameState> {
                     this.applyNpcKillLaw(attacker, enemy);
 
                     const xpGained = expForKill(attacker, enemy.level, false);
-                    const newLevel = gainExp(attacker, xpGained);
+                    const newLevel = gainFightExp(attacker, xpGained);
 
                     if (newLevel !== null) {
                         const newTitle = getRankTitle(newLevel);
@@ -1311,7 +1332,7 @@ export class GameRoom extends Room<GameState> {
             const lawMsg = bounty > 0 ? `執行追殺令：殺咗 ${target.name}，攞到酬金 $${bounty}` : onPlayerKill(attacker, target, selfDefense);
             if (lawMsg) this.clients.find((c) => c.sessionId === attacker.sessionId)?.send("notification", lawMsg);
             // 原裝：打低玩家都有經驗（比打 NPC 多 10%）
-            const lv = gainExp(attacker, expForKill(attacker, target.level, true));
+            const lv = gainFightExp(attacker, expForKill(attacker, target.level, true));
             if (lv !== null) {
                 this.broadcast("chat", { sessionId: "SYSTEM", text: `🎉 ${attacker.name} 升到 Lv${lv}！` });
             }
@@ -1581,6 +1602,8 @@ export class GameRoom extends Room<GameState> {
         this.wars.onJoin(player, client);
         // 原裝追殺令：過咗期嘅退錢
         this.underworld.onJoin(player);
+        // 原裝傳銷：讀定上線鏈
+        this.downline.onJoin(player);
     }
 
     /**

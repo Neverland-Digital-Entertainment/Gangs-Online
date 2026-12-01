@@ -67,6 +67,9 @@ export class Player extends Schema {
     @type("number") moral: number = 0;
     @type("string") society: string = "";   // 原裝：古惑仔所屬預設社團名
     @type("number") rank: number = 0;       // 原裝職銜級數（古惑仔 0–9、警察 0–14）
+    @type("string") uplineUid: string = "";  // 原裝傳銷：上線（徵召你嘅人）
+    @type("number") downlineExp: number = 0; // 原裝傳銷：未攞嘅手下經驗（會所秘書處攞）
+    @type("number") downlineCount: number = 0; // 原裝傳銷：手下數目（隱藏數值，所有代）
     @type("number") arrests: number = 0;    // 警察拉咗幾多個通緝犯      // 善惡值 −9999 至 +9999（原裝；通緝另用 evilValue > 0）
 
     // Inventory System (Phase 8)

@@ -87,6 +87,16 @@ export class OriginalEconomyUI {
         room.onMessage("bountyList", (m: any[]) => { this.bounties = m || []; if (this.npc) this.renderNpc(true); });
         room.onMessage("clubhouseInfo", (m: any) => { this.club = m; if (this.current?.kind === "clubhouse") this.renderFacility(true); });
         room.onMessage("tradeInvite", (m: { fromId: string; fromName: string }) => this.showInvite(m.fromId, m.fromName));
+        // 原裝傳銷：有人邀請你做佢手下
+        room.onMessage("downlineInvite", (m: { fromId: string; fromName: string }) => {
+            const box = this.div(PANEL + "display:block;top:40%;right:auto;left:50%;transform:translateX(-50%);width:280px;text-align:center;");
+            box.innerHTML = `<div style="margin-bottom:10px;">${esc(m.fromName)} 想徵召你做佢手下<br><span style="color:#888;font-size:11px;">（佢會分到你打鬥經驗嘅一部分，你唔會少咗；答應之後唔轉得上線）</span></div>
+                <button data-r="1" style="${BTN}">答應</button><button data-r="0" style="${BTN_DARK}">唔好</button>`;
+            box.querySelectorAll<HTMLButtonElement>("button").forEach((b) => {
+                b.onclick = () => { this.room.send("downlineRespond", { fromId: m.fromId, accept: b.dataset.r === "1" }); box.remove(); };
+            });
+            window.setTimeout(() => box.remove(), 30_000);
+        });
         room.onMessage("tradeState", (m: any) => { this.trade = m; this.renderTrade(); });
         room.onMessage("tradeClosed", (m: { reason: string }) => {
             this.trade = null;
@@ -351,6 +361,16 @@ export class OriginalEconomyUI {
 
     /** 原裝會所大廈大堂：租用會所、進入會所、更改密碼、停止租用；入咗會所用倉庫、擺會所守衛 */
     private renderClubhouse(p: any, f: FacilityDef): void {
+        this.renderClubhouseInner(p, f);
+        // 原裝會所秘書處：攞手下經驗（唔使有社團）
+        const sec = document.createElement("div");
+        sec.style.cssText = "margin-top:8px;padding-top:6px;border-top:1px solid #444;";
+        sec.innerHTML = `<b>秘書處</b>：手下經驗 ${Math.floor(p.downlineExp ?? 0)}（手下 ${Number(p.downlineCount ?? 0)} 人）<button data-a="sec" style="${BTN}">攞</button>`;
+        this.panel.appendChild(sec);
+        this.bind("sec", () => this.room.send("downlineCollect"));
+    }
+
+    private renderClubhouseInner(p: any, f: FacilityDef): void {
         const c = this.club;
         const kindName = (k: string) => (k === "active" ? "主動型" : "被動型");
         const pw = (id: string) => (this.panel.querySelector(`#${id}`) as HTMLInputElement)?.value || "";
@@ -435,8 +455,9 @@ export class OriginalEconomyUI {
             const d = Math.hypot(p.x - pos.x, p.z - pos.z);
             if (d > ECONOMY_RULES.TRADE_RANGE * 2) return;
             const frisk = me?.role === "police" ? `<button data-frisk="${sid}" style="${BTN_DARK}">搜身</button>` : "";
+            const recruit = !p.uplineUid ? `<button data-recruit="${sid}" style="${BTN_DARK}">徵召手下</button>` : "";
             rows.push(`<div style="display:flex;justify-content:space-between;padding:3px 0;"><span>${esc(p.name)}（${d.toFixed(0)}m）</span>
-                <span><button data-trade="${sid}" style="${BTN}">邀請交易</button>${frisk}</span></div>`);
+                <span><button data-trade="${sid}" style="${BTN}">邀請交易</button>${frisk}${recruit}</span></div>`);
         });
         this.panel.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:8px;"><b style="color:#FFD700;font-size:15px;">附近玩家</b>
             <span style="color:#888;font-size:11px;">Y 關閉</span></div>` + (rows.join("") || `<div style="color:#666">附近冇人（要行近 ${ECONOMY_RULES.TRADE_RANGE} 米內）</div>`);
@@ -446,6 +467,9 @@ export class OriginalEconomyUI {
         });
         this.panel.querySelectorAll<HTMLButtonElement>("button[data-frisk]").forEach((b) => {
             b.onclick = () => this.room.send("frisk", { targetId: b.dataset.frisk });
+        });
+        this.panel.querySelectorAll<HTMLButtonElement>("button[data-recruit]").forEach((b) => {
+            b.onclick = () => this.room.send("downlineInvite", { targetId: b.dataset.recruit });
         });
         void me;
     }
