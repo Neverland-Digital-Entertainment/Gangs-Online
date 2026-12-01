@@ -1089,15 +1089,23 @@ console.log("🚀 Starting application...");
 /**
  * 本機開發免登入：網址加 `?devlogin=角色名`（例如 http://localhost:5173/?devlogin=測試員）。
  * 只限 `vite` 開發模式而且主機係 localhost / 127.0.0.1，正式 build 完全唔會生效。
- * userId 用 `dev-<角色名>`，伺服器照收；唔經 Firebase Auth，所以要登入先讀到嘅 Firestore 資料會讀唔到
+ * userId 用 `dev-<角色名>-<分頁 ID>`，伺服器照收；唔經 Firebase Auth，所以要登入先讀到嘅 Firestore 資料會讀唔到
  * （公開可讀嘅例如地圖擺放就照讀）。
+ *
+ * 分頁 ID 存喺 sessionStorage：同一分頁重新載入用返同一個，唔同分頁就唔同。伺服器「一個帳號一個連線」
+ * 會踢走舊連線，而被踢嘅分頁會自動重新載入再入返嚟——如果兩個分頁共用同一個 userId，就會你踢我、我踢你咁循環。
  */
 const getDevLogin = (): LoginResult | null => {
     if (!import.meta.env.DEV) return null;
     if (!["localhost", "127.0.0.1"].includes(window.location.hostname)) return null;
     const name = new URLSearchParams(window.location.search).get("devlogin");
     if (!name) return null;
-    return { success: true, userId: `dev-${name}`, characterName: name, isNewUser: true };
+    let tabId = sessionStorage.getItem("devLoginTab");
+    if (!tabId) {
+        tabId = Math.random().toString(36).slice(2, 8);
+        sessionStorage.setItem("devLoginTab", tabId);
+    }
+    return { success: true, userId: `dev-${name}-${tabId}`, characterName: name, isNewUser: true };
 };
 
 /**

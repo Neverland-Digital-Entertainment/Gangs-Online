@@ -25,6 +25,8 @@
  *   open=1             載入空地包 out/11-NW-19D-open（休憩處、街市檔、未砌街段圍欄；build_open.py 產生）
  *   city=1|h55         載入地政總署真實大廈（out/11-NW-19D-city/city.glb，bake_city.py 產生；h55 = 樓高壓縮版
  *                      city_h55.glb，要先跑 bake_city.py --hscale 0.55）。有 city 時預設唔載 pack（pack=none）
+ *                      底圖本身有大廈（bake_city.py --bake-map）：載咗 pack 或 city 就收埋底圖大廈；pack=none 冇 city
+ *                      就直接用底圖大廈，即係遊戲而家嘅樣（預設 T）
  *   persp=1            透視鏡頭（睇街景／地標正面用，唔係遊戲鏡頭）：fov=度、dist=距離（米）、ty=望向幾高（米）
  *   ui=0               隱藏左上角資訊欄（截圖用）
  */
@@ -111,7 +113,9 @@ async function main() {
     // 1) 底圖 chunk（地面、馬路）
     const chunk = await BABYLON.SceneLoader.ImportMeshAsync("", "/maps/", "11-NW-19D.glb", scene);
     const chunkRoot = chunk.meshes.find((m) => m.name === "__root__") as BABYLON.Mesh;
-    const terrain = chunk.meshes.filter((m) => m !== chunkRoot);
+    // 底圖本身已經有 bake_city.py --bake-map 寫入嘅大廈（B 開頭）：分開處理，唔當地面
+    const baseBuildings = chunk.meshes.filter((m) => m !== chunkRoot && m.name.toUpperCase().startsWith("B"));
+    const terrain = chunk.meshes.filter((m) => m !== chunkRoot && !baseBuildings.includes(m));
 
     // Look-dev 用嘅「浮動原點」：將出生點搬去世界 (0,0,0)。
     // 底圖用 HK1980 座標（約 835000），float32 只有約 6cm 精度，陰影 / SSAO 會起鋸齒。
@@ -135,6 +139,14 @@ async function main() {
         if (!url) status.error = `搵唔到 ${file}（先跑 bake_city.py）`;
         else status.cityBuildings = await loadCity(url, chunkRoot, buildingMeshes);
     }
+    // 載咗大廈包或者 city=… 就收埋底圖大廈（免得重疊）；pack=none 冇 city 就照遊戲咁用底圖大廈
+    if (packId !== "none" || cityMode) {
+        baseBuildings.forEach((m) => m.setEnabled(false));
+    } else {
+        buildingMeshes.push(...baseBuildings);
+        fadeable.push(...baseBuildings);
+    }
+    status.baseBuildings = baseBuildings.length;
     if (showOpen) {
         if (!openManifest) status.error = "搵唔到空地包（先跑 build_open.py）";
         else await loadPack(openManifest, openGlbUrls, chunkRoot, buildingMeshes, groundMeshes);
@@ -450,7 +462,8 @@ function buildPanel() {
       ${link("P 登打士街口", "look=orig&city=1&ground=real&open=1&tu=4&tv=-50&zoom=20")}
       ${link("Q 家樂坊", "look=orig&city=1&ground=real&open=1&tu=70&tv=-80&zoom=20")}
       ${link("R 東華三院文物館", "look=orig&city=1&ground=real&open=1&tu=140&tv=-120&zoom=12")}
-      ${link("S 鳥瞰", "look=orig&city=1&ground=real&open=1&fade=0&tu=0&tv=0&zoom=75")}
+      ${link("S 鳥瞰", "look=orig&city=1&ground=real&open=1&fade=0&tu=0&tv=0&zoom=75")}<br/>
+      遊戲底圖：${link("T 而家嘅底圖（55%＋寫實路面）", "look=orig&pack=none&open=1&tu=0&tv=0&zoom=14")}
       ${status.error ? `<br/><span style="color:#f88">${status.error}</span>` : ""}`;
 }
 

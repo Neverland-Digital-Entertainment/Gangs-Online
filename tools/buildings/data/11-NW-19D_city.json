@@ -12,6 +12,15 @@
  "roiNote": "街段中心喺 roi 入面嘅成個街段都砌（同 build_open.py 圍欄嘅範圍一樣），唔會切開半個街段",
  "nathan": {"centre": [-11.9, -0.0152], "halfWidth": 11.5,
             "note": "彌敦道中線 u = centre[0] + centre[1] × v（底圖馬路量出嚟：車路 u ≈ -22 至 -1.5）"},
+ "ground": {
+  "note": "bake_ground.py 寫入底圖嘅寫實路面（貼圖同 lookdev ground=real 一樣）：w × h = 貼圖一格幾多米，tint 乘落貼圖",
+  "tintNote": "遊戲平光（冇陰影、冇色調映射）下 lookdev 嘅灰色（行人路 0.64、馬路 0.75）同灰色天台撈埋；喺真遊戲比較過，暖啡行人路 + 深色馬路最易分",
+  "gridDeg": 10.0, "texSize": 1024, "webpQuality": 85,
+  "materials": {
+   "walk": {"tex": "Tiles038", "w": 2.42, "h": 1.21, "tint": [0.92, 0.76, 0.62], "rough": 0.9},
+   "road": {"tex": "Asphalt015", "w": 3.0, "h": 3.0, "tint": 0.45, "rough": 0.95}
+  }
+ },
  "atlas": "hk_real_city_atlas",
  "layout": "real_city_layout.json",
  "notes": [

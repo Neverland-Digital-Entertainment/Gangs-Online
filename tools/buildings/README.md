@@ -137,6 +137,7 @@ python tools/buildings/make_atlas_city.py      # → atlas/hk_real_city_atlas.we
 python tools/buildings/bake_city.py            # → out/11-NW-19D-city/city.glb、footprints.json、report.json、plan.png
 python tools/buildings/bake_city.py --hscale 0.55   # 樓高壓縮版 city_h55.glb（唔入 git）
 python tools/buildings/bake_city.py --bake-map     # 寫入遊戲底圖（樓高用設定檔 gameHscale = 0.55）
+python tools/buildings/bake_ground.py              # 遊戲底圖路面換寫實貼圖（同上一句次序唔拘，重覆跑冇問題）
 python tools/buildings/build_open.py tools/buildings/data/11-NW-19D_open.json   # 大廈變咗要重跑（判斷邊度要圍）
 ```
 
@@ -165,8 +166,13 @@ python tools/buildings/build_open.py tools/buildings/data/11-NW-19D_open.json   
 - 底圖 `11-NW-19D.glb` 而家有 1 個地形 node + 170 個 `B<政府編號>` node（7.7MB，約 6.3 萬三角面）。`ChunkLoaderSystem` 照名首字母當大廈：有碰撞、擋住玩家會淡出
 - 樓高用 `gameHscale` 0.55：實際樓高喺遊戲鏡頭下大部分街道要靠淡出先睇到，55% 街道同招牌清楚好多（上圖上下兩排）
 - 正式 Firestore 發佈快照 `map_snapshots/HongKong` 入面仲有 51 個 `11-NW-19D-pilot` 擺放（試點包），會同真樓重疊；`MapOverrideSystem` 見到 chunk 底圖有 B node 就跳過同 chunk 嘅 `-pilot` add（console：「跳過 51 個舊試點擺放」）。快照其餘 35 個 delete 指向舊底圖 `…A0` 名，唔會刪到新大廈
+- **寫實路面**（`bake_ground.py`，設定喺 `data/11-NW-19D_city.json` 嘅 `ground`）：行人路 Tiles038、馬路 Asphalt015，UV 按世界座標（先減出生點原點，保住 float32 精度）重新計、轉 10° 對正街道；舊紅磚貼圖同舊 UV 清走（底圖 8.1 → 7.2MB）。遊戲平光下 lookdev 嘅灰色方磚同灰色天台撈埋，所以行人路用暖啡 [0.92, 0.76, 0.62]、馬路壓暗到 0.45（真遊戲比較過）。`11-NW-19B` 係地政總署航拍相地形，冇 walk / road 材質，冇改
+
+  ![真遊戲路面：之前紅磚 vs 寫實](preview/game_ground.jpg)
+
 - 試過：出生點沿彌敦道東邊行人路南北各行 200m 冇卡；向東 3.6m 撞彌敦中心、向西過馬路 22m 撞對面；170 棟冇一棟被隱藏
-- 本機試玩唔使登入：`npx tsx src/index.ts`（packages/server，冇 service account 就唔寫 Firestore），`VITE_SERVER_URL=ws://localhost:2567 npx vite`（packages/client），開 `http://localhost:5173/?devlogin=測試員`（只限 vite 開發模式 + localhost，唔經 Firebase Auth、唔會開帳戶）
+- 本機試玩唔使登入：`npx tsx src/index.ts`（packages/server，冇 service account 就唔寫 Firestore），`VITE_SERVER_URL=ws://localhost:2567 npx vite`（packages/client），開 `http://localhost:5173/?devlogin=測試員`（只限 vite 開發模式 + localhost，唔經 Firebase Auth、唔會開帳戶；每個分頁有自己 ID，開幾個分頁唔會互相踢）
+- lookdev：底圖而家本身有大廈，載咗 `pack` 或 `city` 就自動收埋底圖大廈；預設 T（`pack=none`）= 遊戲而家嘅樣
 
 已知限制：
 
