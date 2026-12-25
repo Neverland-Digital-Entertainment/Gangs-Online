@@ -1,8 +1,9 @@
 """
 街頭 NPC（原裝 32 市民 + 32 古惑仔）行嘅「行人路線」→ packages/shared/src/original/ambientLanes.ts
 
-做法：沿住旺角幾條主要街道兩邊行人路，每 2 米揀一點（唔喺大廈 1 米內、唔喺馬路），
-連續行得通嘅點連成一條線（最少 24 米），每 4 米留一點。伺服器冇碰撞資料，所以 NPC 只會喺呢啲線上面行。
+做法：沿住旺角幾條主要街道兩邊行人路，每 2 米揀一點（唔喺大廈 1 米內、唔喺馬路），盡量喺行人路中間：
+離路邊最少 2.2 米（路邊留返畀街燈欄杆，bake_props.py），唔夠闊就行正中間。連續行得通嘅點連成一條線
+（最少 24 米），每 4 米留一點。伺服器冇碰撞資料，所以 NPC 只會喺呢啲線上面行。
 
 用法（喺 repo 根目錄，要 numpy / shapely）：
     python tools/original/gen_ambient_lanes.py
@@ -29,8 +30,9 @@ OUT = os.path.join(ROOT, "packages", "shared", "src", "original", "ambientLanes.
 STREETS_NS = [("上海街", -141, (-165, 155)), ("砵蘭街", -81, (-160, 150)), ("彌敦道", -12, (-200, 160)),
               ("西洋菜南街", 51, (-56, 145)), ("通菜街", 108, (-56, 125))]
 STREETS_EW = [("南邊橫街", -154, (-160, 32)), ("登打士街", -62, (-160, 160)), ("西邊橫街", 17, (-150, -4)), ("豉油街", 73, (48, 160))]
-NATHAN_OFFSETS = (11, 12, 13, 14)   # 彌敦道闊，行人路喺中線 ±11–14
-OFFSETS = (5, 6, 7, 8, 9)
+NATHAN_RANGE = (8, 17)      # 離街中線幾多米入面搵行人路（彌敦道闊）
+RANGE = (2, 13)
+KERB_GAP = 2.2              # 離路邊幾多
 STEP = 2
 MIN_LEN = 24
 
@@ -69,6 +71,27 @@ def main():
         pt = Point(u, v)
         return not B.contains(pt) and not R.contains(pt)
 
+    def offset(point_at, lo, hi):
+        """由街中線向外行，搵第一段行人路 [路邊, 牆邊]，揀離路邊 KERB_GAP（唔夠闊就正中間）"""
+        run = []
+        for o in np.arange(lo, hi + 0.01, 0.25):
+            if ok(*point_at(o)):
+                run.append(o)
+            elif run:
+                break
+        if len(run) < 4:
+            return None
+        a, b = run[0], run[-1]
+        return min(a + KERB_GAP, (a + b) / 2) if b - a < 2 * KERB_GAP else a + KERB_GAP + min(1.0, (b - a - 2 * KERB_GAP) * 0.3)
+
+    def smooth(offs):
+        """中位數濾波：唔好因為門口凹凸左搖右擺"""
+        out = []
+        for i, o in enumerate(offs):
+            near = [x for x in offs[max(0, i - 3):i + 4] if x is not None]
+            out.append(None if o is None else float(np.median(near)))
+        return out
+
     lanes = []
 
     def walk(samples):
@@ -83,20 +106,18 @@ def main():
             run = [p] if p is not None else []
 
     for name, c, (lo, hi) in STREETS_NS:
-        offs = NATHAN_OFFSETS if name == "彌敦道" else OFFSETS
+        rng = NATHAN_RANGE if name == "彌敦道" else RANGE
         for side in (-1, 1):
-            samples = []
-            for v in range(lo, hi + 1, STEP):
-                p = next(((c + side * o, float(v)) for o in offs if ok(c + side * o, v)), None)
-                samples.append((v, p))
-            walk(samples)
+            vs = list(range(lo, hi + 1, STEP))
+            offs = smooth([offset(lambda o: (c + side * o, v), *rng) for v in vs])
+            pts = [None if o is None else (round(c + side * o, 1), float(v)) for o, v in zip(offs, vs)]
+            walk([(v, p if p and ok(*p) else None) for v, p in zip(vs, pts)])
     for name, c, (lo, hi) in STREETS_EW:
         for side in (-1, 1):
-            samples = []
-            for u in range(lo, hi + 1, STEP):
-                p = next(((float(u), c + side * o) for o in OFFSETS if ok(u, c + side * o)), None)
-                samples.append((u, p))
-            walk(samples)
+            us = list(range(lo, hi + 1, STEP))
+            offs = smooth([offset(lambda o: (u, c + side * o), *RANGE) for u in us])
+            pts = [None if o is None else (float(u), round(c + side * o, 1)) for o, u in zip(offs, us)]
+            walk([(u, p if p and ok(*p) else None) for u, p in zip(us, pts)])
 
     body = ",\n".join("    [" + ", ".join(f"[{u:g}, {v:g}]" for u, v in lane) + "]" for lane in lanes)
     ts = f'''/**

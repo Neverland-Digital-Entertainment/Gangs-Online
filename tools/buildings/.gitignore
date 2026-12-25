@@ -6,3 +6,5 @@ source/
 # 樓高壓縮版城市大廈（bake_city.py --hscale / --game 產生）
 out/*-city/*_game.*
 out/*-city/*_h[0-9]*
+# 街道雜物預覽（bake_props.py 產生；遊戲用嘅已經寫入底圖）
+out/*-city/props.glb

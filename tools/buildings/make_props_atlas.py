@@ -253,6 +253,176 @@ def stall_body(w, h):
 
 # ------------------------------------------------------------------ 其他材質
 
+def stripes(w, h, cols, n):
+    """膠布帳篷：直間條（紅白藍、黃、藍白…）+ 摺痕"""
+    x = (np.arange(w) * n // w) % len(cols)
+    base = np.array(cols, float)[x][None].repeat(h, 0)
+    folds = 0.5 + 0.5 * np.sin(np.linspace(0, 7 * np.pi, w))[None, :]
+    sh = 0.80 + 0.14 * folds + 0.14 * tile_noise(w, h, 2.0) - 0.08 * np.linspace(0, 1, h)[:, None]
+    dirt = np.clip((tile_noise(w, h, 2.6) - 0.66) * 2, 0, 0.25)
+    return to_img(base * sh[..., None] * (1 - dirt[..., None]))
+
+
+def clothes(w, h):
+    """掛住賣嘅衫：衣架一件貼一件，上面有竿"""
+    img = Image.new("RGB", (w, h), (46, 42, 40))
+    d = ImageDraw.Draw(img)
+    x = 0
+    while x < w:
+        ww = int(rng.integers(13, 22))
+        c = PALETTE[rng.integers(len(PALETTE))]
+        c = tuple(int(v * 0.82 + 16) for v in c)
+        dk = tuple(int(v * 0.68) for v in c)
+        hh = int(h * rng.uniform(0.70, 0.96))
+        d.polygon([(x + ww / 2, 8), (x + ww, 20), (x + ww, 40), (x + ww - 3, 38), (x + ww - 2, hh), (x + 2, hh), (x + 3, 38), (x, 40), (x, 20)], fill=c)
+        d.line((x + ww * .5, 20, x + ww * .5, hh), fill=dk, width=1)
+        if rng.uniform() < 0.4:
+            d.rectangle((x + ww * .3, 40, x + ww * .7, 56), fill=PALETTE[rng.integers(len(PALETTE))])
+        x += ww
+    d.rectangle((0, 3, w, 7), fill=(170, 170, 166))
+    return img.filter(ImageFilter.GaussianBlur(0.4))
+
+
+def carton(w, h):
+    img = flat(w, h, (172, 134, 90), 0.07)
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 0, w - 1, h - 1), outline=(120, 90, 58), width=3)
+    d.rectangle((w * .42, 0, w * .58, h), fill=(198, 170, 124))
+    d.line((0, h * .5, w, h * .5), fill=(132, 100, 64), width=2)
+    for k in range(3):
+        d.rectangle((w * .08, h * (.62 + k * .08), w * .34, h * (.65 + k * .08)), fill=(110, 82, 54))
+    return img
+
+
+def news(w, h):
+    """報紙檔正面：雜誌、報紙排排放（抽象封面，冇真名）"""
+    img = Image.new("RGB", (w, h), (74, 62, 50))
+    d = ImageDraw.Draw(img)
+    for r_ in range(4):
+        y = 4 + r_ * 31
+        for k in range(13):
+            x = 4 + k * 19.4
+            c = PALETTE[rng.integers(len(PALETTE))] if r_ < 3 else (206, 202, 190)
+            d.rectangle((x, y, x + 16, y + 26), fill=c)
+            d.rectangle((x + 2, y + 2, x + 14, y + 6), fill=(236, 230, 214) if r_ < 3 else (50, 50, 50))
+            if r_ < 3:
+                d.ellipse((x + 4, y + 9, x + 12, y + 18), fill=(214, 176, 148))
+            else:
+                for q in range(3):
+                    d.line((x + 2, y + 11 + q * 5, x + 14, y + 11 + q * 5), fill=(120, 118, 110), width=2)
+        d.rectangle((0, y + 27, w, y + 30), fill=(110, 92, 70))
+    return img
+
+
+def street_sign(zh, en):
+    """街名牌：白底黑字，英文喺上、中文喺下"""
+    def f(w, h):
+        img = Image.new("RGB", (w, h), (232, 230, 220))
+        d = ImageDraw.Draw(img)
+        d.rectangle((1, 1, w - 2, h - 2), outline=(40, 40, 40), width=2)
+        px = 13
+        while font(px).getlength(en) > w - 14:
+            px -= 1
+        d.text((w // 2, 12), en, font=font(px), fill=(24, 24, 24), anchor="mm")
+        d.text((w // 2, 32), "　".join(zh) if len(zh) <= 4 else " ".join(zh), font=font(20), fill=(24, 24, 24), anchor="mm")
+        return img
+    return f
+
+
+def elec_box(w, h):
+    img = flat(w, h, (134, 142, 126), 0.1)
+    d = ImageDraw.Draw(img)
+    d.rectangle((1, 1, w - 2, h - 2), outline=(84, 90, 80), width=2)
+    d.line((w // 2, 4, w // 2, h - 6), fill=(78, 84, 74), width=2)
+    for y in range(12, 28, 5):
+        d.line((8, y, w // 2 - 6, y), fill=(84, 90, 80), width=2)
+        d.line((w // 2 + 6, y, w - 8, y), fill=(84, 90, 80), width=2)
+    d.polygon([(w * .74, 40), (w * .60, 62), (w * .88, 62)], fill=(236, 200, 50), outline=(30, 30, 30))
+    d.rectangle((w // 2 - 8, 50, w // 2 - 5, 62), fill=(40, 40, 40))
+    d.rectangle((0, h - 7, w, h), fill=(88, 88, 82))
+    return img
+
+
+def post_box(w, h):
+    img = flat(w, h, (30, 104, 74), 0.06)
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 0, w, 12), fill=(24, 84, 60))
+    d.rectangle((10, 22, w - 10, 29), fill=(18, 22, 20))
+    d.rectangle((14, 38, w - 14, 60), fill=(226, 222, 206))
+    d.text((w // 2, 49), "郵筒", font=font(14), fill=(30, 80, 60), anchor="mm")
+    d.rectangle((0, h - 12, w, h), fill=(20, 62, 46))
+    return img
+
+
+def bin_orange(w, h):
+    img = flat(w, h, (208, 104, 40), 0.06)
+    d = ImageDraw.Draw(img)
+    d.rectangle((8, 8, w - 8, 22), fill=(36, 34, 32))
+    d.rectangle((14, 30, w - 14, 48), fill=(232, 226, 208))
+    d.text((w // 2, 39), "廢紙", font=font(12), fill=(60, 60, 60), anchor="mm")
+    d.rectangle((0, h - 6, w, h), fill=(120, 62, 30))
+    return img
+
+
+def bin_dark(w, h):
+    img = flat(w, h, (52, 56, 60), 0.08)
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 0, w, 10), fill=(34, 36, 40))
+    d.rectangle((0, 16, w, 20), fill=(92, 96, 100))
+    d.ellipse((w * .34, h * .46, w * .66, h * .74), fill=(196, 74, 56))
+    return img
+
+
+def traffic(w, h):
+    img = Image.new("RGB", (w, h), (28, 30, 30))
+    d = ImageDraw.Draw(img)
+    for k, c in enumerate([(204, 54, 42), (92, 72, 24), (26, 70, 44)]):
+        y = h * (k + .5) / 3
+        d.ellipse((w / 2 - 9, y - 9, w / 2 + 9, y + 9), fill=c, outline=(10, 10, 10))
+    return img
+
+
+def hydrant(w, h):
+    img = flat(w, h, (184, 40, 34), 0.06)
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 0, w, 8), fill=(140, 28, 24))
+    d.ellipse((w / 2 - 8, 18, w / 2 + 8, 34), fill=(210, 190, 90), outline=(90, 20, 18))
+    d.rectangle((0, h - 7, w, h), fill=(120, 24, 20))
+    return img
+
+
+def phone_booth(w, h):
+    img = flat(w, h, (84, 120, 140), 0.05)
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 0, w, 11), fill=(196, 112, 40))
+    d.text((w // 2, 6), "電話", font=font(9), fill=(250, 244, 230), anchor="mm")
+    d.rectangle((4, 15, w - 5, h - 8), fill=(112, 146, 160), outline=(54, 70, 78), width=2)
+    d.rectangle((w * .30, h * .40, w * .70, h * .66), fill=(44, 50, 54))
+    d.line((8, 20, 26, 50), fill=(170, 196, 204), width=3)
+    return img
+
+
+def bus_stop(w, h):
+    img = Image.new("RGB", (w, h), (236, 232, 220))
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 0, w, 20), fill=(170, 34, 34))
+    d.text((w // 2, 10), "巴士站", font=font(15), fill=(250, 246, 230), anchor="mm")
+    for k, t in enumerate(("1", "6", "9")):
+        d.rectangle((5, 25 + k * 13, 21, 35 + k * 13), fill=(30, 30, 34))
+        d.text((13, 30 + k * 13), t, font=font(9), fill=(240, 200, 60), anchor="mm")
+        d.line((26, 30 + k * 13, w - 6, 30 + k * 13), fill=(120, 116, 108), width=2)
+    return img
+
+
+def no_stop(w, h):
+    """禁止停車牌（圓牌畫喺牌身中間）"""
+    img = flat(w, h, (150, 152, 150), 0.05)
+    d = ImageDraw.Draw(img)
+    d.ellipse((4, 4, w - 5, h - 5), fill=(36, 74, 150), outline=(196, 40, 36), width=8)
+    d.line((14, 14, w - 15, h - 15), fill=(196, 40, 36), width=8)
+    return img
+
+
 def flat(w, h, color, var=0.08):
     a = np.full((h, w, 3), color, float) * (1 - var + 2 * var * tile_noise(w, h, 2.0))[..., None]
     return to_img(a)
@@ -281,6 +451,11 @@ def park_sign(w, h):
 
 # ------------------------------------------------------------------ 版面
 
+# 街名牌（真實街名；SIGN_ST_<次序>，bake_props.py 用）
+STREET_NAMES = [("彌敦道", "NATHAN ROAD"), ("上海街", "SHANGHAI STREET"), ("砵蘭街", "PORTLAND STREET"),
+                ("西洋菜南街", "SAI YEUNG CHOI STREET SOUTH"), ("通菜街", "TUNG CHOI STREET"),
+                ("登打士街", "DUNDAS STREET"), ("豉油街", "SOY STREET")]
+
 REGIONS = {
     # 名稱: (x, y, w, h, metersW, 畫法)
     "GRASS": (0, 0, 256, 256, 4.0, lambda w, h: grass(w, h)),
@@ -307,6 +482,27 @@ REGIONS = {
     "CONCRETE": (576, 640, 128, 128, 2.0, lambda w, h: concrete(w, h)),
     "SIGN_PARK": (704, 640, 192, 64, 1.5, lambda w, h: park_sign(w, h)),
     "LAMP": (896, 640, 64, 64, 1.0, lambda w, h: flat(w, h, (250, 240, 200), 0.02)),
+    # ---- 街道雜物（bake_props.py）。加喺最後：前面嘅圖用同一個隨機數序列，次序一變就會全部變樣
+    "METAL_BLUE": (384, 704, 64, 64, 1.0, lambda w, h: flat(w, h, (104, 130, 142))),
+    "METAL_RED": (448, 704, 64, 64, 1.0, lambda w, h: flat(w, h, (176, 44, 38))),
+    "METAL_LAMP": (512, 704, 64, 64, 1.0, lambda w, h: flat(w, h, (150, 142, 128))),
+    "BUS_STOP": (704, 704, 64, 64, 1.0, lambda w, h: bus_stop(w, h)),
+    "NO_STOP": (768, 704, 64, 64, 1.0, lambda w, h: no_stop(w, h)),
+    "CANVAS_RWB": (0, 768, 128, 128, 2.0, lambda w, h: stripes(w, h, [(178, 58, 54), (222, 218, 206), (64, 98, 160), (222, 218, 206)], 12)),
+    "CANVAS_YELLOW": (128, 768, 128, 128, 2.0, lambda w, h: stripes(w, h, [(226, 178, 44), (210, 158, 34)], 10)),
+    "CANVAS_CYAN": (256, 768, 128, 128, 2.0, lambda w, h: stripes(w, h, [(82, 140, 178), (214, 222, 220)], 10)),
+    "CLOTHES": (384, 768, 256, 128, 3.6, lambda w, h: clothes(w, h)),
+    "CARTON": (640, 768, 128, 128, 1.0, lambda w, h: carton(w, h)),
+    "NEWS": (768, 768, 256, 128, 3.0, lambda w, h: news(w, h)),
+    **{f"SIGN_ST_{i}": ((i % 4) * 192, 896 + (i // 4) * 48, 192, 48, 2.4, street_sign(zh, en))
+       for i, (zh, en) in enumerate(STREET_NAMES)},
+    "ELEC_BOX": (768, 896, 64, 96, 1.4, lambda w, h: elec_box(w, h)),
+    "POST_BOX": (832, 896, 64, 96, 1.0, lambda w, h: post_box(w, h)),
+    "BIN_ORANGE": (896, 896, 64, 64, 1.0, lambda w, h: bin_orange(w, h)),
+    "BIN_DARK": (960, 896, 64, 64, 1.0, lambda w, h: bin_dark(w, h)),
+    "TRAFFIC": (896, 960, 32, 64, 0.5, lambda w, h: traffic(w, h)),
+    "HYDRANT": (928, 960, 32, 64, 0.5, lambda w, h: hydrant(w, h)),
+    "PHONE": (960, 960, 64, 64, 1.5, lambda w, h: phone_booth(w, h)),
 }
 
 

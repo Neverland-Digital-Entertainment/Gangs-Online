@@ -28,6 +28,7 @@
  *                      game = 遊戲用嘅仿原裝樓高 city_game.glb，要先跑 bake_city.py --game）。有 city 時預設唔載 pack（pack=none）
  *                      底圖本身有大廈（bake_city.py --bake-map）：載咗 pack 或 city 就收埋底圖大廈；pack=none 冇 city
  *                      就直接用底圖大廈，即係遊戲而家嘅樣（預設 T）
+ *   props=1            載入街道雜物 out/11-NW-19D-city/props.glb（bake_props.py 產生）；底圖入面有嘅就收埋底圖嗰批
  *   persp=1            透視鏡頭（睇街景／地標正面用，唔係遊戲鏡頭）：fov=度、dist=距離（米）、ty=望向幾高（米）
  *   ui=0               隱藏左上角資訊欄（截圖用）
  */
@@ -91,6 +92,9 @@ const showOpen = num("open", 0) > 0;
 // 地政總署真實大廈（tools/buildings/bake_city.py）：一個 GLB，每棟一個 B<編號> node，座標同底圖一樣
 const cityUrls = import.meta.glob("../../../../tools/buildings/out/11-NW-19D-city/city*.glb",
     { query: "?url", import: "default", eager: true }) as Record<string, string>;
+/** 街道雜物獨立 GLB（bake_props.py；唔加 --bake-map） */
+const propUrl = Object.values(import.meta.glob("../../../../tools/buildings/out/11-NW-19D-city/props.glb",
+    { query: "?url", import: "default", eager: true }))[0] as string | undefined;
 /** kind = building 嘅 mesh（遮擋淡出用；prop / decal 唔淡出，同遊戲一樣） */
 const fadeable: BABYLON.AbstractMesh[] = [];
 
@@ -116,7 +120,8 @@ async function main() {
     const chunkRoot = chunk.meshes.find((m) => m.name === "__root__") as BABYLON.Mesh;
     // 底圖本身已經有 bake_city.py --bake-map 寫入嘅大廈（B 開頭）：分開處理，唔當地面
     const baseBuildings = chunk.meshes.filter((m) => m !== chunkRoot && m.name.toUpperCase().startsWith("B"));
-    const terrain = chunk.meshes.filter((m) => m !== chunkRoot && !baseBuildings.includes(m));
+    const baseProps = chunk.meshes.filter((m) => /^I[PCS]_/.test(m.name));      // bake_props.py --bake-map 寫入嘅街道雜物
+    const terrain = chunk.meshes.filter((m) => m !== chunkRoot && !baseBuildings.includes(m) && !baseProps.includes(m));
 
     // Look-dev 用嘅「浮動原點」：將出生點搬去世界 (0,0,0)。
     // 底圖用 HK1980 座標（約 835000），float32 只有約 6cm 精度，陰影 / SSAO 會起鋸齒。
@@ -148,6 +153,25 @@ async function main() {
         fadeable.push(...baseBuildings);
     }
     status.baseBuildings = baseBuildings.length;
+    // 街道雜物：IP 道具、IS 影（貼地）、IC 隱形碰撞
+    let props = baseProps;
+    if (num("props", 0) > 0) {
+        baseProps.forEach((m) => m.setEnabled(false));
+        if (!propUrl) status.error = "搵唔到 props.glb（先跑 bake_props.py）";
+        else {
+            const res = await BABYLON.SceneLoader.ImportMeshAsync("", "", propUrl, scene, undefined, ".glb");
+            const root = res.meshes.find((m) => m.name === "__root__")!;
+            for (const child of [...root.getChildren()]) (child as BABYLON.Node).parent = chunkRoot;
+            root.dispose(false, false);
+            props = res.meshes.filter((m) => /^I[PCS]_/.test(m.name));
+        }
+    }
+    for (const m of props) {
+        if (m.name.startsWith("IC_")) m.setEnabled(false);
+        else if (m.name.startsWith("IS_")) { if (m.material) m.material.zOffset = -2; m.setEnabled(!useShadow); }
+        else buildingMeshes.push(m);
+    }
+    status.props = props.length;
     if (showOpen) {
         if (!openManifest) status.error = "搵唔到空地包（先跑 build_open.py）";
         else await loadPack(openManifest, openGlbUrls, chunkRoot, buildingMeshes, groundMeshes);

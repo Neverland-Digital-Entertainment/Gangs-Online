@@ -215,6 +215,8 @@ export class ChunkLoaderSystem {
                 this.setupBuildingMesh(mesh, chunkId);
                 buildingMeshes.push(mesh);
                 this.allBuildingMeshes.push(mesh);
+            } else if (/^I[PCS]_/.test(mesh.name)) {
+                this.setupStreetProp(mesh, chunkId);
             } else if (firstChar === "I") {
                 // I = Items/Props（街上的物品，有碰撞但不遮擋視線）
                 this.setupItemMesh(mesh, chunkId);
@@ -270,6 +272,22 @@ export class ChunkLoaderSystem {
                 }
             }
         }
+    }
+
+    /**
+     * 街道雜物（tools/buildings/bake_props.py 寫入底圖）：
+     *   IP_ 睇到嘅道具：冇碰撞（街燈欄杆唔會勾住人）、點擊穿過去（照樣行到後面）
+     *   IC_ 隱形碰撞方塊：排檔、報紙檔、電箱、電話亭
+     *   IS_ 貼地嘅影
+     */
+    private setupStreetProp(mesh: BABYLON.AbstractMesh, chunkId: string): void {
+        const kind = mesh.name.slice(0, 2);
+        mesh.isPickable = false;
+        mesh.checkCollisions = kind === "IC";
+        mesh.isVisible = kind !== "IC";
+        if (kind === "IS" && mesh.material) mesh.material.zOffset = -2; // 唔好同路面閃爍
+        mesh.metadata = { ...mesh.metadata, type: "item", chunkId };
+        mesh.freezeWorldMatrix();
     }
 
     /**

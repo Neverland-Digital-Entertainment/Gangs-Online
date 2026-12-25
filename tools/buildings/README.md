@@ -139,6 +139,8 @@ python tools/buildings/bake_city.py --hscale 0.55   # 照比例壓縮版 city_h5
 python tools/buildings/bake_city.py --game         # 仿原裝樓高版 city_game.glb（唔入 git，lookdev city=game）
 python tools/buildings/bake_city.py --bake-map     # 寫入遊戲底圖（樓高用設定檔 gameHeight）
 python tools/buildings/bake_ground.py              # 遊戲底圖路面換寫實貼圖（同上一句次序唔拘，重覆跑冇問題）
+python tools/buildings/bake_props.py               # 街道雜物預覽 props.glb（唔入 git，lookdev props=1）
+python tools/buildings/bake_props.py --bake-map    # 街道雜物寫入遊戲底圖（要先有 footprints.json 同 packages/shared build）
 python tools/buildings/build_open.py tools/buildings/data/11-NW-19D_open.json   # 大廈變咗要重跑（判斷邊度要圍）
 ```
 
@@ -156,15 +158,27 @@ python tools/buildings/build_open.py tools/buildings/data/11-NW-19D_open.json   
   - 招牌、廣告全部用虛構店名（金豪珠寶、名錶專門店……），唔用真實商標；只有大廈名係真
 - **輸出**：一個 GLB，每棟一個 `B<政府編號>` node，全部共用一個材質、一張 2048×4096 貼圖；座標同底圖一樣，
   `--bake-map` 就直接寫入 `packages/client/public/maps/11-NW-19D.glb`（見下面「遊戲底圖」）
-- **面數**：一般 ≤ 1000、地標 ≤ 1600（多咗招牌、廣告牌），超過就逐級減細節；而家最多 1501、平均 448、合共約 7.6 萬
+- **面數**：外牆一般 ≤ 1000、地標 ≤ 1600（多咗招牌、廣告牌），超過就逐級減細節；天台另計（每棟最多 16 件）。遊戲版連天台最多 2507、平均 455、合共約 7.7 萬
 - **lookdev**：`city=1`（實際樓高）/ `city=h55` / `city=game`（遊戲用嘅仿原裝樓高）；有 city 時預設唔載試點包；`persp=1` 透視街景（`fov`、`dist`、`ty`）；
   預設 M 信和中心 / N 樓高 55% / O 總統／荷李活 / P 登打士街口 / Q 家樂坊 / R 東華三院文物館 / S 鳥瞰
+
+### 街道同天台雜物（`bake_props.py`、`roof_clutter.py`）
+
+![改之前 vs 而家](preview/game_clutter.jpg)
+
+- **天台**（`roof_clutter.build_roofs`，`bake_city.py` 自動叫）：地台凹落 0.85m、四邊女兒牆；按大廈類型（寫字樓／住宅）揀冷氣機、冷卻塔、風喉、水箱、
+  梯屋、鐵皮屋、天線、晾衫、花盆。鏡頭淨係望到頂、西、南三面，所以其他面唔畫。廣告牌位置會留空。擺法由政府編號決定，重跑一樣
+- **街道**（`bake_props.py`）：沿真實路邊擺街燈（約 19m 一支）、欄杆、街名牌（真街名）、交通燈、垃圾桶、電箱等；女人街排檔照通菜街真實位置，四檔一組，組同組之間行得過；
+  休憩處嘅樹、長椅、草地讀 `data/11-NW-19D_open.json`。道具約真實 1.5 倍大，因為角色有 3.4m 高
+- 避開：任務 NPC、設施、速遞、地盤中心同行人路線（由 `packages/shared/dist` 讀）。**改咗任務位、設施或者 `ambientLanes.ts` 之後要重跑 `bake_props.py --bake-map`**
+- 底圖 node：`IP_` 道具（冇碰撞、點擊穿過）、`IC_` 隱形碰撞方塊（只限大件）、`IS_` 貼地影，40m 一格；`ChunkLoaderSystem.setupStreetProp` 按名處理
+- 貼圖：天台喺 `atlas_roof.py`（併入大廈貼圖）、道具喺 `make_props_atlas.py`；新區塊一定要加喺最尾，次序變咗之前嘅隨機花紋會跟住變
 
 ### 遊戲底圖（`--bake-map`，已喺真遊戲試過）
 
 ![之前 55% vs 仿原裝樓高](preview/game_height_orig.jpg)
 
-- 底圖 `11-NW-19D.glb` 而家有 1 個地形 node + 170 個 `B<政府編號>` node（6.3MB，大廈約 5 萬三角面）。`ChunkLoaderSystem` 照名首字母當大廈：有碰撞、擋住玩家會淡出
+- 底圖 `11-NW-19D.glb` 而家有 1 個地形 node + 170 個 `B<政府編號>` node，再加街道雜物 `IP_` / `IC_` / `IS_`（合共 11.7MB，大廈約 7.7 萬、道具連影約 4.7 萬三角面）。`ChunkLoaderSystem` 照名首字母當大廈：有碰撞、擋住玩家會淡出
 - 樓高用 `gameHeight`（仿原裝，上圖下排）：地舖以上 = rise × (1 − e^(−(H − 4.5) / scale))，高低次序唔變，最高約 7 個角色高（角色 3.4m）。
   由原裝 client 地圖砌返旺角街景量到：原裝大廈中位數 5.7 個角色高、最高 7.8 個，畫面 34% 係街。之前照比例 × 0.55，170 棟有 63 棟高過原裝最高嗰棟，
   畫面得 3% 睇到街（唔計淡出）；而家 0 棟、11%
@@ -184,7 +198,7 @@ python tools/buildings/build_open.py tools/buildings/data/11-NW-19D_open.json   
 - 遊戲鏡頭由西南面望，彌敦道東邊嘅地標正面睇得到，但實際樓高之下前面一排塔樓會成棟淡出，街道好難睇清楚；
   遊戲底圖已經用 55%。舊分支有「擋住玩家嘅大廈切到地舖高度」（`BuildingOcclusionSystem`），未搬過嚟；而家淡出仍然係成棟 20% 透明，幾棟疊埋會朦
 - 地圖編輯器（dashboard）冇加跳過試點嘅規則，喺後台睇會見到重疊；長遠應該喺後台停用嗰 51 個擺放再重新發佈
-- 遊戲底圖未有空地處理（休憩處、圍欄仍然只係 `out/11-NW-19D-open/` 獨立 GLB，lookdev 先見到）
+- 遊戲底圖有休憩處嘅樹、長椅、草地同女人街排檔，但未有空置地盤嘅圍欄碎石（仍然只係 `out/11-NW-19D-open/` 獨立 GLB，lookdev 先見到；圍欄會攔住兩個任務位）
 - 潮流特區（580A）同彌敦中心（580G-K）係按門牌次序同相片推斷邊棟係邊棟；創興廣場等西邊大廈對唔到政府編號，未做特製
 - 信和中心頂嘅圓形塔冠、潮流特區嘅弧形外牆冇砌（體量照政府數據，只換貼圖同加件）
 - 貼圖 2048×4096：顯示記憶體約 43MB（連 mipmap），手機可能要減半

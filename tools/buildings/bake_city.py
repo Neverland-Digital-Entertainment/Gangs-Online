@@ -40,7 +40,7 @@ import sys
 
 import numpy as np
 from PIL import Image, ImageDraw
-from shapely.geometry import Point, Polygon
+from shapely.geometry import LineString, Point, Polygon
 from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 
@@ -57,6 +57,7 @@ from bake_gov import (  # noqa: E402
     prepare, choose_style, floor_grid, Neighbours, classify, straighten, roof_tris, real_region, polys_of,
 )
 from glbio import Glb, compact  # noqa: E402
+from roof_clutter import build_roofs  # noqa: E402
 
 MAX_TRIS_LANDMARK = 1600     # 地標多咗招牌、廣告牌
 NEON = dict(out=2.0, h=8.0, t=0.3, gap=0.3)   # 彌敦道大型霓虹直招牌（貼圖 2m × 8m）
@@ -395,20 +396,21 @@ def build(bld, ctx, lod=0):
                                      "+n": ("INK", False), "top": ("INK", False), "bottom": ("INK", False)})
                             sign_count += 1
 
-        roof = geom.difference(tiers[k + 1][0]) if k + 1 < len(tiers) else geom
-        for p in polys_of(roof):
-            if p.area > 0.5:
-                roof_tris(mesh, atlas, p, H, roof_region, origin)
         if (tiers[k - 1][1] if k else 0.0) <= CAP_Y and H > CAP_Y + CAP_MIN:
             for p in polys_of(geom):
                 if p.area > 0.5:
                     roof_tris(mesh, atlas, p, CAP_Y, roof_region, origin)
 
-    features = add_features(mesh, bld, tiers, lm, street_walls, k_pod, origin, lod)
+    clear = []        # 廣告牌腳附近唔好擺天台雜物
+    features = add_features(mesh, bld, tiers, lm, street_walls, k_pod, origin, lod, clear)
+    # 天台（地台、女兒牆、雜物）唔計入面數上限：減細節只係減外牆
+    wall_tris = mesh.tris
+    build_roofs(mesh, atlas, tiers, origin, bid, style, roof_region, clear)
+    mesh.wall_tris = wall_tris
     return mesh, origin, style, (tower_upper if multi else upper), features
 
 
-def add_features(mesh, bld, tiers, lm, street_walls, k_pod, origin, lod):
+def add_features(mesh, bld, tiers, lm, street_walls, k_pod, origin, lod, clear):
     """大廈名直招牌、橫招牌、廣告牌（揀最長嘅彌敦道臨街面，冇就最長臨街面）"""
     atlas = ATLAS[0]
     bid = bld["id"]
@@ -451,6 +453,7 @@ def add_features(mesh, bld, tiers, lm, street_walls, k_pod, origin, lod):
             upper_geom = tiers[k_pod + 1][0] if multi else None
             if upper_geom is None or not upper_geom.buffer(0.3).contains(probe_w):
                 billboard(mesh, mid, d, n, width, base, region)
+                clear.append(LineString([mid - d * width / 2, mid + d * width / 2]).buffer(2.4))
                 done.append("billboard")
     return done
 
@@ -546,7 +549,7 @@ def build_within_budget(bld, ctx):
     budget = MAX_TRIS_LANDMARK if lm else MAX_TRIS
     for lod in range(len(LODS)):
         mesh, origin, style, facade, feats = build(bld, ctx, lod)
-        if mesh.tris <= budget:
+        if mesh.wall_tris <= budget:
             return mesh, origin, style, facade, lod, feats
     raise SystemExit(f"{bld['id']}: 簡化到盡都仲有 {mesh.tris} 三角面")
 

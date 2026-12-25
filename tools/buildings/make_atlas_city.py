@@ -18,6 +18,7 @@
   HS_*      橫招牌（16m × 1m）
   LM_STEEL  廣告牌鐵架；LM_BB_BACK 廣告牌背面
   LM_TWGH_* 東華三院文物館（廣華醫院舊大堂）外牆同綠琉璃瓦
+  RF_*      天台地台同雜物（atlas_roof.py）
 """
 
 import json
@@ -27,6 +28,7 @@ import os
 import numpy as np
 from PIL import Image
 
+import atlas_roof
 import make_atlas_real as R
 from make_atlas_real import C, Canvas, K, jitter, lum, shade, surface, to255
 
@@ -499,6 +501,7 @@ def regions():
     out.append(("LM_TWGH_WALL", 0, 1856, 512, 128, 24.0, 6.0, "upper", None, twgh_wall, PPM_UP))
     out.append(("LM_TWGH_ROOF", 512, 1856, 512, 64, 24.0, 3.0, "roof", None, twgh_roof, PPM_UP))
     out.append(("LM_BB_BACK", 512, 1920, 512, 64, 24.0, 3.0, "metal", None, bb_back, PPM_UP))
+    out += atlas_roof.regions(1984)
     return out
 
 
