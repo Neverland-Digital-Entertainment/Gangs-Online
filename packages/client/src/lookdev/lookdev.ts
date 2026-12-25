@@ -1,7 +1,9 @@
 /**
  * Look-dev 試驗頁（唔使登入、唔連伺服器）
  *
- * 用途：比較「而家」同「原版 TeddyBoy 風格」嘅鏡頭、光影同樓高。
+ * 用途：比較「舊鏡頭」同「原版 TeddyBoy 風格」嘅鏡頭、光影同樓高。
+ * 註：now = 2026-12-25 之前嘅遊戲鏡頭同光影。遊戲而家用 30° 2:1、zoom 12、真影
+ *     （見 config.ts 嘅 cameraConfig / sunConfig），接近 orig 但冇 SSAO 同 ACES。
  * 開法：npm run dev:client 之後開 http://localhost:5173/lookdev.html
  *
  * 網址參數（全部可選）：
@@ -469,7 +471,7 @@ function buildPanel() {
       <b>Look-dev</b> 鏡頭 <span class="k">${camMode}</span>（zoom ${cam.zoom}、仰角 ${cam.elev}°、方位 ${cam.yaw}°）
       ／ 光影 <span class="k">${lightMode}</span> ／ 大廈包 <span class="k">${packId}</span>
       ／ 角色高 <span class="k">${status.characterHeight ?? "?"}m</span><br/>
-      ${link("A 而家", "look=now")}
+      ${link("A 舊鏡頭", "look=now")}
       ${link("B 原版鏡頭", "cam=orig&light=now")}
       ${link("C 原版鏡頭+光影", "look=orig")}
       ${link("D C+樓高55%", "look=orig&pack=h55")}

@@ -285,7 +285,10 @@ export class ChunkLoaderSystem {
         mesh.isPickable = false;
         mesh.checkCollisions = kind === "IC";
         mesh.isVisible = kind !== "IC";
-        if (kind === "IS" && mesh.material) mesh.material.zOffset = -2; // 唔好同路面閃爍
+        if (kind === "IS") {
+            if (mesh.material) mesh.material.zOffset = -2; // 唔好同路面閃爍
+            mesh.alphaIndex = 0;                           // 早過淡出嘅大廈畫
+        }
         mesh.metadata = { ...mesh.metadata, type: "item", chunkId };
         mesh.freezeWorldMatrix();
     }

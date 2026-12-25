@@ -59,6 +59,7 @@ export class OriginalEconomyUI {
         for (const f of FACILITIES) {
             const w = streetToWorld(f.u, f.v);
             const disc = BABYLON.MeshBuilder.CreateDisc(`facility_${f.id}`, { radius: 2.2, tessellation: 32 }, scene);
+            disc.alphaIndex = 0; // 早過淡出嘅大廈畫，否則會俾大廈切走
             disc.rotation.x = Math.PI / 2;
             disc.position.set(w.x, 0.28, w.z);
             disc.isPickable = false;

@@ -91,6 +91,11 @@ export class BuildingOcclusionSystem {
 
     }
 
+    /** 全部大廈（底圖 + 後台新增） */
+    getBuildingMeshes(): BABYLON.AbstractMesh[] {
+        return this.buildingMeshes;
+    }
+
     /**
      * 設定地形 mesh 列表
      */
@@ -174,6 +179,17 @@ export class BuildingOcclusionSystem {
         const isOrtho = camera.mode === BABYLON.Camera.ORTHOGRAPHIC_CAMERA;
         const forward = isOrtho ? camera.getForwardRay(1).direction : null;
 
+        // 先用外接球篩走離視線好遠嘅大廈，淨係對剩低幾棟逐條射線計。
+        // （之前每條射線都掃晒成個場景近三千個 mesh，每幀要 4 ms）
+        const axis = forward ?? toPlayer.normalizeToNew();
+        const nearby = this.buildingMeshes.filter((mesh) => {
+            const s = mesh.getBoundingInfo().boundingSphere;
+            const reach = s.radiusWorld + 6; // 射線最多離主角 5 m
+            const d = s.centerWorld.subtract(playerPosition);
+            const along = BABYLON.Vector3.Dot(d, axis);
+            return d.lengthSquared() - along * along <= reach * reach;
+        });
+
         for (const target of rayTargets) {
             let ray: BABYLON.Ray;
             if (forward) {
@@ -185,20 +201,11 @@ export class BuildingOcclusionSystem {
                 ray = new BABYLON.Ray(cameraPos, direction, distance);
             }
 
-            // 使用 multiPickWithRay 一次找出所有被射線穿過的建築物
-            const hits = this.scene.multiPickWithRay(ray, (mesh) => {
-                return this.buildingMeshes.includes(mesh);
-            });
-
-            if (hits) {
-                for (const hit of hits) {
-                    if (hit.hit && hit.pickedMesh) {
-                        const groupName = this.meshToGroup.get(hit.pickedMesh);
-                        if (groupName) {
-                            occludedGroups.add(groupName);
-                        }
-                    }
-                }
+            // 找出所有被射線穿過的建築物（已經知道擋住嘅組唔使再計）
+            for (const mesh of nearby) {
+                const groupName = this.meshToGroup.get(mesh);
+                if (!groupName || occludedGroups.has(groupName)) continue;
+                if (ray.intersectsMesh(mesh, true).hit) occludedGroups.add(groupName);
             }
         }
 
@@ -278,6 +285,9 @@ export class BuildingOcclusionSystem {
                 ? BABYLON.Material.MATERIAL_ALPHABLEND
                 : BABYLON.Material.MATERIAL_OPAQUE;
         }
+        // 淡出時只畫最外一層（唔好連背面牆、另一邊天台都疊埋一齊），睇落乾淨啲。
+        // 代價：後面嘅半透明物件會俾佢擋住，所以地上嘅圓圈要用 alphaIndex 早過大廈畫。
+        target.material.needDepthPrePass = alpha < 1.0;
         // 註：透明度與碰撞無關，不在此變更 checkCollisions
         // （既有建築在載入時已設好碰撞；新增建築改用獨立方塊碰撞體）
     }

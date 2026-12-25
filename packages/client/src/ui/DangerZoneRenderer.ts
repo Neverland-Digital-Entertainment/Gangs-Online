@@ -32,6 +32,7 @@ export class DangerZoneRenderer {
             disc.position.set(z.x, 0.3, z.z);
             disc.material = this.material;
             disc.isPickable = false;
+            disc.alphaIndex = 0;       // 早過淡出嘅大廈畫，否則會俾大廈切走
             this.discs.set(id, disc);
         });
         this.discs.forEach((disc, id) => {

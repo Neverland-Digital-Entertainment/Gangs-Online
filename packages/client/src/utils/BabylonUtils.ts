@@ -1,5 +1,7 @@
 import * as BABYLON from "@babylonjs/core";
-import { cameraConfig } from "../config";
+import { cameraConfig, sunConfig } from "../config";
+import { SunShadowSystem } from "../systems/SunShadowSystem";
+import { installFloatingOrigin } from "./floatingOrigin";
 
 /**
  * Babylon.js 工具函数
@@ -9,11 +11,13 @@ import { cameraConfig } from "../config";
  * 創建引擎（帶性能優化）
  */
 export function createEngine(canvas: HTMLCanvasElement): BABYLON.Engine {
+    installFloatingOrigin(); // 地圖座標約 835000，要喺建立場景之前裝
     const engine = new BABYLON.Engine(canvas, true, {
         preserveDrawingBuffer: true,
         stencil: true,
         disableWebGL2Support: false, // Use WebGL2 if available for better performance
         powerPreference: "high-performance", // Request high-performance GPU
+        useHighPrecisionMatrix: true, // CPU 矩陣用 float64（配合 floatingOrigin）
     });
 
     // Optimize for mobile devices
@@ -57,10 +61,11 @@ export function createIsometricCamera(scene: BABYLON.Scene, engine: BABYLON.Engi
  */
 export function updateCameraOrtho(camera: BABYLON.FreeCamera, engine: BABYLON.Engine): void {
     const aspect = engine.getAspectRatio(camera);
-    camera.orthoTop = cameraConfig.zoom;
-    camera.orthoBottom = -cameraConfig.zoom;
-    camera.orthoLeft = -cameraConfig.zoom * aspect;
-    camera.orthoRight = cameraConfig.zoom * aspect;
+    const zoom = aspect < 1 ? cameraConfig.portraitZoom : cameraConfig.zoom;
+    camera.orthoTop = zoom;
+    camera.orthoBottom = -zoom;
+    camera.orthoLeft = -zoom * aspect;
+    camera.orthoRight = zoom * aspect;
 }
 
 /**
@@ -102,17 +107,22 @@ export function teleportCamera(
 
 /**
  * 創建基礎場景設置（光照、碰撞等）
+ * @returns 太陽真影系統（大廈、道具、角色載入後要登記）
  */
-export function setupScene(scene: BABYLON.Scene): void {
+export function setupScene(scene: BABYLON.Scene): SunShadowSystem {
     // --- ENABLE GLOBAL COLLISIONS ---
     scene.collisionsEnabled = true;
     scene.gravity = new BABYLON.Vector3(0, -9.81, 0); // Standard Gravity
 
     // --- Lighting ---
-    const light = new BABYLON.HemisphericLight("light1", new BABYLON.Vector3(1, 1, 0), scene);
-    light.intensity = 0.7;
+    // 天空光：影入面唔會全黑；太陽由 SunShadowSystem 建立
+    const sky = new BABYLON.HemisphericLight("sky", new BABYLON.Vector3(0, 1, 0), scene);
+    sky.intensity = sunConfig.skyIntensity;
+    sky.diffuse = BABYLON.Color3.FromArray(sunConfig.skyColor);
+    sky.groundColor = BABYLON.Color3.FromArray(sunConfig.groundColor);
+    sky.specular = BABYLON.Color3.Black();
 
-    const dirLight = new BABYLON.DirectionalLight("dir01", new BABYLON.Vector3(-1, -2, -1), scene);
-    dirLight.position = new BABYLON.Vector3(20, 40, 20);
-    dirLight.intensity = 0.5;
+    scene.imageProcessingConfiguration.contrast = sunConfig.contrast;
+
+    return new SunShadowSystem(scene);
 }

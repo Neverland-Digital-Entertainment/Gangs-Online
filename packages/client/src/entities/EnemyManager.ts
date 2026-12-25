@@ -1,4 +1,5 @@
 import * as BABYLON from "@babylonjs/core";
+import { SunShadowSystem } from "../systems/SunShadowSystem";
 import { debugVerbose } from "../config";
 import * as GUI from "@babylonjs/gui";
 import { IEnemyData, EntityType } from "@gangs-online/shared";
@@ -68,6 +69,12 @@ export class EnemyManager {
                 e.currentAnim = "idle";
             }
         });
+    }
+
+    private sunShadow: SunShadowSystem | null = null;
+    /** 之後建立嘅角色都會有真影 */
+    setSunShadow(shadow: SunShadowSystem): void {
+        this.sunShadow = shadow;
     }
 
     constructor(scene: BABYLON.Scene, uiSystem: UISystem) {
@@ -230,6 +237,8 @@ export class EnemyManager {
         } else {
             this.applyEnemyMaterial(root); // 敵人使用紅色發光
         }
+
+        this.sunShadow?.addCharacter(root);
 
         // 載入動畫
         const idleAnim = result.animationGroups.find((a) => a.name === "Idle");

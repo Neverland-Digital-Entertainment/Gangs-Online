@@ -1,6 +1,7 @@
 import * as BABYLON from "@babylonjs/core";
 import { ChunkLoaderSystem, LoadedChunk } from "../systems/ChunkLoaderSystem";
 import { BuildingOcclusionSystem } from "../systems/BuildingOcclusionSystem";
+import { SunShadowSystem } from "../systems/SunShadowSystem";
 
 /**
  * 場景管理器 (Phase 15 - Chunk Loading)
@@ -26,6 +27,8 @@ export class SceneManager {
     private prisonTerrainMeshes: BABYLON.AbstractMesh[] = [];
     private isPrisonLoaded: boolean = false;
     private isInPrison: boolean = false;
+
+    private sunShadow: SunShadowSystem | null = null;
 
     // 場景切換回調
     private onSceneSwitch: ((sceneName: string, position: BABYLON.Vector3) => void) | null = null;
@@ -100,6 +103,23 @@ export class SceneManager {
             onProgress?.(100);
             this.isLoaded = false;
             throw error;
+        }
+    }
+
+    /**
+     * 登記真影：大廈同街道道具（IP_）投影 + 接影，地面只接影。
+     * 有真影就收埋道具自帶嘅貼地假影（IS_），免得有兩重。
+     */
+    setupShadows(shadow: SunShadowSystem): void {
+        this.sunShadow = shadow;
+        if (shadow.quality === "off") return;
+        this.occlusionSystem.getBuildingMeshes().forEach((m) => shadow.addStatic(m));
+        this.terrainMeshes.forEach((m) => shadow.receive(m));
+        for (const [, chunk] of this.chunkLoader.getLoadedChunks()) {
+            for (const mesh of chunk.meshes) {
+                if (mesh.name.startsWith("IP_")) shadow.addStatic(mesh);
+                else if (mesh.name.startsWith("IS_")) mesh.isVisible = false;
+            }
         }
     }
 
@@ -229,6 +249,18 @@ export class SceneManager {
                             mesh.checkCollisions = true;
                             mesh.metadata.type = firstChar === "B" ? "building" : "item";
                         }
+                    }
+
+                    for (const mesh of this.prisonMeshes) this.sunShadow?.addStatic(mesh);
+
+                    // Prison.glb 冇 T 開頭嘅地面：大塊又扁嘅就係地板（地下同二樓），否則角色會企喺地板下面
+                    if (this.prisonTerrainMeshes.length === 0) {
+                        this.prisonTerrainMeshes = this.prisonMeshes.filter((mesh) => {
+                            mesh.computeWorldMatrix(true);
+                            const { x, y, z } = mesh.getBoundingInfo().boundingBox.extendSizeWorld;
+                            return y * 2 < 0.4 && x * z * 4 > 50;
+                        });
+                        this.prisonTerrainMeshes.forEach((mesh) => { mesh.isPickable = true; });
                     }
 
                     this.isPrisonLoaded = true;

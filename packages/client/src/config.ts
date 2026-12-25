@@ -39,12 +39,46 @@ export const characterCollisionConfig = {
 };
 
 /**
- * 相機配置
+ * 相機配置（跟原裝：2:1 等角 = 仰角 30°，街道喺畫面上係 ±26.57° 斜線）
+ *
+ * - yaw：鏡頭喺目標嘅邊個方位（度；0 = 世界 +Z，90 = +X）。旺角街道網格轉咗 10°，
+ *   所以係 45 − 10 = 35，兩個方向嘅街先會左右對稱。
+ * - zoom：畫面高度嘅一半（米）。原裝角色約佔畫面高 12%，12 即係一樣大。
+ * - portraitZoom：直向手機畫面好窄，用返闊啲嘅視野。
  */
+const CAMERA_ELEVATION = 30;
+const CAMERA_YAW = 35;
+const CAMERA_DISTANCE = 34;
+const rad = (deg: number) => (deg * Math.PI) / 180;
 export const cameraConfig = {
-    zoom: 14,
-    offset: { x: 20, y: 20, z: 20 }, // Phase 15: 再轉 180 度
+    zoom: 12,
+    portraitZoom: 14,
+    elevation: CAMERA_ELEVATION,
+    yaw: CAMERA_YAW,
+    offset: {
+        x: CAMERA_DISTANCE * Math.cos(rad(CAMERA_ELEVATION)) * Math.sin(rad(CAMERA_YAW)),
+        y: CAMERA_DISTANCE * Math.sin(rad(CAMERA_ELEVATION)),
+        z: CAMERA_DISTANCE * Math.cos(rad(CAMERA_ELEVATION)) * Math.cos(rad(CAMERA_YAW)),
+    },
     followSpeed: 0.1,
+};
+
+/**
+ * 光影配置：太陽喺畫面右邊，右面牆光、左面牆暗、影向左拉（跟原裝大廈圖）。
+ * 原裝嘅太陽仲要再後啲（約 +232），但我哋係真影：咁樣南北行嘅大街會成條喺影入面，
+ * 所以轉前到 +305，等彌敦道、西洋菜南街呢啲主要街道有陽光，影大約蓋到近牆嘅行人路。
+ */
+export const sunConfig = {
+    /** 太陽方位 = 鏡頭方位 + 呢個角度 */
+    azimuthFromCamera: 305,
+    elevation: 53,
+    sunIntensity: 3.8,
+    sunColor: [1.0, 0.95, 0.86],
+    skyIntensity: 0.7,
+    skyColor: [0.86, 0.91, 1.0],
+    groundColor: [0.42, 0.4, 0.37],
+    /** 畫面對比（材質 shader 入面計，唔使後期處理） */
+    contrast: 1.3,
 };
 
 /**

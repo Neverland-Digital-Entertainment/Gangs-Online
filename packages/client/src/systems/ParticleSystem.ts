@@ -1,4 +1,5 @@
 import * as BABYLON from "@babylonjs/core";
+import { particleWorldOffset } from "../utils/floatingOrigin";
 
 /**
  * ParticleSystem - Phase 11: Visual Effects (Juice)
@@ -22,6 +23,7 @@ export class ParticleSystem {
     createBloodEffect(position: BABYLON.Vector3): void {
         const particleSystem = new BABYLON.ParticleSystem("blood", 50, this.scene);
         particleSystem.particleTexture = new BABYLON.Texture(ParticleSystem.FLARE_TEXTURE, this.scene);
+        particleSystem.worldOffset = particleWorldOffset; // 座標好大，繪圖時減返原點
 
         // 發射器位置（調整到角色身體高度）
         const effectPosition = position.clone();
@@ -75,6 +77,7 @@ export class ParticleSystem {
     createLevelUpEffect(mesh: BABYLON.AbstractMesh): void {
         const particleSystem = new BABYLON.ParticleSystem("levelup", 150, this.scene);
         particleSystem.particleTexture = new BABYLON.Texture(ParticleSystem.FLARE_TEXTURE, this.scene);
+        particleSystem.worldOffset = particleWorldOffset; // 座標好大，繪圖時減返原點
 
         // 發射器跟隨模型
         particleSystem.emitter = mesh;
@@ -127,6 +130,7 @@ export class ParticleSystem {
     createPickupEffect(position: BABYLON.Vector3, isCurrency: boolean = false): void {
         const particleSystem = new BABYLON.ParticleSystem("pickup", 30, this.scene);
         particleSystem.particleTexture = new BABYLON.Texture(ParticleSystem.FLARE_TEXTURE, this.scene);
+        particleSystem.worldOffset = particleWorldOffset; // 座標好大，繪圖時減返原點
 
         // 發射器位置
         const effectPosition = position.clone();
@@ -186,6 +190,7 @@ export class ParticleSystem {
     createDeathEffect(position: BABYLON.Vector3): void {
         const particleSystem = new BABYLON.ParticleSystem("death", 80, this.scene);
         particleSystem.particleTexture = new BABYLON.Texture(ParticleSystem.FLARE_TEXTURE, this.scene);
+        particleSystem.worldOffset = particleWorldOffset; // 座標好大，繪圖時減返原點
 
         // 發射器位置
         const effectPosition = position.clone();
@@ -239,6 +244,7 @@ export class ParticleSystem {
     createHealEffect(mesh: BABYLON.AbstractMesh): void {
         const particleSystem = new BABYLON.ParticleSystem("heal", 60, this.scene);
         particleSystem.particleTexture = new BABYLON.Texture(ParticleSystem.FLARE_TEXTURE, this.scene);
+        particleSystem.worldOffset = particleWorldOffset; // 座標好大，繪圖時減返原點
 
         // 發射器跟隨模型
         particleSystem.emitter = mesh;

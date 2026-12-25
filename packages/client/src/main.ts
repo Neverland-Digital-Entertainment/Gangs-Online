@@ -6,7 +6,7 @@ import "@babylonjs/loaders";
 import { GAME_VERSION } from "./version";
 
 // Import our modular systems
-import { config } from "./config";
+import { cameraConfig, config } from "./config";
 import { LoadingScreen } from "./systems/LoadingScreen";
 import { LoginScreen, LoginResult } from "./systems/LoginScreen"; // Phase 12.1
 import { ChatSystem } from "./systems/ChatSystem";
@@ -29,6 +29,7 @@ import { EnemyManager } from "./entities/EnemyManager";
 import { LootManager } from "./entities/LootManager"; // Phase 8
 import { SoundManager } from "./systems/SoundManager"; // Phase 11
 import { ParticleSystem } from "./systems/ParticleSystem"; // Phase 11
+import { updateFloatingOrigin } from "./utils/floatingOrigin";
 import { createEngine, createIsometricCamera, setupScene, updateCameraFollow, updateCameraOrtho, teleportCamera } from "./utils/BabylonUtils";
 import { firebaseService } from "./services/FirebaseService"; // Phase 13: 自動登入
 
@@ -98,7 +99,7 @@ const createScene = async (loginResult: LoginResult): Promise<BABYLON.Scene> => 
     const scene = new BABYLON.Scene(engine);
 
     // 設置場景（光照、碰撞等）
-    setupScene(scene);
+    const sunShadow = setupScene(scene);
 
     // 創建相機
     const camera = createIsometricCamera(scene, engine);
@@ -124,6 +125,9 @@ const createScene = async (loginResult: LoginResult): Promise<BABYLON.Scene> => 
         } catch (overrideError) {
             console.error("❌ Failed to apply map overrides:", overrideError);
         }
+
+        // 大廈、街道道具投影，地面接影（要喺後台編輯套用之後，新增嘅大廈先有影）
+        sceneManager.setupShadows(sunShadow);
     } catch (error) {
         console.error("❌ Failed to load scene:", error);
     }
@@ -140,6 +144,8 @@ const createScene = async (loginResult: LoginResult): Promise<BABYLON.Scene> => 
     const weaponSystem = new WeaponSystem();
     const playerManager = new PlayerManager(scene, uiSystem, weaponSystem);
     const enemyManager = new EnemyManager(scene, uiSystem); // 敵人管理系統
+    playerManager.setSunShadow(sunShadow);
+    enemyManager.setSunShadow(sunShadow);
 
     // Phase 15: 設定地面 mesh 給 PlayerManager（用於地面偵測）
     playerManager.setGroundMeshes(sceneManager.getTerrainMeshes());
@@ -1102,6 +1108,14 @@ const createScene = async (loginResult: LoginResult): Promise<BABYLON.Scene> => 
     } catch (e) {
         console.error("Connection Failed:", e);
     }
+
+    // 要排喺遊戲迴圈（鏡頭跟隨）之後：跟住今幀嘅鏡頭位置更新繪圖原點同陰影範圍
+    const focus = new BABYLON.Vector3();
+    scene.registerBeforeRender(() => {
+        updateFloatingOrigin(scene, camera.position);
+        focus.set(camera.position.x - cameraConfig.offset.x, 0, camera.position.z - cameraConfig.offset.z);
+        sunShadow.update(focus);
+    });
 
     return scene;
 };

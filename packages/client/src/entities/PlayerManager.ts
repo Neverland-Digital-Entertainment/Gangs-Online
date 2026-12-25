@@ -1,4 +1,5 @@
 import * as BABYLON from "@babylonjs/core";
+import { SunShadowSystem } from "../systems/SunShadowSystem";
 import { SceneLoader } from "@babylonjs/core";
 import { PlayerData } from "@gangs-online/shared";
 import { PlayerEntity, PlayerTarget } from "../types";
@@ -17,6 +18,12 @@ export class PlayerManager {
     private playerEntities: { [sessionId: string]: PlayerEntity } = {};
     private playerTargets: { [sessionId: string]: PlayerTarget } = {};
     private groundMeshes: BABYLON.AbstractMesh[] = []; // Phase 15: 地面偵測用
+
+    private sunShadow: SunShadowSystem | null = null;
+    /** 之後建立嘅角色都會有真影 */
+    setSunShadow(shadow: SunShadowSystem): void {
+        this.sunShadow = shadow;
+    }
 
     constructor(scene: BABYLON.Scene, uiSystem: UISystem, weaponSystem: WeaponSystem) {
         this.scene = scene;
@@ -97,6 +104,7 @@ export class PlayerManager {
 
         // ATTACH WEAPON
         this.weaponSystem.attachWeapon(root, result.meshes[1], this.scene);
+        this.sunShadow?.addCharacter(root);
 
         // --- ANIMATIONS ---
         const idle = result.animationGroups.find((a) => a.name === "Idle");

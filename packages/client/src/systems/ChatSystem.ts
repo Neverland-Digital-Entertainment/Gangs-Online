@@ -2,6 +2,7 @@ import * as BABYLON from "@babylonjs/core";
 import * as GUI from "@babylonjs/gui";
 import * as Client from "colyseus.js";
 import { ChatMessageType } from "@gangs-online/shared";
+import { linkAboveHead } from "../ui/headLink";
 
 /**
  * 聊天系統 (Phase 13: 支援多頻道)
@@ -176,8 +177,7 @@ export class ChatSystem {
         rect.thickness = 1;
         rect.background = "white";
         this.uiTexture.addControl(rect);
-        rect.linkWithMesh(mesh);
-        rect.linkOffsetY = -180; // Higher than name tag
+        linkAboveHead(this.uiTexture, rect, mesh, 90); // Higher than name tag
 
         const label = new GUI.TextBlock();
         label.text = text;

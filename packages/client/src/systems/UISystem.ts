@@ -1,6 +1,7 @@
 import * as BABYLON from "@babylonjs/core";
 import * as GUI from "@babylonjs/gui";
 import { PlayerUIElements } from "../types";
+import { linkAboveHead } from "../ui/headLink";
 
 /**
  * UI系統
@@ -22,8 +23,7 @@ export class UISystem {
         container.height = "60px";
         container.thickness = 0;
         this.uiTexture.addControl(container);
-        container.linkWithMesh(mesh);
-        container.linkOffsetY = -120;
+        linkAboveHead(this.uiTexture, container, mesh, 32);
 
         // Combat Indicator (Sword emoji)
         const combatIndicator = new GUI.TextBlock();
@@ -101,8 +101,7 @@ export class UISystem {
         container.height = "50px";
         container.thickness = 0;
         this.uiTexture.addControl(container);
-        container.linkWithMesh(mesh);
-        container.linkOffsetY = -130;
+        linkAboveHead(this.uiTexture, container, mesh, 18);
 
         // 名稱標籤
         const nameLabel = new GUI.TextBlock();
