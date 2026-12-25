@@ -3,7 +3,7 @@
 
     python tools/buildings/make_atlas_real.py      # 寫實貼圖上半（如果未有）
     python tools/buildings/make_atlas_city.py      # 寫實貼圖下半：地標、廣告牌、招牌
-    python tools/buildings/bake_city.py [data/11-NW-19D_city.json] [--hscale 0.55] [--bake-map]
+    python tools/buildings/bake_city.py [data/11-NW-19D_city.json] [--game | --hscale 0.55] [--bake-map]
 
 讀：
   data/11-NW-19D_city.json      範圍、彌敦道位置、地標清單（邊棟用咩外牆、招牌、廣告牌）
@@ -13,14 +13,15 @@
   底圖 GLB                      搵馬路（判斷臨街面、彌敦道）同街段
 
 寫：out/11-NW-19D-city/
-  city.glb（--hscale 就係 city_h55.glb 之類）  每棟一個 B<政府編號> node，全部共用一個材質、一張貼圖；
+  city.glb（--game 係 city_game.glb、--hscale 係 city_h55.glb 之類）
+                                               每棟一個 B<政府編號> node，全部共用一個材質、一張貼圖；
                                                座標同底圖一樣（glTF (E, y, -N)），所以可以直接疊喺底圖上面
   footprints.json   每棟地面輪廓（本地 u/v）：build_open.py 用嚟判斷邊啲街段已經有樓（唔使圍欄）
   report.json       每棟風格、外牆、高度、面數、地標名
   plan.png          平面預覽（深色 = 高；紅色 = 地標）
 
 --bake-map：改為寫入底圖 packages/client/public/maps/<chunk>.glb（先清走舊 B node），遊戲會即刻用到。
-  冇俾 --hscale 就用設定檔 gameHscale（11-NW-19D 係 0.55）。底圖有 B node 之後，遊戲嘅
+  冇俾 --hscale 就用設定檔 gameHeight（仿原裝樓高，見 game_height）。底圖有 B node 之後，遊戲嘅
   MapOverrideSystem 會跳過 Firestore 入面同一 chunk 嘅舊試點擺放（<chunk>-pilot），免得重疊。
 
 同 bake_gov.py（港漫版，直接寫底圖）嘅分別：
@@ -119,15 +120,50 @@ def select_roi(buildings, blocks, frame, roi):
     return out
 
 
-def compress(buildings, k):
-    """樓高壓縮：地舖 4.5m 唔變，以上 × k（lookdev 試「矮啲似原作」用）"""
-    if k == 1.0:
-        return buildings
+def linear_height(k):
+    """樓高壓縮：地舖 4.5m 唔變，以上 × k（lookdev 比較用）"""
+    return lambda H: H if H <= GROUND_FLOOR_H else GROUND_FLOOR_H + (H - GROUND_FLOOR_H) * k
+
+
+def game_height(cfg):
+    """
+    仿原裝樓高：地舖唔變，以上 rise × (1 − e^(−(H − 4.5) / scale))。
+    原裝 TeddyBoy 旺角（由 client 地圖量出嚟）：大廈中位數 5.7 個角色高、最高 7.8 個，畫面三分一係街。
+    照比例壓（× 0.55）矮樓啱，但高樓仲有 14–16 個角色高，成條街俾佢哋遮住；飽和曲線先壓到高樓，高低次序唔變
+    """
+    rise, scale = cfg["rise"], cfg["scale"]
+    return lambda H: H if H <= GROUND_FLOOR_H else GROUND_FLOOR_H + rise * (1 - math.exp(-(H - GROUND_FLOOR_H) / scale))
+
+
+ROOF_BOX_STEP = 1.2          # 天台梯屋／機房：壓矮之後最少仲高過天台幾多米（唔好俾曲線壓到冇）
+
+
+def reshape(buildings, fn):
+    """
+    每級高度改做 fn(H)；real = 真實高度，判斷大廈類型、裙樓、招牌用（唔可以用壓矮咗嘅高度判斷，
+    唔係成區塔樓都會變咗做唐樓）
+    """
     out = []
     for b in buildings:
-        tiers = [(g, H if H <= GROUND_FLOOR_H else GROUND_FLOOR_H + (H - GROUND_FLOOR_H) * k) for g, H in b["tiers"]]
-        out.append({**b, "tiers": tiers})
+        tiers = []
+        for k, (g, H) in enumerate(b["tiers"]):
+            h = fn(H)
+            if k and g.area < 0.4 * b["tiers"][k - 1][0].area:
+                h = max(h, tiers[-1][1] + min(ROOF_BOX_STEP, H - b["tiers"][k - 1][1]))
+            tiers.append((g, max(h, tiers[-1][1]) if tiers else h))
+        out.append({**b, "tiers": tiers, "real": [H for _, H in b["tiers"]]})
     return out
+
+
+def enlarge_floors(layout, cfg):
+    """仿原裝：一層高過個角色少少（原裝 1.16 倍），窗跟住放大（貼圖 × texScale，保持窗嘅比例）"""
+    for s in STYLES.values():
+        s["floor_h"] = cfg["floorH"]
+    for g in layout["regions"].values():
+        if g.get("kind") == "upper" and g["metersH"] == 3.0:
+            g["metersW"] *= cfg["texScale"]
+            if g.get("bayM"):
+                g["bayM"] *= cfg["texScale"]
 
 
 # ------------------------------------------------------------------ 彌敦道
@@ -147,10 +183,10 @@ class Nathan:
 
 # ------------------------------------------------------------------ 加件
 
-def neon_sign(mesh, A, d, n, t, y0, region):
-    """凸出牆身嘅大型直招牌（兩面都係字）"""
-    c = A + d * t + n * (NEON["gap"] + NEON["out"] / 2)
-    add_box(mesh, ATLAS[0], c, d, n, (NEON["t"] / 2, NEON["out"] / 2), y0, y0 + NEON["h"],
+def neon_sign(mesh, A, d, n, t, y0, region, s=1.0):
+    """凸出牆身嘅大型直招牌（兩面都係字）；s = 縮細幾多"""
+    c = A + d * t + n * (NEON["gap"] + NEON["out"] * s / 2)
+    add_box(mesh, ATLAS[0], c, d, n, (NEON["t"] / 2, NEON["out"] * s / 2), y0, y0 + NEON["h"] * s,
             {"+u": (region, False), "-u": (region, False),
              "+n": ("INK", False), "top": ("INK", False), "bottom": ("INK", False)})
 
@@ -181,11 +217,12 @@ def build(bld, ctx, lod=0):
     ATLAS[0] = atlas
     bid = bld["id"]
     lm = ctx["lm_of"].get(bid) or {}
-    tiers = bld["tiers"]
+    tiers, real = bld["tiers"], bld["real"]
+    fit_signs = ctx["fit_signs"]     # 仿原裝樓高：招牌掛唔落就縮細，唔好成個唔見咗
     with_trims, tol, merge = LODS[lod]
     if tol:
         tiers = [(g.simplify(tol, preserve_topology=True), H) for g, H in tiers]
-    style = choose_style(tiers)
+    style = choose_style([(g, Hr) for (g, _), Hr in zip(tiers, real)])
     st = STYLES[style]
     colours = ctx["colours"].get(bid)
     upper = pick(st["upper"], bid, "upper")
@@ -200,8 +237,8 @@ def build(bld, ctx, lod=0):
     H_top = tiers[-1][1]
     # 裙樓：30m 以下、面積有地面一級一半以上嘅最高一級（政府數據常見：簷篷級 5–9m → 裙樓頂 17–18m → 塔樓）
     k_pod = -1
-    for kk, (g_, H_) in enumerate(tiers[:-1]):
-        if H_ <= 30.0 and g_.area >= 0.5 * tiers[0][0].area:
+    for kk, (g_, _) in enumerate(tiers[:-1]):
+        if real[kk] <= 30.0 and g_.area >= 0.5 * tiers[0][0].area:
             k_pod = kk
     multi = k_pod >= 0
     podium_top = tiers[k_pod][1] if multi else min(H_top - PARAPET_H, GROUND_FLOOR_H + 6.0)
@@ -325,17 +362,21 @@ def build(bld, ctx, lod=0):
                     add_box(mesh, atlas, cc, d, n, (L / 2 - 0.3, CANOPY_DEPTH / 2), CANOPY_Y[0], CANOPY_Y[1],
                             {"+n": ("CANOPY", False), "top": ("ROOF_concrete", False),
                              "bottom": ("CANOPY", False), "+u": ("INK", False), "-u": ("INK", False)})
-                    if on_nathan and H >= 13.5 and L >= 5.0 and lod <= 3:
+                    if on_nathan and real[0] >= 13.5 and L >= 5.0 and lod <= 3:
                         # 彌敦道：大型霓虹直招牌（地標自己有名牌，少啲）
                         count = min(1 if lm else 2, int(L // 9) or 1)
                         for s in range(count):
                             t = (s + 0.5) * L / count + ((h32(bid, ri, ei, s, "nt") % 200) / 100.0 - 1.0)
                             t = min(max(t, 1.2), L - 1.2)
                             y0 = 4.8 + (h32(bid, ri, ei, s, "ny") % 3) * 1.5
-                            if y0 + NEON["h"] > H - PARAPET_H:
+                            sc_ = 1.0
+                            if fit_signs:
+                                sc_ = min(1.0, (H - PARAPET_H - 4.8) / NEON["h"])
+                                y0 = min(y0, H - PARAPET_H - NEON["h"] * sc_)
+                            if sc_ < 0.45 or y0 + NEON["h"] * sc_ > H - PARAPET_H + 1e-6:
                                 continue
-                            neon_sign(mesh, A, d, n, t, y0, NEON_REGIONS[h32(bid, ri, ei, s, "nr") % 10])
-                    elif st["signs"] and len(grid) >= 3 and L >= 5.0 and not lm:
+                            neon_sign(mesh, A, d, n, t, y0, NEON_REGIONS[h32(bid, ri, ei, s, "nr") % 10], sc_)
+                    elif st["signs"] and len(grid) >= (2 if fit_signs else 3) and L >= 5.0 and not lm:
                         count = min(3, int(L // 6) or 1)
                         for s in range(count):
                             if sign_count >= 6:
@@ -379,7 +420,7 @@ def add_features(mesh, bld, tiers, lm, street_walls, k_pod, origin, lod):
     L, on_nathan, A, B, d, n, _ = main
     multi = k_pod >= 0
     H0 = tiers[k_pod][1] if multi else tiers[0][1]
-    H_top = tiers[-1][1]
+    H_top, real_top = tiers[-1][1], bld["real"][-1]
 
     if lm.get("band") and L >= 6.0:
         width = min(16.0, L - 1.0)
@@ -389,7 +430,7 @@ def add_features(mesh, bld, tiers, lm, street_walls, k_pod, origin, lod):
                 {"+n": (lm["band"], False), "top": ("INK", False), "bottom": ("INK", False),
                  "+u": ("INK", False), "-u": ("INK", False)})
         done.append("band")
-    if lm.get("nameSign") and H_top >= 15.0:
+    if lm.get("nameSign") and real_top >= 15.0:
         t = min(max(L * 0.5 + (2.5 if lm.get("band") else 0.0), 1.2), L - 1.2)
         y0 = 6.0
         if y0 + NEON["h"] <= H_top - PARAPET_H:
@@ -401,7 +442,7 @@ def add_features(mesh, bld, tiers, lm, street_walls, k_pod, origin, lod):
     if not region and on_nathan and not lm and lod <= 3 and chance(0.55, bid, "bb"):
         region = BILLBOARD_REGIONS[h32(bid, "bbr") % len(BILLBOARD_REGIONS)]
     if region and on_nathan:
-        base = H0 if multi else (H_top if H_top <= 30.0 else None)
+        base = H0 if multi else (H_top if real_top <= 30.0 else None)
         width = min(12.0, L - 1.0)
         if base is not None and width >= BILLBOARD_MIN_W:
             mid = (A + B) / 2
@@ -558,18 +599,23 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("data", nargs="?", default=os.path.join(HERE, "data", "11-NW-19D_city.json"))
     ap.add_argument("--hscale", type=float, default=None,
-                    help="樓高壓縮（地舖以上 × hscale）；唔俾就獨立 GLB 用 1.0，--bake-map 用設定檔 gameHscale")
+                    help="樓高照比例壓縮（地舖以上 × hscale），lookdev 比較用；唔俾就獨立 GLB 用真實樓高，"
+                         "--bake-map 用設定檔 gameHeight")
+    ap.add_argument("--game", action="store_true", help="獨立 GLB 都用設定檔 gameHeight（city_game.glb，lookdev city=game）")
     ap.add_argument("--bake-map", action="store_true", help="寫入底圖 GLB（遊戲即刻用到），唔係獨立 GLB")
     a = ap.parse_args()
     cfg = json.load(open(a.data, encoding="utf-8"))
+    game = (a.game or a.bake_map) and a.hscale is None and cfg.get("gameHeight")
     if a.hscale is None:
-        a.hscale = float(cfg.get("gameHscale", 1.0)) if a.bake_map else 1.0
+        a.hscale = 1.0
     ddir = os.path.dirname(os.path.abspath(a.data))
     chunk = cfg["chunkId"]
     frame = Frame(cfg["frame"])
     map_path = os.path.join(bb.REPO, cfg["terrain"])
 
     layout = json.load(open(os.path.join(HERE, "atlas", cfg["layout"]), encoding="utf-8"))
+    if game:
+        enlarge_floors(layout, game)
     atlas = Atlas(layout)
     image_bytes = open(os.path.join(HERE, "atlas", cfg["atlas"] + ".webp"), "rb").read()
     image_name = f"shared:{cfg['atlas']}:" + hashlib.sha1(image_bytes).hexdigest()[:10]
@@ -579,7 +625,8 @@ def main():
 
     allb, notes = prepare(doc, roads)
     blocks = load_blocks(map_path, frame)
-    buildings = compress(select_roi(allb, blocks, frame, cfg["roi"]), a.hscale)
+    buildings = reshape(select_roi(allb, blocks, frame, cfg["roi"]),
+                        game_height(game) if game else linear_height(a.hscale))
 
     lm_of = {}
     for lm in cfg["landmarks"]:
@@ -589,11 +636,11 @@ def main():
         for b in hit:
             lm_of[b["id"]] = lm
     ctx = {"atlas": atlas, "roads": roads, "neigh": Neighbours(buildings), "colours": colours,
-           "lm_of": lm_of, "nathan": Nathan(cfg["nathan"], frame, roads)}
+           "lm_of": lm_of, "nathan": Nathan(cfg["nathan"], frame, roads), "fit_signs": bool(game)}
 
     out_dir = os.path.join(HERE, "out", f"{chunk}-city")
     os.makedirs(out_dir, exist_ok=True)
-    suffix = "" if a.hscale == 1.0 else f"_h{round(a.hscale * 100):02d}"
+    suffix = "_game" if game else "" if a.hscale == 1.0 else f"_h{round(a.hscale * 100):02d}"
     baked, report, footprints = [], [], []
     lods = [0] * len(LODS)
     for b in buildings:

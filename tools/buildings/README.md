@@ -135,8 +135,9 @@ python tools/buildings/extract_gov.py tools/buildings/source/11-NW-19D --radius 
 python tools/buildings/make_atlas_real.py      # 寫實 atlas 上半（改咗畫法先要重跑）
 python tools/buildings/make_atlas_city.py      # → atlas/hk_real_city_atlas.webp（2048×4096）+ real_city_layout.json
 python tools/buildings/bake_city.py            # → out/11-NW-19D-city/city.glb、footprints.json、report.json、plan.png
-python tools/buildings/bake_city.py --hscale 0.55   # 樓高壓縮版 city_h55.glb（唔入 git）
-python tools/buildings/bake_city.py --bake-map     # 寫入遊戲底圖（樓高用設定檔 gameHscale = 0.55）
+python tools/buildings/bake_city.py --hscale 0.55   # 照比例壓縮版 city_h55.glb（唔入 git，lookdev 比較用）
+python tools/buildings/bake_city.py --game         # 仿原裝樓高版 city_game.glb（唔入 git，lookdev city=game）
+python tools/buildings/bake_city.py --bake-map     # 寫入遊戲底圖（樓高用設定檔 gameHeight）
 python tools/buildings/bake_ground.py              # 遊戲底圖路面換寫實貼圖（同上一句次序唔拘，重覆跑冇問題）
 python tools/buildings/build_open.py tools/buildings/data/11-NW-19D_open.json   # 大廈變咗要重跑（判斷邊度要圍）
 ```
@@ -156,15 +157,19 @@ python tools/buildings/build_open.py tools/buildings/data/11-NW-19D_open.json   
 - **輸出**：一個 GLB，每棟一個 `B<政府編號>` node，全部共用一個材質、一張 2048×4096 貼圖；座標同底圖一樣，
   `--bake-map` 就直接寫入 `packages/client/public/maps/11-NW-19D.glb`（見下面「遊戲底圖」）
 - **面數**：一般 ≤ 1000、地標 ≤ 1600（多咗招牌、廣告牌），超過就逐級減細節；而家最多 1501、平均 448、合共約 7.6 萬
-- **lookdev**：`city=1`（實際樓高）/ `city=h55`；有 city 時預設唔載試點包；`persp=1` 透視街景（`fov`、`dist`、`ty`）；
+- **lookdev**：`city=1`（實際樓高）/ `city=h55` / `city=game`（遊戲用嘅仿原裝樓高）；有 city 時預設唔載試點包；`persp=1` 透視街景（`fov`、`dist`、`ty`）；
   預設 M 信和中心 / N 樓高 55% / O 總統／荷李活 / P 登打士街口 / Q 家樂坊 / R 東華三院文物館 / S 鳥瞰
 
 ### 遊戲底圖（`--bake-map`，已喺真遊戲試過）
 
-![真遊戲：實際樓高 vs 55%](preview/game_real_vs_h55.jpg)
+![之前 55% vs 仿原裝樓高](preview/game_height_orig.jpg)
 
-- 底圖 `11-NW-19D.glb` 而家有 1 個地形 node + 170 個 `B<政府編號>` node（7.7MB，約 6.3 萬三角面）。`ChunkLoaderSystem` 照名首字母當大廈：有碰撞、擋住玩家會淡出
-- 樓高用 `gameHscale` 0.55：實際樓高喺遊戲鏡頭下大部分街道要靠淡出先睇到，55% 街道同招牌清楚好多（上圖上下兩排）
+- 底圖 `11-NW-19D.glb` 而家有 1 個地形 node + 170 個 `B<政府編號>` node（6.3MB，大廈約 5 萬三角面）。`ChunkLoaderSystem` 照名首字母當大廈：有碰撞、擋住玩家會淡出
+- 樓高用 `gameHeight`（仿原裝，上圖下排）：地舖以上 = rise × (1 − e^(−(H − 4.5) / scale))，高低次序唔變，最高約 7 個角色高（角色 3.4m）。
+  由原裝 client 地圖砌返旺角街景量到：原裝大廈中位數 5.7 個角色高、最高 7.8 個，畫面 34% 係街。之前照比例 × 0.55，170 棟有 63 棟高過原裝最高嗰棟，
+  畫面得 3% 睇到街（唔計淡出）；而家 0 棟、11%
+  - 一層 3.9m（`floorH`；原裝一層 = 1.16 個角色高），窗同外牆貼圖一齊放大（`texScale`）
+  - 大廈類型、裙樓、招牌用**真實樓高**判斷（`reshape` 嘅 `real`），唔係成區塔樓都會變咗做唐樓；直招牌掛唔落就縮細；天台梯屋最少高過天台 1.2m
 - 正式 Firestore 發佈快照 `map_snapshots/HongKong` 入面仲有 51 個 `11-NW-19D-pilot` 擺放（試點包），會同真樓重疊；`MapOverrideSystem` 見到 chunk 底圖有 B node 就跳過同 chunk 嘅 `-pilot` add（console：「跳過 51 個舊試點擺放」）。快照其餘 35 個 delete 指向舊底圖 `…A0` 名，唔會刪到新大廈
 - **寫實路面**（`bake_ground.py`，設定喺 `data/11-NW-19D_city.json` 嘅 `ground`）：行人路 Tiles038、馬路 Asphalt015，UV 按世界座標（先減出生點原點，保住 float32 精度）重新計、轉 10° 對正街道；舊紅磚貼圖同舊 UV 清走（底圖 8.1 → 7.2MB）。遊戲平光下 lookdev 嘅灰色方磚同灰色天台撈埋，所以行人路用暖啡 [0.92, 0.76, 0.62]、馬路壓暗到 0.45（真遊戲比較過）。`11-NW-19B` 係地政總署航拍相地形，冇 walk / road 材質，冇改
 

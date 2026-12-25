@@ -23,8 +23,9 @@
  *   tu / tv            鏡頭目標用本地街道座標（data JSON 嘅 u/v，米）；有就蓋過 dx/dz
  *   fade=0|1           遮擋淡出（同遊戲 BuildingOcclusionSystem 咁：擋住鏡頭目標嘅大廈變半透明）；open=1 時預設開
  *   open=1             載入空地包 out/11-NW-19D-open（休憩處、街市檔、未砌街段圍欄；build_open.py 產生）
- *   city=1|h55         載入地政總署真實大廈（out/11-NW-19D-city/city.glb，bake_city.py 產生；h55 = 樓高壓縮版
- *                      city_h55.glb，要先跑 bake_city.py --hscale 0.55）。有 city 時預設唔載 pack（pack=none）
+ *   city=1|h55|game    載入地政總署真實大廈（out/11-NW-19D-city/city.glb，bake_city.py 產生；h55 = 樓高壓縮版
+ *                      city_h55.glb，要先跑 bake_city.py --hscale 0.55；
+ *                      game = 遊戲用嘅仿原裝樓高 city_game.glb，要先跑 bake_city.py --game）。有 city 時預設唔載 pack（pack=none）
  *                      底圖本身有大廈（bake_city.py --bake-map）：載咗 pack 或 city 就收埋底圖大廈；pack=none 冇 city
  *                      就直接用底圖大廈，即係遊戲而家嘅樣（預設 T）
  *   persp=1            透視鏡頭（睇街景／地標正面用，唔係遊戲鏡頭）：fov=度、dist=距離（米）、ty=望向幾高（米）
