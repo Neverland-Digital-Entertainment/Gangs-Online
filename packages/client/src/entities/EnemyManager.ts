@@ -5,6 +5,8 @@ import * as GUI from "@babylonjs/gui";
 import { IEnemyData, EntityType } from "@gangs-online/shared";
 import { UISystem } from "../systems/UISystem";
 import { modelConfig, characterCollisionConfig } from "../config";
+import { npcOutfit } from "./npcOutfit";
+import { dressNpc, mergeBody } from "./npcBody";
 
 /**
  * 敵人實體介面 (Phase 9: 也包含 NPC)
@@ -13,8 +15,10 @@ interface EnemyEntity {
     mesh: BABYLON.AbstractMesh;
     ui: {
         container: GUI.Rectangle;
+        hpBg: GUI.Rectangle;
         hpFg: GUI.Rectangle;
         nameLabel: GUI.TextBlock;
+        hostile: boolean;
     };
     idleAnim?: BABYLON.AnimationGroup;
     runAnim?: BABYLON.AnimationGroup;
@@ -121,7 +125,10 @@ export class EnemyManager {
         const key = rootUrl + file;
         let p = this.containers.get(key);
         if (!p) {
-            p = BABYLON.SceneLoader.LoadAssetContainerAsync(rootUrl, file, this.scene);
+            p = BABYLON.SceneLoader.LoadAssetContainerAsync(rootUrl, file, this.scene).then((c) => {
+                mergeBody(c, this.scene); // 預設角色模型：11 個部件合成一個，先可以逐個 NPC 換衫
+                return c;
+            });
             this.containers.set(key, p);
             p.catch(() => this.containers.delete(key));
         }
@@ -231,12 +238,10 @@ export class EnemyManager {
             type: entityType,
         };
 
-        // Phase 9: 根據類型應用不同材質
-        if (isNPC) {
-            this.applyNPCMaterial(root); // NPC 使用藍色/白色發光
-        } else {
-            this.applyEnemyMaterial(root); // 敵人使用紅色發光
-        }
+        // 跟身份著衫（敵我靠名牌顏色分，唔再全身發光）；自訂模型保留原本材質
+        const undress = dressNpc(root, npcOutfit({
+            id: enemyId, name: enemyData.name, type: entityType, npcType: enemyData.npcType,
+        }), this.scene);
 
         this.sunShadow?.addCharacter(root);
 
@@ -247,10 +252,8 @@ export class EnemyManager {
 
         if (idleAnim) idleAnim.play(true);
 
-        // 創建 UI（名稱和血條）- Phase 7: 傳遞等級（敵人通常是 1 級）
-        // Phase 14: NPC 名字為白色，只有敵對怪物（gangs）才顯示紅色
-        const isHostile = !isNPC; // NPC 不敵對，敵人才敵對
-        const ui = this.uiSystem.createEntityUI(root as BABYLON.Mesh, enemyData.name, true, 1, isHostile);
+        // 創建 UI（名稱和血條）
+        const ui = this.uiSystem.createNpcUI(root, enemyData);
 
         const entity: EnemyEntity = {
             mesh: root,
@@ -262,7 +265,7 @@ export class EnemyManager {
             targetX: enemyData.x,
             targetZ: enemyData.z,
             type: entityType, // Phase 9: 儲存類型
-            dispose: result.dispose,
+            dispose: () => { undress(); result.dispose?.(); },
         };
 
         this.enemies.set(enemyId, entity);
@@ -368,8 +371,7 @@ export class EnemyManager {
     private updateHealth(enemyId: string, currentHp: number, maxHp: number): void {
         const entity = this.enemies.get(enemyId);
         if (entity) {
-            const pct = Math.max(0, currentHp / maxHp);
-            entity.ui.hpFg.width = `${pct * 80}px`;
+            this.uiSystem.updateNpcHealth(entity.ui, currentHp, maxHp);
 
             // 死亡時半透明
             if (currentHp <= 0) {
@@ -400,40 +402,6 @@ export class EnemyManager {
             entity.currentAnim = "idle";
         }
         // chase 狀態由 updateAll 中的移動邏輯處理
-    }
-
-    /**
-     * 為敵人應用紅色材質（區分玩家和敵人）
-     */
-    private applyEnemyMaterial(root: BABYLON.AbstractMesh): void {
-        const meshes = root.getChildMeshes();
-        meshes.forEach((mesh) => {
-            if (mesh.material) {
-                // 克隆材質以避免影響其他模型
-                const newMat = mesh.material.clone(`enemyMat_${root.name}`);
-                if (newMat && "emissiveColor" in newMat) {
-                    (newMat as any).emissiveColor = new BABYLON.Color3(0.5, 0, 0); // 紅色發光
-                }
-                mesh.material = newMat;
-            }
-        });
-    }
-
-    /**
-     * 為 NPC 應用藍色/白色材質 (Phase 9)
-     */
-    private applyNPCMaterial(root: BABYLON.AbstractMesh): void {
-        const meshes = root.getChildMeshes();
-        meshes.forEach((mesh) => {
-            if (mesh.material) {
-                // 克隆材質以避免影響其他模型
-                const newMat = mesh.material.clone(`npcMat_${root.name}`);
-                if (newMat && "emissiveColor" in newMat) {
-                    (newMat as any).emissiveColor = new BABYLON.Color3(0.3, 0.5, 1); // 藍色發光
-                }
-                mesh.material = newMat;
-            }
-        });
     }
 
     /**

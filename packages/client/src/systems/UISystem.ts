@@ -3,6 +3,18 @@ import * as GUI from "@babylonjs/gui";
 import { PlayerUIElements } from "../types";
 import { linkAboveHead } from "../ui/headLink";
 
+/** NPC 名牌顏色（敵人一律紅色） */
+const NPC_NAME_COLORS: Record<string, string> = { police: "#9CC8FF", quest: "#FFD970", shop: "#FFD970" };
+const NPC_HP_WIDTH = 64;
+
+export interface NpcUIElements {
+    container: GUI.Rectangle;
+    hpBg: GUI.Rectangle;
+    hpFg: GUI.Rectangle;
+    nameLabel: GUI.TextBlock;
+    hostile: boolean;
+}
+
 /**
  * UI系統
  * 負責玩家UI元素的創建和更新（名字標籤、血條、戰鬥指示器）
@@ -82,63 +94,59 @@ export class UISystem {
     }
 
     /**
-     * 為實體創建UI（玩家或敵人）
-     * @param mesh - 3D 模型
-     * @param name - 名稱
-     * @param isEnemy - 是否為敵人/NPC（用於顯示等級）
-     * @param level - 等級（僅敵人使用）
-     * @param isHostile - 是否為敵對（決定名字顏色：紅色=敵對，白色=友善）
+     * NPC／敵人頭頂 UI（名牌 + 血條）
+     *
+     * - 敵人：紅名 + 等級，血條長期顯示
+     * - NPC：淨係名（警察藍、任務同商店金、其他白），冇受傷就唔顯示血條
+     *
+     * 伺服器有啲敵人個名已經帶「Lv20」，有啲冇，所以先剪走再統一加返一次。
      */
-    createEntityUI(
-        mesh: BABYLON.Mesh,
-        name: string,
-        isEnemy: boolean,
-        level: number = 1,
-        isHostile: boolean = true // Phase 14: 新增參數，預設敵對
-    ): { container: GUI.Rectangle; hpFg: GUI.Rectangle; nameLabel: GUI.TextBlock } {
+    createNpcUI(mesh: BABYLON.AbstractMesh, npc: { name: string; type: string; npcType: string; level: number; hp: number; maxHp: number }): NpcUIElements {
+        const hostile = npc.type !== "npc";
         const container = new GUI.Rectangle();
-        container.width = "120px";
+        container.width = "220px";
         container.height = "50px";
         container.thickness = 0;
         this.uiTexture.addControl(container);
         linkAboveHead(this.uiTexture, container, mesh, 18);
 
-        // 名稱標籤
         const nameLabel = new GUI.TextBlock();
-        if (isEnemy) {
-            nameLabel.text = `${name} (Lv${level})`;
-            // Phase 14: 只有敵對實體才顯示紅色名字
-            nameLabel.color = isHostile ? "#FF4444" : "white";
-        } else {
-            // 玩家：只顯示名字
-            nameLabel.text = name;
-            nameLabel.color = "white";
-        }
-        nameLabel.fontSize = 12;
-        nameLabel.top = "-15px";
-        nameLabel.shadowBlur = 2;
+        const tagged = npc.name.match(/^(.*?)\s*Lv\.?\s*(\d+)$/);
+        const name = tagged ? tagged[1] : npc.name;
+        nameLabel.text = hostile ? `${name} Lv${tagged ? tagged[2] : npc.level}` : name;
+        nameLabel.color = hostile ? "#FF8F80" : NPC_NAME_COLORS[npc.npcType] ?? "white";
+        nameLabel.fontSize = 13;
+        nameLabel.top = "-8px";
+        nameLabel.outlineWidth = 2;
+        nameLabel.outlineColor = "rgba(0,0,0,0.85)";
         container.addControl(nameLabel);
 
-        // 血條背景
         const hpBg = new GUI.Rectangle();
-        hpBg.width = "80px";
-        hpBg.height = "8px";
-        hpBg.background = "red";
-        hpBg.thickness = 1;
+        hpBg.width = `${NPC_HP_WIDTH + 2}px`;
+        hpBg.height = "7px";
+        hpBg.background = "rgba(0,0,0,0.7)";
         hpBg.color = "black";
-        hpBg.top = "5px";
+        hpBg.thickness = 1;
+        hpBg.top = "7px";
         container.addControl(hpBg);
 
-        // 血條前景
         const hpFg = new GUI.Rectangle();
-        hpFg.width = "80px";
-        hpFg.height = "8px";
-        hpFg.background = isEnemy ? "orange" : "#00FF00"; // 敵人橘色，玩家綠色
+        hpFg.height = "5px";
+        hpFg.background = hostile ? "#E5402F" : "#F0A030";
         hpFg.thickness = 0;
         hpFg.horizontalAlignment = GUI.Control.HORIZONTAL_ALIGNMENT_LEFT;
         hpBg.addControl(hpFg);
 
-        return { container, hpFg, nameLabel };
+        const ui: NpcUIElements = { container, hpBg, hpFg, nameLabel, hostile };
+        this.updateNpcHealth(ui, npc.hp, npc.maxHp);
+        return ui;
+    }
+
+    /** 更新 NPC／敵人血條；冇受傷嘅 NPC 唔顯示 */
+    updateNpcHealth(ui: NpcUIElements, currentHp: number, maxHp: number): void {
+        const pct = Math.max(0, Math.min(1, currentHp / maxHp));
+        ui.hpFg.width = `${pct * NPC_HP_WIDTH}px`;
+        ui.hpBg.isVisible = ui.hostile || pct < 1;
     }
 
     /**
