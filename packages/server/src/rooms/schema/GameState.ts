@@ -1,5 +1,7 @@
 import { Schema, MapSchema, ArraySchema, type } from "@colyseus/schema";
-import { IEnemyData, ILootData, IItem, IQuestState, EntityType, ItemType, PlayerRole, NPCType } from "@gangs-online/shared";
+import { IEnemyData, ILootData, IItem, IQuestState, EntityType, ItemType, PlayerRole, NPCType, SkillBook, normaliseSkills } from "@gangs-online/shared";
+
+type StatName = "str" | "sta" | "sc" | "parry" | "force";
 
 /**
  * Item Schema (Phase 8)
@@ -72,6 +74,9 @@ export class Player extends Schema {
     @type("number") downlineCount: number = 0; // 原裝傳銷：手下數目（隱藏數值，所有代）
     origQuestJson: string = "";               // 原裝任務：做緊邊個、第幾步（唔同步去 client，存檔用）
     origQuestsDone: string = "";              // 原裝任務：做完嘅任務 id（逗號分隔）
+    skills: SkillBook = normaliseSkills();    // 原裝十二項技能（唔同步去 client，有變先傳俾自己；存檔用）
+    pill: { up: StatName; down: StatName; pct: number; until: number } | null = null;  // 自製藥：一項能力 +%、另一項 −%
+    poison: { pct: number; until: number } | null = null;                              // 自製有毒食物
     safeBoxJson: string = "";                 // 原裝銀行保險箱（唔同步去 client，存檔用）
     buffs: { atk: number; def: number; atkUntil: number; defUntil: number } = { atk: 0, def: 0, atkUntil: 0, defUntil: 0 }; // 酒：短暫升攻／防（唔存檔）
     @type("number") arrests: number = 0;    // 警察拉咗幾多個通緝犯      // 善惡值 −9999 至 +9999（原裝；通緝另用 evilValue > 0）

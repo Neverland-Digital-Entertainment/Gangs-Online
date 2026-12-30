@@ -27,6 +27,7 @@ export class DebugUISystem {
     constructor(scene: BABYLON.Scene) {
         this.scene = scene;
         this.createUI();
+        if (window.innerWidth < 600) this.toggle(); // 手機預設收埋，唔好遮住面板；🐛 掣開得返
         this.startUpdate();
         this.setupDebugCommand();
     }

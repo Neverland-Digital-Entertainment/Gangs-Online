@@ -16,6 +16,8 @@ import { DialogueSystem } from "./ui/DialogueSystem"; // Phase 16-2: 對話系�
 import { QuestBlueprintUI } from "./ui/QuestBlueprintUI"; // Phase 20: 藍圖任務 UI
 import { CoreSystemsUI } from "./ui/CoreSystemsUI"; // Phase 21: 武器升級/社團/地盤/組隊 UI
 import { OriginalStatusUI } from "./ui/OriginalStatusUI"; // 原裝狀態欄 + 戰鬥字
+import { OriginalSkillsUI } from "./ui/OriginalSkillsUI";
+import { bindSkillStore } from "./ui/skillStore";
 import { DangerZoneRenderer } from "./ui/DangerZoneRenderer"; // 原裝禁區
 import { OriginalEconomyUI } from "./ui/OriginalEconomyUI"; // 原裝銀行、大押、醫院、交易
 // Phase 9.1: InventorySystem UI 已移除，金錢改為在 HUD 顯示
@@ -264,7 +266,14 @@ const createScene = async (loginResult: LoginResult): Promise<BABYLON.Scene> => 
         // 原裝狀態欄（Q 鍵 / HUD「角色」掣）+ 戰鬥字（扣血、Miss、會心）
         const statusUI = new OriginalStatusUI(room, scene, camera, (id) =>
             playerManager.getEntity(id)?.mesh.position ?? enemyManager.getEntity(id)?.mesh.position ?? null);
-        if (hudManager) hudManager.onCharacterButton = () => statusUI.toggle();
+        // 原裝十二項技能（S）、道具合成（C）
+        bindSkillStore(room);
+        const skillsUI = new OriginalSkillsUI(room);
+        statusUI.onSkills = () => skillsUI.toggle("skills");
+        if (hudManager) {
+            hudManager.onCharacterButton = () => statusUI.toggle();
+            hudManager.onSkillsButton = () => skillsUI.toggle("skills");
+        }
 
         // 原裝禁區：地上紅圈
         new DangerZoneRenderer(room, scene);

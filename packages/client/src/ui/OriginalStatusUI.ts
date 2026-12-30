@@ -14,8 +14,9 @@ import {
     attackPower, defencePower, maxWeight, CombatStats,
     originalItem, equipSlotOf, describeStats, weightOf, EQUIP_SLOTS, EQUIP_SLOT_NAMES, OriginalItem,
     citizenTitle, professionTitle, PROFESSION_NAMES, joinQuestHints,
-    isRanged, isFirearm, loadedAmmo, attackRangeOf, roundsPerBox,
+    isRanged, isFirearm, loadedAmmo, attackRangeOf, roundsPerBox, skillAttackPct,
 } from "@gangs-online/shared";
+import { skillStore, groupBag } from "./skillStore";
 
 const TAP = `color:#888;font-size:11px;cursor:pointer;`;
 const PANEL_BASE = `
@@ -50,6 +51,7 @@ export class OriginalStatusUI {
     private statusPanel: HTMLDivElement;
     private invPanel: HTMLDivElement;
     private timer: number | null = null;
+    onSkills: (() => void) | null = null;   // 開技能頁
 
     constructor(
         private room: Room,
@@ -83,6 +85,7 @@ export class OriginalStatusUI {
             const which = (e.target as HTMLElement).closest<HTMLElement>("[data-panel]")?.dataset.panel;
             if (which === "status") this.toggle();
             if (which === "inv") this.toggleInventory();
+            if (which === "skills") this.onSkills?.();
         });
         return p;
     }
@@ -142,16 +145,30 @@ export class OriginalStatusUI {
             }
         });
         if (!hasWeapon) s.weaAtk = p.attackBonus || 0;
+        // 自製藥、武器技能（同伺服器 playerStats 一樣）
+        const pill = skillStore.pill;
+        if (pill && pill.until > Date.now()) { s[pill.up] *= 1 + pill.pct / 100; s[pill.down] *= 1 - pill.pct / 100; }
+        const wid = p.equipment?.get("weapon")?.baseId;
+        s.atkPct = skillAttackPct(skillStore.skills, isRanged(wid) && !loadedAmmo(p) ? undefined : wid);
         // 鎗、弩：計埋子彈；冇子彈就當赤手空拳
         if (isRanged(p.equipment?.get("weapon")?.baseId)) {
             const ammo = loadedAmmo(p);
-            if (ammo) { s.weaAtk = (s.weaAtk ?? 0) + (ammo.def.atk ?? 0); s.atkPct = ammo.def.atk2 ?? 0; } else s.weaAtk = 0;
+            if (ammo) { s.weaAtk = (s.weaAtk ?? 0) + (ammo.def.atk ?? 0); s.atkPct += ammo.def.atk2 ?? 0; } else s.weaAtk = 0;
         }
         return s;
     }
 
     private row(label: string, value: string): string {
         return `<div style="display:flex;justify-content:space-between;margin:3px 0;"><span style="color:#aaa">${label}</span><span>${value}</span></div>`;
+    }
+
+    /** 短暫效果：自製藥、中毒 */
+    private effects(): string {
+        const left = (until: number) => { const s = Math.max(0, Math.round((until - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+        const label = (k: string) => STATS.find((x) => x.key === k)?.label ?? k;
+        const { pill, poison } = skillStore;
+        return (pill && pill.until > Date.now() ? this.row("自製藥", `${label(pill.up)} +${pill.pct}%　${label(pill.down)} −${pill.pct}%　${left(pill.until)}`) : "")
+            + (poison && poison.until > Date.now() ? this.row("中毒", `<span style="color:#ff6666">每秒扣 HP ${poison.pct}%　${left(poison.until)}</span>`) : "");
     }
 
     private renderStatus(p: any): void {
@@ -178,7 +195,7 @@ export class OriginalStatusUI {
         const carried = this.carried(p);
         this.statusPanel.innerHTML = `
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-              <b style="color:#FFD700;font-size:15px;">狀態</b><span style="${TAP}"><span data-panel="status" style="padding:6px;">Q 關閉</span><span data-panel="inv" style="padding:6px;">W 物品</span></span>
+              <b style="color:#FFD700;font-size:15px;">狀態</b><span style="${TAP}"><span data-panel="status" style="padding:6px;">Q 關閉</span><span data-panel="inv" style="padding:6px;">W 物品</span><span data-panel="skills" style="padding:6px;">S 技能</span></span>
             </div>
             ${this.row("等級", `Lv ${p.level}`)}
             ${this.row("生命值", `${Math.round(p.hp)} / ${p.maxHp}`)}
@@ -194,6 +211,7 @@ export class OriginalStatusUI {
             ${this.row("能力點數", `<b style="color:${p.statPoints > 0 ? "#FFD700" : "#eee"}">${p.statPoints}</b>`)}
             ${this.row("實際攻擊", attackPower(st).toFixed(0))}
             ${this.row("實際防守", defencePower(st).toFixed(0))}
+            ${this.effects()}
             <hr style="border-color:#444;margin:8px 0;">
             <b style="color:#FFD700;">裝備</b>
             ${equipRows}
@@ -232,8 +250,7 @@ export class OriginalStatusUI {
 
     private renderInventory(p: any): void {
         const rows: string[] = [];
-        p.inventory?.forEach((it: any, i: number) => {
-            if (!it) return;
+        groupBag(p, (x) => { const d = originalItem(x.baseId); return !!d && !equipSlotOf(d) && !roundsPerBox(d.id); }).forEach(({ it, index: i, count }) => {
             const d: OriginalItem | undefined = originalItem(it.baseId);
             const buttons: string[] = [];
             if (d?.style === 1 || (!d && it.type === "consumable")) buttons.push(`<button data-use="${i}" style="${BTN}">使用</button>`);
@@ -245,7 +262,7 @@ export class OriginalStatusUI {
                 : `<span style="color:#888">${esc(it.type)}</span>`;
             rows.push(`
               <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid #333;">
-                <div><b>${esc(it.name)}</b>${roundsPerBox(it.baseId) ? ` <span style="color:#FFD700">剩 ${it.value} 發</span>` : ""} ${info}</div>
+                <div><b>${esc(it.name)}</b>${count > 1 ? ` <b style="color:#FFD700">×${count}</b>` : ""}${roundsPerBox(it.baseId) ? ` <span style="color:#FFD700">剩 ${it.value} 發</span>` : ""} ${info}</div>
                 <div style="white-space:nowrap;">${buttons.join("")}</div>
               </div>`);
         });

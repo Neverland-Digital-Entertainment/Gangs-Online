@@ -6,6 +6,7 @@
  */
 import { ORIGINAL_ITEMS, OriginalItem } from "./data.js";
 import { ORIGINAL_NAMES } from "./names.js";
+import { CRAFTED_ITEMS, MATERIAL_PRICES } from "./crafted.js";
 
 // 有《古惑仔》授權名嘅物品改名（docs/original-names.csv 嘅 item_<id> 行）
 for (const it of ORIGINAL_ITEMS) {
@@ -30,7 +31,11 @@ export const ITEM_STYLE = {
 const WEAPON_STYLES = new Set<number>([8, 9, 10, 11, 12, 17]);
 const SLOT_BY_STYLE: Record<number, EquipSlot> = { 2: "hand", 3: "eye", 4: "body", 5: "foot", 6: "accessory" };
 
-const BY_ID = new Map(ORIGINAL_ITEMS.map((i) => [i.id, i]));
+// 合成材料、工具原裝冇寫價錢 → 補暫定價
+for (const it of ORIGINAL_ITEMS) if (!it.price && MATERIAL_PRICES[it.id]) it.price = MATERIAL_PRICES[it.id];
+
+// 自製品唔入 ORIGINAL_ITEMS（商店、戰利品唔會出現），但係查得到
+const BY_ID = new Map([...ORIGINAL_ITEMS, ...CRAFTED_ITEMS].map((i) => [i.id, i]));
 
 /** 由 baseId（tb_<編號>）攞原裝物品資料 */
 export function originalItem(baseId: string | undefined | null): OriginalItem | undefined {
@@ -70,5 +75,6 @@ export function describeStats(def: OriginalItem): string {
     if (def.bullet) parts.push(`${def.bullet} 發`);
     if (def.gun) parts.push(`鎗械傷害 ${def.gun}%`);
     if (def.god) parts.push(`神打傷害 ${def.god}%`);
+    if (!parts.length && def.no > 91000) parts.push(def.desc); // 自製藥、食物
     return parts.join("、");
 }

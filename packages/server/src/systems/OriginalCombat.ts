@@ -10,7 +10,7 @@ import { Player, Enemy } from "../rooms/schema/GameState";
 import {
     CombatStats, AttackResult, ORIGINAL_MODELS, ORIGINAL_RULES,
     rollAttack, standardStats, maxHpForLevel, startingMaxVp, vpGainOnLevel, expToLevelUp, killExp,
-    isRanged, isFirearm, loadedAmmo,
+    isRanged, isFirearm, loadedAmmo, skillAttackPct,
 } from "@gangs-online/shared";
 import { equipmentBonus } from "./OriginalItems";
 
@@ -30,18 +30,31 @@ export function playerStats(p: Player): CombatStats {
         ...b,
         weaAtk: weapon ? b.weaAtk : (p.attackBonus || 0),
     };
+    // 自製藥：隨機一項能力 +%、另一項 −%
+    if (p.pill && p.pill.until > now) {
+        s[p.pill.up] *= 1 + p.pill.pct / 100;
+        s[p.pill.down] *= 1 - p.pill.pct / 100;
+    }
+    // 原裝武器技能：等級越高攻擊力越強
+    s.atkPct = skillAttackPct(p.skills, activeWeaponId(p));
     // 原裝鎗、弩：攻擊力要計子彈；冇子彈就當赤手空拳
     if (isRanged(weapon?.baseId)) {
         const ammo = loadedAmmo(p);
         if (ammo) {
             s.weaAtk = b.weaAtk + (ammo.def.atk ?? 0);
-            s.atkPct = ammo.def.atk2 ?? 0;
+            s.atkPct += ammo.def.atk2 ?? 0;
             s.firearm = isFirearm(weapon!.baseId);
         } else {
             s.weaAtk = 0;
         }
     }
     return s;
+}
+
+/** 而家真係用緊嘅武器（鎗冇子彈 = 空手） */
+export function activeWeaponId(p: Player): string | undefined {
+    const id = p.equipment.get("weapon")?.baseId;
+    return isRanged(id) && !loadedAmmo(p) ? undefined : id;
 }
 
 export function enemyStats(e: Enemy): CombatStats {

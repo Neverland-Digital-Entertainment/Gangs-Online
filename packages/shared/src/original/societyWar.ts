@@ -15,7 +15,7 @@ export const SOCIETY_WAR_RULES = {
     END_MIN: 22 * 60,               // 十點：完場
     POLICE_PRISON_MS: 5 * 60_000,   // 打和：警察到場，坐監 5 分鐘
     REVIVE_RANGE: 3,                // 急救距離（米）
-    REVIVE_HP_RATIO: 0.2,           // 急救後血量（暫定；原裝用急救技能，技能未做）
+    REVIVE_HP_RATIO: 0.2,           // 急救後血量（暫定）
     WIN_GRACE_MS: 3 * 60_000,       // 開打頭 3 分鐘俾人入場，之後一方冇人企喺度就判負（暫定）
     SIDE_OFFSET: 4,                 // 兩邊喺戰場中心兩側幾多米出現
 };

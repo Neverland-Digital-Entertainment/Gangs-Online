@@ -12,7 +12,10 @@ import {
     FACILITIES, FacilityDef, ECONOMY_RULES, HOSPITAL_TREATMENTS, streetToWorld, originalItem,
     MARK6_RULES, MARK6_PRIZES, BOUNTY_RULES, PROTECTION_RULES, FIGHT_CLUB_RULES, GAMBLE_RULES, FORTUNE_RULES,
     SHOP_NAMES, SHOP_RULES, ShopId, shopStock, describeStats, weightOf, maxWeight, roundsPerBox, POLICE_WEAPONS, equipSlotOf,
+    TRAIN_SKILLS, TrainSkill, skillDef,
 } from "@gangs-online/shared";
+import { skillStore, groupBag } from "./skillStore";
+import { OriginalTrainingUI } from "./OriginalTrainingUI";
 
 const PANEL = `
     display: none; position: fixed; top: 60px; right: max(8px, min(20px, 100vw - 396px)); width: 376px;
@@ -35,11 +38,14 @@ const COLORS: Record<string, BABYLON.Color3> = {
     shop: new BABYLON.Color3(1, 0.65, 0.35),
     informant: new BABYLON.Color3(0.7, 0.7, 0.7),
     blackmarket: new BABYLON.Color3(0.45, 0.35, 0.5),
+    training: new BABYLON.Color3(0.4, 0.8, 0.3),
 };
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 
 /** 幾近先見到設施招牌（米）；畫面大約睇到前後 20 米 */
 const SIGN_RANGE = 30;
+/** 背包入面可以疊埋顯示：唔係裝備、子彈 */
+const stackable = (it: any) => { const d = originalItem(it?.baseId); return !!d && !equipSlotOf(d) && !roundsPerBox(d.id); };
 const red = (bad: boolean, t: string) => `<span style="color:${bad ? "#ff6666" : "inherit"}">${t}</span>`;
 
 export class OriginalEconomyUI {
@@ -68,7 +74,10 @@ export class OriginalEconomyUI {
     private npc: any = null;                       // 開緊選單嘅 NPC（{ id, name, npcType }）
     private nearbyNpc: any = null;
 
+    private training: OriginalTrainingUI;
+
     constructor(private room: Room, scene: BABYLON.Scene, private myPos: () => BABYLON.Vector3 | null) {
+        this.training = new OriginalTrainingUI(room);
         this.panel = this.div(PANEL);
         this.tradePanel = this.div(PANEL + "right: max(8px, min(416px, 100vw - 384px));");
         this.panel.addEventListener("pointerdown", () => { this.pressing = true; });
@@ -258,6 +267,17 @@ export class OriginalEconomyUI {
         if (!force && (this.pressing || (el?.tagName === "INPUT" && this.panel.contains(el)))) return;
         if (f.kind === "shop" || this.shopView || (f.kind === "blackmarket" && this.marketInside)) {
             this.renderShop(p, f, force);
+        } else if (f.kind === "training") {
+            this.panel.innerHTML = this.header(f.name) + `<div style="color:#aaa;font-size:12px;">玩小遊戲學技能；學識之後再玩，每過一級都有技能經驗</div>` + TRAIN_SKILLS.map((t) => {
+                const lv = skillStore.skills[t.id].lv;
+                return `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #333;">
+                    <span><b>${skillDef(t.id)!.name}</b> <span style="color:${lv ? "#8f8" : "#888"};font-size:11px;">${lv ? `Lv${lv}` : "未學識"}</span><br>
+                    <span style="color:#aaa;font-size:11px;">${t.game}：${t.help}</span></span>
+                    <button data-train="${t.id}" style="${BTN}">${lv ? "練習" : "學"}</button></div>`;
+            }).join("");
+            this.panel.querySelectorAll<HTMLButtonElement>("button[data-train]").forEach((b) => {
+                b.onclick = () => { b.blur(); this.training.start(b.dataset.train as TrainSkill); };
+            });
         } else if (f.kind === "informant") {
             this.panel.innerHTML = this.header(f.name) + `<div>天文台：想入黑市？暗號 $${SHOP_RULES.BLACK_MARKET_CODE_PRICE}，過咗 ${SHOP_RULES.BLACK_MARKET_CODE_MS / 60_000} 分鐘就轉。</div>
                 <div style="margin-top:6px;">現金 $${p.money}　<button data-a="code" style="${BTN}">俾錢問暗號</button></div>
@@ -312,12 +332,12 @@ export class OriginalEconomyUI {
             }
         } else if (f.kind === "pawn") {
             const rows: string[] = [];
-            p.inventory?.forEach((it: any, i: number) => {
+            groupBag(p, stackable).forEach(({ it, index: i, count }) => {
                 const d = originalItem(it?.baseId);
                 const full = roundsPerBox(it?.baseId);
                 const price = d?.price ? Math.floor(d.price * ECONOMY_RULES.PAWN_RATE * (full ? Math.min(1, it.value / full) : 1)) : 0;
                 rows.push(`<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #333;">
-                    <span>${esc(it.name)}</span>
+                    <span>${esc(it.name)}${count > 1 ? ` ×${count}` : ""}</span>
                     <span>${price > 0 ? `$${price}<button data-sell="${i}" style="${BTN}">賣</button>` : `<span style="color:#666">唔收</span>`}</span></div>`);
             });
             this.panel.innerHTML = this.header(f.name) + `<div style="margin-bottom:6px;">現金 $${p.money}（收價係原價一半）</div>` + (rows.join("") || "背包係空嘅");
@@ -338,7 +358,7 @@ export class OriginalEconomyUI {
         const line = (name: string, btn: string) => `<div style="display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px solid #333;"><span>${esc(name)}</span>${btn}</div>`;
         const rounds = (it: any) => (roundsPerBox(it.baseId) ? `（${it.value} 發）` : "");
         const bag: string[] = [];
-        p.inventory?.forEach((it: any, i: number) => { if (it) bag.push(line(it.name + rounds(it), `<button data-boxin="${i}" style="${BTN}">存</button>`)); });
+        groupBag(p, stackable).forEach(({ it, index: i, count }) => { bag.push(line(it.name + rounds(it) + (count > 1 ? ` ×${count}` : ""), `<button data-boxin="${i}" style="${BTN}">存</button>`)); });
         const box = this.box?.map((it, i) => line(it.name + rounds(it), `<button data-boxout="${i}" style="${BTN_DARK}">攞</button>`));
         return `<hr style="border-color:#444;margin:10px 0;"><b style="color:#FFD700;">保險箱</b> <span style="color:#888;font-size:11px;">${this.box?.length ?? 0} / ${SHOP_RULES.SAFE_BOX_SLOTS}　放喺度唔計負重，死咗都唔會跌</span>
             ${box ? box.join("") || `<div style="color:#666">係空嘅</div>` : "載入中…"}

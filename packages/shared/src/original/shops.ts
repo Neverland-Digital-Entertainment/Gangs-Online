@@ -8,15 +8,16 @@
  * 價錢、等級、重量全部跟原裝 Item.dat。邊間舖賣邊樣，原裝淨係寫咗大概，逐件分類係暫定（見問題清單）。
  */
 import { ORIGINAL_ITEMS, OriginalItem } from "./data.js";
+import { BLACK_MARKET_MATERIALS, MATERIAL_PRICES } from "./crafted.js";
 import { ITEM_STYLE as S, originalItem } from "./items.js";
 import { POLICE_WEAPONS } from "./professions.js";
 import { isAirGun, isRealAmmo } from "./weapons.js";
 
-export type ShopId = "hardware" | "grocery" | "cafe" | "clothes" | "shoes" | "jewelry" | "airgun" | "police" | "blackmarket";
+export type ShopId = "hardware" | "grocery" | "cafe" | "clothes" | "shoes" | "jewelry" | "airgun" | "police" | "blackmarket" | "craft";
 
 export const SHOP_NAMES: Record<ShopId, string> = {
     hardware: "五金舖", grocery: "雜貨店", cafe: "茶餐廳", clothes: "時裝店", shoes: "鞋店",
-    jewelry: "金舖", airgun: "氣鎗舖", police: "警察裝備部", blackmarket: "黑市",
+    jewelry: "金舖", airgun: "氣鎗舖", police: "警察裝備部", blackmarket: "黑市", craft: "工藝材料行",
 };
 
 export const SHOP_RULES = {
@@ -61,12 +62,13 @@ export function shopOf(it: OriginalItem): ShopId | null {
         case S.GUN: return isAirGun(it) ? "airgun" : "blackmarket";
         case S.FIST_WEAPON: case S.SLASH_WEAPON: case S.SWING_WEAPON: case S.MACHINE_WEAPON: case S.OTHER_WEAPON:
             return (it.lv ?? 0) >= BLACK_MARKET_LEVEL ? "blackmarket" : "hardware";
+        case S.COMBINE: return BLACK_MARKET_MATERIALS.has(it.id) ? "blackmarket" : MATERIAL_PRICES[it.id] ? "craft" : null;
         default: return null;
     }
 }
 
 const STOCK: Record<ShopId, OriginalItem[]> = {
-    hardware: [], grocery: [], cafe: [], clothes: [], shoes: [], jewelry: [], airgun: [], police: [], blackmarket: [],
+    hardware: [], grocery: [], cafe: [], clothes: [], shoes: [], jewelry: [], airgun: [], police: [], blackmarket: [], craft: [],
 };
 const seen = new Set<string>();
 for (const it of ORIGINAL_ITEMS) {

@@ -75,6 +75,7 @@ export function hospitalTreat(p: Player, id: unknown): string {
     p.money -= t.price;
     const before = p.hp;
     p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * t.healRatio));
+    p.poison = null; // 做完手術順便解毒
     return `${t.name}完成：HP +${p.hp - before}（$${t.price}）`;
 }
 

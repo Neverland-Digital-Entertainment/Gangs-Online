@@ -247,7 +247,8 @@ export class SocietyWarSystem {
         return `已經去咗戰場「${b.name}」！十點前打低晒對方就贏`;
     }
 
-    revive(p: Player, targetSessionId: string): string {
+    /** 救唔救得到；唔得就回傳原因 */
+    canRevive(p: Player, targetSessionId: string): string | null {
         const w = this.fightingWarOf(p);
         if (!w || p.hp <= 0) return "你唔喺社戰戰場";
         const me = w.participants.get(p.firebaseUid)!;
@@ -256,6 +257,14 @@ export class SocietyWarSystem {
         if (!target || !tp || tp.side !== me.side) return "只可以急救自己一方嘅參戰成員";
         if (!tp.downed) return "對方未被打低";
         if (Math.hypot(target.x - p.x, target.z - p.z) > W.REVIVE_RANGE) return `要行近啲（${W.REVIVE_RANGE} 米內）先可以急救`;
+        return null;
+    }
+
+    revive(p: Player, targetSessionId: string): string {
+        const err = this.canRevive(p, targetSessionId);
+        if (err) return err;
+        const target = this.d.players.get(String(targetSessionId))!;
+        const tp = this.fightingWarOf(p)!.participants.get(target.firebaseUid)!;
         tp.downed = false;
         target.hp = Math.max(1, Math.round(target.maxHp * W.REVIVE_HP_RATIO));
         this.clientOf(target)?.send("notification", `${p.name} 幫你急救，你可以繼續戰鬥`);

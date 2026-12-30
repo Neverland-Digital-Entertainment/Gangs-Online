@@ -15,6 +15,7 @@ export class HUDManager {
     private room: Room | null = null;
     /** 「角色」掣：有設定就開原裝狀態欄 */
     onCharacterButton: (() => void) | null = null;
+    onSkillsButton: (() => void) | null = null;
 
     // Main UI elements
     private mainHUD: GUI.Container | null = null;
@@ -540,7 +541,8 @@ export class HUDManager {
         // 原裝狀態欄（OriginalStatusUI）有設定就用佢，否則沿用舊彈窗
         btnCharacter?.onPointerClickObservable.add(() =>
             this.onCharacterButton ? this.onCharacterButton() : this.showPopup("角色", "character"));
-        btnSkills?.onPointerClickObservable.add(() => this.showPopup("技能", "skills"));
+        btnSkills?.onPointerClickObservable.add(() =>
+            this.onSkillsButton ? this.onSkillsButton() : this.showPopup("技能", "skills"));
         btnInventory?.onPointerClickObservable.add(() => this.showPopup("道具", "inventory"));
         btnQuest?.onPointerClickObservable.add(() => this.showPopup("任務", "quest"));
         btnSocial?.onPointerClickObservable.add(() => this.showPopup("社交", "social"));

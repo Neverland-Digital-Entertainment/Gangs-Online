@@ -9,7 +9,7 @@
  */
 import type { ShopId } from "./shops.js";
 
-export type FacilityKind = "bank" | "pawn" | "hospital" | "clubhouse" | "betting" | "police" | "fightclub" | "courier" | "temple" | "shop" | "informant" | "blackmarket";
+export type FacilityKind = "bank" | "pawn" | "hospital" | "clubhouse" | "betting" | "police" | "fightclub" | "courier" | "temple" | "shop" | "informant" | "blackmarket" | "training";
 
 export interface FacilityDef {
     id: string; kind: FacilityKind; name: string; u: number; v: number;
@@ -55,8 +55,12 @@ export const FACILITIES: FacilityDef[] = [
     { id: "shop_shoes", kind: "shop", name: "鞋店", u: 58.7, v: -38, shop: "shoes" },
     { id: "shop_jewelry", kind: "shop", name: "金舖", u: 2.1, v: -118, shop: "jewelry" },
     { id: "shop_airgun", kind: "shop", name: "氣鎗舖", u: 92, v: -57.4, shop: "airgun" },
+    // 合成材料：上海街（現實入面嗰頭都係賣工具、廚具）
+    { id: "shop_craft", kind: "shop", name: "工藝材料行", u: -134.6, v: 27, shop: "craft" },
+    // 原裝職業介紹所：玩小遊戲學技能
+    { id: "job_centre", kind: "training", name: "職業介紹所", u: -73, v: 30 },
     { id: "observatory", kind: "informant", name: "天文台", u: -30, v: -58.5 },
     { id: "black_market", kind: "blackmarket", name: "黑市門口", u: -150.7, v: 53, shop: "blackmarket" },
 ];
 
-export const FACILITY_KIND_NAMES: Record<FacilityKind, string> = { bank: "銀行", pawn: "大押", hospital: "醫院", clubhouse: "會所大廈", betting: "博彩會", police: "警署", fightclub: "搏擊會", courier: "速遞公司", temple: "廟", shop: "商店", informant: "天文台", blackmarket: "黑市" };
+export const FACILITY_KIND_NAMES: Record<FacilityKind, string> = { bank: "銀行", pawn: "大押", hospital: "醫院", clubhouse: "會所大廈", betting: "博彩會", police: "警署", fightclub: "搏擊會", courier: "速遞公司", temple: "廟", shop: "商店", informant: "天文台", blackmarket: "黑市", training: "職業介紹所" };

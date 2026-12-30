@@ -11,6 +11,7 @@ import { Player, Item } from "../rooms/schema/GameState";
 import {
     ORIGINAL_ITEMS, OriginalItem, EquipSlot, EQUIP_SLOTS, EQUIP_SLOT_NAMES,
     originalItem, equipSlotOf, itemTypeOf, weightOf, maxWeight, ITEM_STYLE, POLICE_WEAPONS, roundsPerBox,
+    craftedEffect, CRAFT_RULES,
 } from "@gangs-online/shared";
 
 let itemSeq = 0;
@@ -137,6 +138,27 @@ export function useOriginalItem(p: Player, index: number, onRemoved: (i: number)
         const before = p.vp;
         p.vp = Math.min(p.maxVp, p.vp + p.maxVp * def.hp2 / 100);
         parts.push(`氣 +${Math.round(p.vp - before)}`);
+    }
+    // 自製藥、食物、有毒食物
+    const fx = craftedEffect(def.id);
+    if (fx) {
+        const between = ([lo, hi]: readonly [number, number]) => lo + Math.random() * (hi - lo);
+        const heal = fx.hp ? between(fx.hp) : fx.hpPct ? p.maxHp * between(fx.hpPct) / 100 : 0;
+        if (heal) {
+            const before = p.hp;
+            p.hp = Math.min(p.maxHp, Math.round(p.hp + heal));
+            parts.push(`HP +${Math.round(p.hp - before)}`);
+        }
+        const until = Date.now() + CRAFT_RULES.EFFECT_MS;
+        if (fx.pill) {
+            const names = { str: "攻擊力", sta: "防守力", sc: "命中", parry: "敏捷", force: "爆炸力" };
+            const keys = Object.keys(names) as (keyof typeof names)[];
+            const up = keys.splice(Math.floor(Math.random() * keys.length), 1)[0];
+            const down = keys[Math.floor(Math.random() * keys.length)];
+            p.pill = { up, down, pct: fx.pill, until };
+            parts.push(`${names[up]} +${fx.pill}%、${names[down]} −${fx.pill}%（5 分鐘）`);
+        }
+        if (fx.poisonPct) { p.poison = { pct: fx.poisonPct, until }; parts.push(`中毒！每秒扣 HP ${fx.poisonPct}%（5 分鐘，去醫院可以解毒）`); }
     }
     // 酒：短暫升攻擊／防守（time 秒）；再飲就重新計時，唔會疊加
     if (def.time && (def.atk || def.def)) {

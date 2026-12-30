@@ -1,6 +1,6 @@
 import { Room, Client } from "colyseus";
 import { GameState, Player, Item, Enemy } from "./schema/GameState";
-import { IPlayerInput, GAME_CONSTANTS, EntityType, getRankTitle, IQuestDef, ChatMessageType, IChatMessage, EVIL_VALUE_CONSTANTS, IPurchaseRequest, IPurchaseResponse, DEATH_CONSTANTS, RUN_SECONDS, PROFESSION_RULES, attackRangeOf, loadedAmmo, COMBAT_LEASH } from "@gangs-online/shared";
+import { IPlayerInput, GAME_CONSTANTS, EntityType, getRankTitle, IQuestDef, ChatMessageType, IChatMessage, EVIL_VALUE_CONSTANTS, IPurchaseRequest, IPurchaseResponse, DEATH_CONSTANTS, RUN_SECONDS, normaliseSkills, PROFESSION_RULES, attackRangeOf, loadedAmmo, COMBAT_LEASH } from "@gangs-online/shared";
 import { EnemyManager } from "../systems/EnemyManager";
 import { ProgressionSystem } from "../systems/ProgressionSystem";
 import { LootSystem } from "../systems/LootSystem"; // Phase 8
@@ -35,6 +35,7 @@ import { JobsSystem } from "../systems/OriginalJobs"; // 原裝搏擊會、速�
 import { OriginalQuestSystem } from "../systems/OriginalQuests"; // 原裝任務（入會、升職…）
 import { AmbientNpcSystem } from "../systems/OriginalAmbient"; // 原裝街頭 32 市民 + 32 古惑仔
 import { DownlineSystem } from "../systems/OriginalDownline"; // 原裝傳銷（手下）
+import { SkillsSystem } from "../systems/OriginalSkills"; // 原裝十二項技能、合成、小遊戲
 import { ShopsSystem, boxItems, boxDeposit, boxWithdraw, normaliseAmmo } from "../systems/OriginalShops"; // 原裝商店、黑市、保險箱
 
 /** 自動戰鬥判射程留少少位：雙方都郁緊，位置會差少少 */
@@ -58,6 +59,7 @@ export class GameRoom extends Room<GameState> {
     private origQuests!: OriginalQuestSystem;
     private ambient!: AmbientNpcSystem;
     private downline!: DownlineSystem;
+    private skills!: SkillsSystem;
     private shops = new ShopsSystem();
     private lastPoliceTick = 0;
     private enemyManager!: EnemyManager; // 敵人管理系統
@@ -117,6 +119,12 @@ export class GameRoom extends Room<GameState> {
 
         // 原裝傳銷：手下打鬥經驗上線分成；唔喺線嘅上線每 30 秒寫入數據庫
         this.downline = new DownlineSystem(this.state.players, () => this.clients);
+        this.skills = new SkillsSystem({
+            players: this.state.players,
+            clientOf: (sid) => this.clients.find((c) => c.sessionId === sid),
+            delay: (fn, ms) => { this.clock.setTimeout(fn, ms); },
+        });
+        this.clock.setInterval(() => this.skills.tick(), 1000);
         setFightExpHook((pl, amount) => this.downline.onFightExp(pl, amount));
         this.clock.setInterval(() => { void this.downline.flush(); }, 30_000);
 
@@ -318,6 +326,21 @@ export class GameRoom extends Room<GameState> {
         econ("pawnSell", (p, i) => pawnSell(p, i?.index, (idx) => coreSystems.weaponEnhance.onInventoryRemoved(p, idx)));
         econ("hospitalTreat", (p, i) => hospitalTreat(p, i?.id));
 
+        // ===== 原裝技能、合成、小遊戲 =====
+        this.onMessage("skills", (client) => {
+            const player = this.state.players.get(client.sessionId);
+            if (player) this.skills.send(player);
+        });
+        econ("craft", (p, i) => this.skills.craft(p, i, (idx) => coreSystems.weaponEnhance.onInventoryRemoved(p, idx)));
+        const train = (name: string, fn: (p: Player, input: any) => void) =>
+            this.onMessage(name, (client, input: any) => {
+                const player = this.state.players.get(client.sessionId);
+                if (player && player.hp > 0 && !player.inPrison) fn(player, input);
+            });
+        train("trainStart", (p, i) => this.skills.trainStart(p, i?.skill));
+        train("trainAnswer", (p, i) => this.skills.trainAnswer(p, i?.answer));
+        train("trainQuit", (p) => this.skills.trainQuit(p));
+
         // ===== 原裝商店、黑市、保險箱 =====
         econ("shopBuy", (p, i) => this.shops.buy(p, i?.shop, i?.baseId, i?.qty));
         this.onMessage("blackMarketCode", (client) => {
@@ -354,6 +377,13 @@ export class GameRoom extends Room<GameState> {
                 if (!player) return;
                 if (i?.money) player.money = Math.max(0, player.money + Math.floor(i.money));
                 for (const id of (i?.items ?? []).slice(0, 50)) { const it = makeOriginalItemById(id); if (it) player.inventory.push(it); }
+            });
+            // 測試：直接設定技能等級
+            this.onMessage("testSkill", (client, i: { id: string; lv: number }) => {
+                const player = this.state.players.get(client.sessionId);
+                if (!player) return;
+                player.skills = normaliseSkills({ ...player.skills, [String(i?.id)]: { lv: i?.lv, exp: 0 } });
+                this.skills.send(player);
             });
         }
 
@@ -556,7 +586,9 @@ export class GameRoom extends Room<GameState> {
         });
         this.onMessage("warRevive", (client, payload: { targetId: string }) => {
             const p = warPlayer(client);
-            if (p) client.send("notification", this.wars.revive(p, payload?.targetId));
+            if (!p) return;
+            const target = String(payload?.targetId);
+            client.send("notification", this.skills.revive(p, target, () => this.wars.canRevive(p, target), () => this.wars.revive(p, target)));
         });
         if (process.env.ENABLE_TEST_TOOLS === "true" || process.env.NODE_ENV !== "production") {
             this.onMessage("testWarAdvance", () => this.wars.testAdvance());
@@ -851,6 +883,7 @@ export class GameRoom extends Room<GameState> {
                 const msg = useOriginalItem(player, itemIndex, (i) => coreSystems.weaponEnhance.onInventoryRemoved(player, i));
                 if (msg) {
                     client.send("notification", msg);
+                    this.skills.send(player); // 自製藥、中毒嘅效果要顯示
                     return;
                 }
 
@@ -1285,6 +1318,7 @@ export class GameRoom extends Room<GameState> {
         this.lastStrike.set(player.sessionId, now);
 
         const res = playerHitsEnemy(player, enemy);
+        if (res.hit) this.skills.onHit(player);
         this.fireRound(player, enemy.id);
         this.broadcast("combatText", { targetId: enemy.id, text: combatText(res) });
         console.log(`🗡️ ${player.name} hits ${enemy.name}: ${combatText(res)} HP: ${enemy.hp}/${enemy.maxHp}`);
@@ -1374,6 +1408,7 @@ export class GameRoom extends Room<GameState> {
      */
     dealDamage(attacker: Player, target: Player) {
         const res = playerHitsPlayer(attacker, target);
+        if (res.hit) this.skills.onHit(attacker);
         this.fireRound(attacker, target.sessionId);
         target.hp = Math.max(0, target.hp - res.damage);
         this.broadcast("combatText", { targetId: target.sessionId, text: combatText(res) });
@@ -1524,6 +1559,7 @@ export class GameRoom extends Room<GameState> {
     private respawnAtHospital(player: Player): void {
         const { x, z } = DEATH_CONSTANTS.HOSPITAL;
         player.hp = DEATH_CONSTANTS.HOSPITAL_HP;
+        player.poison = null;
         player.x = x;
         player.z = z;
         this.broadcast("teleport", { sessionId: player.sessionId, x, z });
@@ -1774,6 +1810,7 @@ export class GameRoom extends Room<GameState> {
         this.clubhouse?.onLeave(client.sessionId);
         this.jobs?.onLeave(client.sessionId);
         this.shops.onLeave(client.sessionId);
+        this.skills.onLeave(client.sessionId);
         this.lastStrike.delete(client.sessionId);
         this.origQuests?.onLeave(client.sessionId);
 

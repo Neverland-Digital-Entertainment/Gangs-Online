@@ -132,12 +132,12 @@ export class CoreSystemsUI {
     private createHintBar(): void {
         const bar = document.createElement("div");
         bar.style.cssText = `
-            position: fixed; bottom: 8px; right: 12px; z-index: 899;
+            position: fixed; bottom: 8px; right: 72px; max-width: calc(100vw - 84px); z-index: 899;
             color: rgba(255,215,0,0.75); font-size: 11px; font-family: monospace;
             background: rgba(0,0,0,0.5); padding: 3px 8px; border-radius: 4px;
         `;
-        bar.textContent = "U:武器強化  G:社團  P:組隊  T:地盤  H:回出生點  K:測試套件  N:生成測試怪";
-        document.body.appendChild(bar);
+        bar.textContent = "Q:狀態  W:物品  S:技能  C:合成  E:使用  U:武器強化  G:社團  P:組隊  T:地盤  H:回出生點  K:測試套件  N:生成測試怪";
+        if (window.innerWidth >= 600) document.body.appendChild(bar); // 手機冇鍵盤，唔使顯示
 
         // 回出生點掣（脫困用）：放喺右下角 🐛 掣上面，避免重疊
         const home = document.createElement("button");
