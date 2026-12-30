@@ -32,6 +32,9 @@ export interface CombatStats {
     level: number;
     str: number; sta: number; sc: number; parry: number; force: number;
     weaAtk?: number; weaDef?: number; weaSc?: number; weaParry?: number; weaForce?: number;
+    atkPct?: number;            // 真子彈：攻擊力 +%
+    firearm?: boolean;          // 用緊火器（對方避彈衣有效）
+    gunResist?: number;         // 避彈衣：鎗械傷害 −%（原裝表係負數）
     eqAtk?: number; eqDef?: number; eqSc?: number; eqParry?: number; eqForce?: number;
 }
 
@@ -56,9 +59,9 @@ export function startingMaxVp(sta: number): number {
     return Math.round(ORIGINAL_RULES.BASE_VP + vpGainOnLevel(1, sta));
 }
 
-/** 攻擊力（隱藏）ATK2 = 力量×1.5 + 武器攻擊/2 + 裝備攻擊/8 + 等級 */
+/** 攻擊力（隱藏）ATK2 = 力量×1.5 + 武器攻擊/2 + 裝備攻擊/8 + 等級；真子彈再 +% */
 export function attackPower(s: CombatStats): number {
-    return s.str * 1.5 + (s.weaAtk ?? 0) / 2 + (s.eqAtk ?? 0) / 8 + s.level;
+    return (s.str * 1.5 + (s.weaAtk ?? 0) / 2 + (s.eqAtk ?? 0) / 8 + s.level) * (1 + (s.atkPct ?? 0) / 100);
 }
 
 /** 防守力（隱藏）DEF2 = (耐力×1.2 + 武器防守/1.5 + 裝備防守×1.5 + 等級) / 1.5 */
@@ -84,7 +87,8 @@ export function critChance(a: CombatStats, d: CombatStats): number {
 
 /** 基本傷害 DMG = ((攻方 ATK2×0.3) − (守方 DEF2×0.1) + 攻方等級×1.7) × 1.7（最少 1） */
 export function baseDamage(a: CombatStats, d: CombatStats): number {
-    return Math.max(1, (attackPower(a) * 0.3 - defencePower(d) * 0.1 + a.level * 1.7) * 1.7);
+    const dmg = (attackPower(a) * 0.3 - defencePower(d) * 0.1 + a.level * 1.7) * 1.7;
+    return Math.max(1, a.firearm ? dmg * (1 + (d.gunResist ?? 0) / 100) : dmg);
 }
 
 export interface AttackResult { hit: boolean; crit: boolean; damage: number; }

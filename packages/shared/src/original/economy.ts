@@ -7,9 +7,15 @@
  * - 交易：雙方揀物品同金錢 → 鎖定 → 確認，一次過交換
  * Gangs Online 場景用真實地圖，所以設施擺喺出生點附近驗證過嘅行人路（街道座標 u, v）同廣華醫院。
  */
-export type FacilityKind = "bank" | "pawn" | "hospital" | "clubhouse" | "betting" | "police" | "fightclub" | "courier" | "temple";
+import type { ShopId } from "./shops.js";
 
-export interface FacilityDef { id: string; kind: FacilityKind; name: string; u: number; v: number; }
+export type FacilityKind = "bank" | "pawn" | "hospital" | "clubhouse" | "betting" | "police" | "fightclub" | "courier" | "temple" | "shop" | "informant" | "blackmarket";
+
+export interface FacilityDef {
+    id: string; kind: FacilityKind; name: string; u: number; v: number;
+    shop?: ShopId;          // 呢度賣嘢（商店、黑市、警署裝備部）
+    safeBox?: boolean;      // 有保險箱（銀行有，提款機冇）
+}
 
 export const ECONOMY_RULES = {
     INTERACT_RANGE: 6,          // 行近幾多米可以用設施
@@ -26,7 +32,7 @@ export const HOSPITAL_TREATMENTS = [
 
 // 彌敦道東邊行人路（u ≈ 0.5–2.5，已試過行得通）同廣華醫院前地（醫院重生點）
 export const FACILITIES: FacilityDef[] = [
-    { id: "bank_nathan", kind: "bank", name: "銀行", u: 1.5, v: 12 },
+    { id: "bank_nathan", kind: "bank", name: "銀行", u: 1.5, v: 12, safeBox: true },
     { id: "atm_dundas", kind: "bank", name: "提款機", u: 1.5, v: -42 },
     { id: "pawn_nathan", kind: "pawn", name: "大押", u: 1.5, v: 45 },
     { id: "hospital_kwh", kind: "hospital", name: "廣華醫院", u: 136, v: -118 },
@@ -35,12 +41,22 @@ export const FACILITIES: FacilityDef[] = [
     // 原裝博彩會（六合彩）：彌敦道東邊行人路（射線掃過：u ≤ 2 係街面，u ≥ 4 係大廈）
     { id: "betting_club", kind: "betting", name: "博彩會", u: 1, v: -22 },
     // 原裝監獄（放犯、保釋）：監獄喺地圖外，所以喺彌敦道北行人路擺警署做入口（射線掃過：u ≤ 0 係街面，u ≥ 2 係大廈）
-    { id: "police_station", kind: "police", name: "警署", u: -0.5, v: 122 },
+    { id: "police_station", kind: "police", name: "警署", u: -0.5, v: 122, shop: "police" },
     // 原裝搏擊會、速遞公司：射線掃過嘅空地（半徑 6 米係街面），避開禁區、地盤、戰場、其他設施
     { id: "fight_club", kind: "fightclub", name: "搏擊會", u: -38, v: -166 },
     { id: "courier_office", kind: "courier", name: "速遞公司", u: -74, v: -66 },
     // 原裝求簽：東邊橫街空地（射線掃過，半徑 6 米係街面）
     { id: "temple", kind: "temple", name: "廟（求簽）", u: 110, v: 38 },
+    // 原裝商店、黑市：全部喺街頭 NPC 嘅行人路線上面（gen_ambient_lanes.py 驗證過行得通），避開禁區、地盤、戰場、其他設施、任務位
+    { id: "shop_hardware", kind: "shop", name: "五金舖", u: 0.9, v: -6, shop: "hardware" },
+    { id: "shop_grocery", kind: "shop", name: "雜貨店", u: 28, v: -58.1, shop: "grocery" },
+    { id: "shop_cafe", kind: "shop", name: "茶餐廳", u: 88, v: 79.4, shop: "cafe" },
+    { id: "shop_clothes", kind: "shop", name: "時裝店", u: 58, v: 38, shop: "clothes" },
+    { id: "shop_shoes", kind: "shop", name: "鞋店", u: 58.7, v: -38, shop: "shoes" },
+    { id: "shop_jewelry", kind: "shop", name: "金舖", u: 2.1, v: -118, shop: "jewelry" },
+    { id: "shop_airgun", kind: "shop", name: "氣鎗舖", u: 92, v: -57.4, shop: "airgun" },
+    { id: "observatory", kind: "informant", name: "天文台", u: -30, v: -58.5 },
+    { id: "black_market", kind: "blackmarket", name: "黑市門口", u: -150.7, v: 53, shop: "blackmarket" },
 ];
 
-export const FACILITY_KIND_NAMES: Record<FacilityKind, string> = { bank: "銀行", pawn: "大押", hospital: "醫院", clubhouse: "會所大廈", betting: "博彩會", police: "警署", fightclub: "搏擊會", courier: "速遞公司", temple: "廟" };
+export const FACILITY_KIND_NAMES: Record<FacilityKind, string> = { bank: "銀行", pawn: "大押", hospital: "醫院", clubhouse: "會所大廈", betting: "博彩會", police: "警署", fightclub: "搏擊會", courier: "速遞公司", temple: "廟", shop: "商店", informant: "天文台", blackmarket: "黑市" };

@@ -1,6 +1,6 @@
 import { Room, Client } from "colyseus";
 import { GameState, Player, Item, Enemy } from "./schema/GameState";
-import { IPlayerInput, GAME_CONSTANTS, EntityType, getRankTitle, IQuestDef, ChatMessageType, IChatMessage, EVIL_VALUE_CONSTANTS, IPurchaseRequest, IPurchaseResponse, DEATH_CONSTANTS, RUN_SECONDS, PROFESSION_RULES } from "@gangs-online/shared";
+import { IPlayerInput, GAME_CONSTANTS, EntityType, getRankTitle, IQuestDef, ChatMessageType, IChatMessage, EVIL_VALUE_CONSTANTS, IPurchaseRequest, IPurchaseResponse, DEATH_CONSTANTS, RUN_SECONDS, PROFESSION_RULES, attackRangeOf, loadedAmmo, COMBAT_LEASH } from "@gangs-online/shared";
 import { EnemyManager } from "../systems/EnemyManager";
 import { ProgressionSystem } from "../systems/ProgressionSystem";
 import { LootSystem } from "../systems/LootSystem"; // Phase 8
@@ -35,6 +35,10 @@ import { JobsSystem } from "../systems/OriginalJobs"; // 原裝搏擊會、速�
 import { OriginalQuestSystem } from "../systems/OriginalQuests"; // 原裝任務（入會、升職…）
 import { AmbientNpcSystem } from "../systems/OriginalAmbient"; // 原裝街頭 32 市民 + 32 古惑仔
 import { DownlineSystem } from "../systems/OriginalDownline"; // 原裝傳銷（手下）
+import { ShopsSystem, boxItems, boxDeposit, boxWithdraw, normaliseAmmo } from "../systems/OriginalShops"; // 原裝商店、黑市、保險箱
+
+/** 自動戰鬥判射程留少少位：雙方都郁緊，位置會差少少 */
+const RANGE_GRACE = 0.5;
 
 export class GameRoom extends Room<GameState> {
     maxClients = 50;
@@ -54,6 +58,7 @@ export class GameRoom extends Room<GameState> {
     private origQuests!: OriginalQuestSystem;
     private ambient!: AmbientNpcSystem;
     private downline!: DownlineSystem;
+    private shops = new ShopsSystem();
     private lastPoliceTick = 0;
     private enemyManager!: EnemyManager; // 敵人管理系統
     private progressionSystem!: ProgressionSystem; // 進度系統 (Phase 7)
@@ -201,6 +206,7 @@ export class GameRoom extends Room<GameState> {
                 void this.founding.tick(nowMs);
                 this.wars.tick(nowMs);
                 this.underworld.tick(nowMs);
+                this.shops.tick(this.state.players);
             }
 
             // 死亡總掣：任何死因（PvP、敵人、守衛、巡邏 AI…）HP 跌到 0 都會喺呢度處理，
@@ -213,6 +219,8 @@ export class GameRoom extends Room<GameState> {
 
             // Phase 14: 警察 AI 更新
             this.npcManager.updatePoliceAI(deltaTime);
+            // 被遠程武器打緊嘅敵人追埋嚟（要排喺所有 AI 之後）
+            this.chaseShooters();
 
             // Phase 14: 監獄釋放檢查
             this.state.players.forEach((player) => {
@@ -309,6 +317,45 @@ export class GameRoom extends Room<GameState> {
         econ("bankWithdraw", (p, i) => bankWithdraw(p, i?.amount));
         econ("pawnSell", (p, i) => pawnSell(p, i?.index, (idx) => coreSystems.weaponEnhance.onInventoryRemoved(p, idx)));
         econ("hospitalTreat", (p, i) => hospitalTreat(p, i?.id));
+
+        // ===== 原裝商店、黑市、保險箱 =====
+        econ("shopBuy", (p, i) => this.shops.buy(p, i?.shop, i?.baseId, i?.qty));
+        this.onMessage("blackMarketCode", (client) => {
+            const player = this.state.players.get(client.sessionId);
+            if (!player || player.hp <= 0 || player.inPrison) return;
+            const r = this.shops.buyCode(player);
+            client.send("notification", r.text);
+            if (r.code) client.send("blackMarketCode", { code: r.code, until: r.until });
+        });
+        this.onMessage("blackMarketEnter", (client, i: any) => {
+            const player = this.state.players.get(client.sessionId);
+            if (!player || player.hp <= 0 || player.inPrison) return;
+            client.send("notification", this.shops.enter(player, i?.code));
+            client.send("blackMarketDoor", { inside: this.shops.isInside(player) });
+        });
+        const sendBox = (client: Client, p: Player) => client.send("safeBox", { items: boxItems(p) });
+        this.onMessage("safeBox", (client) => {
+            const player = this.state.players.get(client.sessionId);
+            if (player) sendBox(client, player);
+        });
+        const boxMsg = (name: string, fn: (p: Player, index: unknown) => string) =>
+            this.onMessage(name, (client, i: any) => {
+                const player = this.state.players.get(client.sessionId);
+                if (!player || player.hp <= 0 || player.inPrison) return;
+                client.send("notification", fn(player, i?.index));
+                sendBox(client, player);
+            });
+        boxMsg("safeDeposit", (p, i) => boxDeposit(p, i, (idx) => coreSystems.weaponEnhance.onInventoryRemoved(p, idx)));
+        boxMsg("safeWithdraw", (p, i) => boxWithdraw(p, i));
+        if (process.env.ENABLE_TEST_TOOLS === "true" || process.env.NODE_ENV !== "production") {
+            // 測試：攞錢、攞指定原裝物品
+            this.onMessage("testGive", (client, i: { money?: number; items?: string[] }) => {
+                const player = this.state.players.get(client.sessionId);
+                if (!player) return;
+                if (i?.money) player.money = Math.max(0, player.money + Math.floor(i.money));
+                for (const id of (i?.items ?? []).slice(0, 50)) { const it = makeOriginalItemById(id); if (it) player.inventory.push(it); }
+            });
+        }
 
         // ===== 原裝交易 =====
         const tradeMsg = (client: Client, err: string | null) => { if (err) client.send("notification", err); };
@@ -1108,104 +1155,44 @@ export class GameRoom extends Room<GameState> {
                     return;
                 }
 
-                // PvP 戰鬥
+                // PvP 戰鬥：雙方各自要喺自己武器射程內先打到；拉開太遠就停手
                 if (player.inCombatWith) {
                     const target = this.state.players.get(player.inCombatWith);
-
-                    // 對方坐咗監就停手
-                    if (target && target.hp > 0 && !target.inPrison) {
-                        // Continue attacking
-                        this.dealDamage(player, target);
-                    } else {
-                        // Target is dead or disconnected, end combat
+                    if (!target || target.hp <= 0 || target.inPrison) {
                         player.inCombatWith = "";
+                    } else {
+                        const d = Math.hypot(player.x - target.x, player.z - target.z);
+                        if (d > COMBAT_LEASH) {
+                            player.inCombatWith = "";
+                            if (target.inCombatWith === player.sessionId) target.inCombatWith = "";
+                        } else if (d <= attackRangeOf(player) + RANGE_GRACE) {
+                            this.dealDamage(player, target);
+                        }
                     }
                 }
 
-                // PvE 戰鬥（0.7.1）
+                // PvE 戰鬥（0.7.1）：玩家同敵人各自要喺射程內；遠程武器打緊，敵人會追埋嚟（chaseShooters）
                 if (player.inCombatWithEnemy) {
                     const enemy = this.state.enemies.get(player.inCombatWithEnemy);
-
-                    if (enemy && enemy.hp > 0) {
-                        // 玩家攻擊敵人（原裝公式：命中、會心、傷害）
-                        const hitRes = playerHitsEnemy(player, enemy);
-                        const playerDamage = hitRes.damage;
-                        this.broadcast("combatText", { targetId: enemy.id, text: combatText(hitRes) });
-                        const isDead = playerDamage > 0 && this.enemyManager.takeDamage(player.inCombatWithEnemy, playerDamage);
-                        console.log(`🗡️ ${player.name} hits ${enemy.name}: ${combatText(hitRes)} HP: ${enemy.hp}/${enemy.maxHp}`);
-
-                        if (isDead) {
-                            // 敵人死亡
-                            const deadEnemyId = player.inCombatWithEnemy; // 保存 ID 用於移除
-                            console.log(`💀 Enemy ${deadEnemyId} was killed by ${player.name}`);
-
-                            // Phase 21: 地盤守衛擊殺走專屬結算（練功/佔領雙模式）
-                            if (coreSystems.isGuard(deadEnemyId)) {
-                                const guardClient = this.clients.find((c) => c.sessionId === player.sessionId);
-                                if (guardClient) {
-                                    coreSystems.handleGuardKill(guardClient, player, deadEnemyId);
-                                }
-                                player.inCombatWithEnemy = "";
-                                return;
-                            }
-                            this.broadcast("chat", {
-                                sessionId: "SYSTEM",
-                                text: `${player.name} 擊敗了 ${enemy.name}！`,
-                            });
-                            this.applyNpcKillLaw(player, enemy);
-
-                            // 獎勵經驗值
-                            const xpGained = expForKill(player, enemy.level, false);
-                            const newLevel = gainFightExp(player, xpGained);
-
-                            if (newLevel !== null) {
-                                const newTitle = getRankTitle(newLevel);
-                                this.broadcast("chat", {
-                                    sessionId: "SYSTEM",
-                                    text: `🎉 ${player.name} 升職了！現在是 ${newTitle} (Lv${newLevel})`,
-                                });
-                            }
-
-                            // Phase 21: 組隊經驗分享（範圍內隊員各得全額經驗）
-                            coreSystems.sharePartyXp(player, xpGained, enemy.x, enemy.z);
-
-                            // Phase 8: 掉落戰利品
-                            this.lootSystem.spawnLoot(enemy.x, enemy.z);
-
-                            // Phase 10: 更新任務進度
-                            const playerClient = this.clients.find((c) => c.sessionId === player.sessionId);
-                            if (playerClient) {
-                                this.questManager.updateKillProgress(playerClient, player, deadEnemyId);
-                                // Phase 20: 更新藍圖任務進度
-                                const npcInst = npcService.getInstance(deadEnemyId);
-                                this.questBlueprintManager.updateKillProgress(playerClient, player, deadEnemyId, npcInst?.templateId);
-                            }
-
-                            // 結束戰鬥並移除敵人（修正 bug）
-                            player.inCombatWithEnemy = "";
-                            this.enemyManager.removeEnemy(deadEnemyId);
-                            // 1 分鐘後重生街頭混混（測試敵人、市民、警察唔重生）
-                            if (deadEnemyId.startsWith("mob_thug_") && !deadEnemyId.startsWith("mob_thug_test_") && !deadEnemyId.startsWith("mob_thug_amb_")) {
-                                this.clock.setTimeout(() => {
-                                    this.enemyManager.spawnEnemy();
-                                }, 60000); // 60 秒
-                            }
-                        } else {
-                            // 敵人反擊（原裝公式）；市民唔還手
-                            if (enemy.npcType === "citizen") return;
-                            const back = enemyHitsPlayer(enemy, player);
-                            player.hp = Math.max(0, player.hp - back.damage);
-                            this.broadcast("combatText", { targetId: player.sessionId, text: combatText(back) });
-                            console.log(`🧟 ${enemy.name} hits ${player.name}: ${combatText(back)} HP: ${player.hp}/${player.maxHp}`);
-
-                            if (player.hp <= 0) {
-                                console.log(`💀 Player ${player.name} was killed by ${enemy.name}`);
-                                this.handlePlayerDeath(player);
-                            }
-                        }
-                    } else {
-                        // 敵人已死亡或不存在，結束戰鬥
+                    if (!enemy || enemy.hp <= 0) {
                         player.inCombatWithEnemy = "";
+                        return;
+                    }
+                    const d = Math.hypot(player.x - enemy.x, player.z - enemy.z);
+                    if (d > COMBAT_LEASH) {
+                        player.inCombatWithEnemy = "";
+                        this.clients.find((c) => c.sessionId === player.sessionId)?.send("notification", `離開咗 ${enemy.name}，停手`);
+                        return;
+                    }
+                    if (d <= attackRangeOf(player) + RANGE_GRACE && this.strikeEnemy(player, enemy)) return; // 打死咗
+                    // 敵人反擊（原裝公式）；市民唔還手，敵人要埋到身先打到
+                    if (enemy.npcType === "citizen" || d > GAME_CONSTANTS.ATTACK_RANGE + RANGE_GRACE) return;
+                    const back = enemyHitsPlayer(enemy, player);
+                    player.hp = Math.max(0, player.hp - back.damage);
+                    this.broadcast("combatText", { targetId: player.sessionId, text: combatText(back) });
+                    if (player.hp <= 0) {
+                        console.log(`💀 Player ${player.name} was killed by ${enemy.name}`);
+                        this.handlePlayerDeath(player);
                     }
                 }
             });
@@ -1245,18 +1232,18 @@ export class GameRoom extends Room<GameState> {
                 const dist = Math.sqrt(dx * dx + dz * dz);
 
                 // Validate Range
-                if (dist <= GAME_CONSTANTS.ATTACK_RANGE) {
+                if (dist <= attackRangeOf(attacker)) {
                     // START AUTO-COMBAT
                     attacker.inCombatWith = target.sessionId;
                     target.inCombatWith = attacker.sessionId;
 
                     console.log(`Combat started: ${attacker.sessionId} vs ${target.sessionId}`);
 
-                    // Immediately deal first damage from both sides
+                    // Immediately deal first damage from both sides（被打嗰個要夠射程先還到手）
                     this.dealDamage(attacker, target);
-                    this.dealDamage(target, attacker);
+                    if (target.hp > 0 && dist <= attackRangeOf(target)) this.dealDamage(target, attacker);
                 } else {
-                    console.log(`Attack failed: Target out of range (${dist.toFixed(2)}m > ${GAME_CONSTANTS.ATTACK_RANGE}m)`);
+                    console.log(`Attack failed: Target out of range (${dist.toFixed(2)}m > ${attackRangeOf(attacker)}m)`);
                 }
             }
         }
@@ -1270,86 +1257,116 @@ export class GameRoom extends Room<GameState> {
         const enemy = this.state.enemies.get(enemyId);
 
         if (enemy && enemy.hp > 0) {
-            // 檢查是否已經在戰鬥中
-            if (attacker.inCombatWithEnemy || attacker.inCombatWith) {
-                console.log(`Player ${attacker.name} is already in combat`);
+            // 打緊同一個就由自動戰鬥繼續；打緊玩家唔可以轉打敵人
+            if (attacker.inCombatWithEnemy === enemyId || attacker.inCombatWith) return;
+
+            const dist = Math.hypot(attacker.x - enemy.x, attacker.z - enemy.z);
+            const range = attackRangeOf(attacker);
+            if (dist > range) {
+                console.log(`Attack failed: Enemy out of range (${dist.toFixed(2)}m > ${range}m)`);
                 return;
             }
-
-            // Calculate Distance
-            const dx = attacker.x - enemy.x;
-            const dz = attacker.z - enemy.z;
-            const dist = Math.sqrt(dx * dx + dz * dz);
-
-            // Validate Range
-            if (dist <= GAME_CONSTANTS.ATTACK_RANGE) {
-                // 開始自動戰鬥
-                attacker.inCombatWithEnemy = enemyId;
-                console.log(`⚔️ Auto-combat started: ${attacker.name} vs ${enemy.name}`);
-
-                // 立即進行第一次攻擊（原裝公式）
-                const firstHit = playerHitsEnemy(attacker, enemy);
-                const playerDamage = firstHit.damage;
-                this.broadcast("combatText", { targetId: enemy.id, text: combatText(firstHit) });
-                const isDead = playerDamage > 0 && this.enemyManager.takeDamage(enemyId, playerDamage);
-                console.log(`🗡️ ${attacker.name} hits ${enemy.name}: ${combatText(firstHit)} HP: ${enemy.hp}/${enemy.maxHp}`);
-
-                if (isDead) {
-                    // 第一擊就擊殺
-                    console.log(`💀 Enemy ${enemyId} was killed by ${attacker.name} (first strike)`);
-
-                    // Phase 21: 地盤守衛擊殺走專屬結算（練功/佔領雙模式）
-                    if (coreSystems.isGuard(enemyId)) {
-                        coreSystems.handleGuardKill(client, attacker, enemyId);
-                        attacker.inCombatWithEnemy = "";
-                        return;
-                    }
-                    this.broadcast("chat", {
-                        sessionId: "SYSTEM",
-                        text: `${attacker.name} 秒殺了 ${enemy.name}！`,
-                    });
-                    this.applyNpcKillLaw(attacker, enemy);
-
-                    const xpGained = expForKill(attacker, enemy.level, false);
-                    const newLevel = gainFightExp(attacker, xpGained);
-
-                    if (newLevel !== null) {
-                        const newTitle = getRankTitle(newLevel);
-                        this.broadcast("chat", {
-                            sessionId: "SYSTEM",
-                            text: `🎉 ${attacker.name} 升職了！現在是 ${newTitle} (Lv${newLevel})`,
-                        });
-                    }
-
-                    // Phase 21: 組隊經驗分享（範圍內隊員各得全額經驗）
-                    coreSystems.sharePartyXp(attacker, xpGained, enemy.x, enemy.z);
-
-                    // Phase 8: 掉落戰利品
-                    this.lootSystem.spawnLoot(enemy.x, enemy.z);
-
-                    // Phase 10: 更新任務進度
-                    this.questManager.updateKillProgress(client, attacker, enemyId);
-                    // Phase 20: 更新藍圖任務進度
-                    const npcInstKill = npcService.getInstance(enemyId);
-                    this.questBlueprintManager.updateKillProgress(client, attacker, enemyId, npcInstKill?.templateId);
-
-                    // 清除戰鬥狀態並立即移除敵人
-                    attacker.inCombatWithEnemy = "";
-                    this.enemyManager.removeEnemy(enemyId);
-                    console.log(`🧹 Removed dead enemy: ${enemyId}`);
-
-                    // 1 分鐘後重生街頭混混（測試敵人、市民、警察唔重生）
-                    if (enemyId.startsWith("mob_thug_") && !enemyId.startsWith("mob_thug_test_") && !enemyId.startsWith("mob_thug_amb_")) {
-                        this.clock.setTimeout(() => {
-                            this.enemyManager.spawnEnemy();
-                        }, 60000); // 60 秒
-                    }
-                }
-                // 否則，自動戰鬥迴圈會繼續攻擊
-            } else {
-                console.log(`Attack failed: Enemy out of range (${dist.toFixed(2)}m > ${GAME_CONSTANTS.ATTACK_RANGE}m)`);
-            }
+            // 開始自動戰鬥（可以轉目標），即刻打第一下
+            attacker.inCombatWithEnemy = enemyId;
+            this.strikeEnemy(attacker, enemy);
         }
+    }
+
+    // 每個玩家上次出手時間：轉目標唔可以連環打第一下
+    private lastStrike = new Map<string, number>();
+
+    /**
+     * 玩家打敵人一下（原裝公式：命中、會心、傷害）；遠程武器會用一發子彈。
+     * @returns 打死咗（已經結算、移除）
+     */
+    private strikeEnemy(player: Player, enemy: Enemy): boolean {
+        const now = Date.now();
+        if (now - (this.lastStrike.get(player.sessionId) ?? 0) < 500) return false;
+        this.lastStrike.set(player.sessionId, now);
+
+        const res = playerHitsEnemy(player, enemy);
+        this.fireRound(player, enemy.id);
+        this.broadcast("combatText", { targetId: enemy.id, text: combatText(res) });
+        console.log(`🗡️ ${player.name} hits ${enemy.name}: ${combatText(res)} HP: ${enemy.hp}/${enemy.maxHp}`);
+        if (!(res.damage > 0 && this.enemyManager.takeDamage(enemy.id, res.damage))) return false;
+        this.onEnemyKilled(player, enemy);
+        return true;
+    }
+
+    /** 原裝鎗、弩：每下用一發子彈（冇打中都用），打晒嗰盒就冇咗；叫 client 畫子彈軌跡 */
+    private fireRound(player: Player, targetId: string): void {
+        const ammo = loadedAmmo(player);
+        if (!ammo) return;
+        const box = player.inventory.at(ammo.index)!;
+        box.value -= 1;
+        this.broadcast("shot", { from: player.sessionId, to: targetId });
+        if (box.value > 0) return;
+        player.inventory.deleteAt(ammo.index);
+        coreSystems.weaponEnhance.onInventoryRemoved(player, ammo.index);
+        const client = this.clients.find((c) => c.sessionId === player.sessionId);
+        client?.send("notification", loadedAmmo(player) ? `${ammo.def.name} 打晒，換另一盒` : `冇晒子彈（${ammo.def.name}），要行埋去打`);
+    }
+
+    /** 打死敵人／NPC：守衛專屬結算；法律、經驗、組隊分享、跌嘢、任務，再移除同排重生 */
+    private onEnemyKilled(player: Player, enemy: Enemy): void {
+        const enemyId = enemy.id;
+        const client = this.clients.find((c) => c.sessionId === player.sessionId);
+        player.inCombatWithEnemy = "";
+        console.log(`💀 Enemy ${enemyId} was killed by ${player.name}`);
+
+        // Phase 21: 地盤守衛擊殺走專屬結算（練功/佔領雙模式）
+        if (coreSystems.isGuard(enemyId)) {
+            if (client) coreSystems.handleGuardKill(client, player, enemyId);
+            return;
+        }
+        this.broadcast("chat", { sessionId: "SYSTEM", text: `${player.name} 擊敗了 ${enemy.name}！` });
+        this.applyNpcKillLaw(player, enemy);
+
+        // 獎勵經驗值
+        const xpGained = expForKill(player, enemy.level, false);
+        const newLevel = gainFightExp(player, xpGained);
+        if (newLevel !== null) {
+            this.broadcast("chat", { sessionId: "SYSTEM", text: `🎉 ${player.name} 升職了！現在是 ${getRankTitle(newLevel)} (Lv${newLevel})` });
+        }
+        // Phase 21: 組隊經驗分享（範圍內隊員各得全額經驗）
+        coreSystems.sharePartyXp(player, xpGained, enemy.x, enemy.z);
+        // Phase 8: 掉落戰利品
+        this.lootSystem.spawnLoot(enemy.x, enemy.z);
+        // Phase 10 / 20: 更新任務進度
+        if (client) {
+            this.questManager.updateKillProgress(client, player, enemyId);
+            this.questBlueprintManager.updateKillProgress(client, player, enemyId, npcService.getInstance(enemyId)?.templateId);
+        }
+        this.enemyManager.removeEnemy(enemyId);
+        // 1 分鐘後重生街頭混混（測試敵人、街頭 NPC、市民、警察唔喺呢度重生）
+        if (enemyId.startsWith("mob_thug_") && !enemyId.startsWith("mob_thug_test_") && !enemyId.startsWith("mob_thug_amb_")) {
+            this.clock.setTimeout(() => this.enemyManager.spawnEnemy(), 60000);
+        }
+    }
+
+    // 上個 tick 完嗰陣，打緊交嘅敵人企喺邊
+    private chasePos = new Map<string, { x: number; z: number }>();
+
+    /**
+     * 被遠程武器打緊嘅敵人會追埋嚟：好多敵人（街頭古惑仔、被動守衛、警察）嘅 AI 本身唔識追，
+     * 自己識郁嘅（今個 tick 位置變咗）就唔加多一步。
+     */
+    private chaseShooters(): void {
+        const next = new Map<string, { x: number; z: number }>();
+        this.state.players.forEach((p) => {
+            const e = p.inCombatWithEnemy ? this.state.enemies.get(p.inCombatWithEnemy) : undefined;
+            if (!e || e.hp <= 0 || e.npcType === "citizen" || next.has(e.id)) return;
+            const last = this.chasePos.get(e.id);
+            const d = Math.hypot(p.x - e.x, p.z - e.z);
+            const stood = !last || (last.x === e.x && last.z === e.z);
+            if (stood && p.hp > 0 && d > GAME_CONSTANTS.ATTACK_RANGE - 0.5) {
+                e.x += ((p.x - e.x) / d) * GAME_CONSTANTS.ENEMY_SPEED;
+                e.z += ((p.z - e.z) / d) * GAME_CONSTANTS.ENEMY_SPEED;
+                e.state = "chase";
+            }
+            next.set(e.id, { x: e.x, z: e.z });
+        });
+        this.chasePos = next;
     }
 
     /**
@@ -1357,6 +1374,7 @@ export class GameRoom extends Room<GameState> {
      */
     dealDamage(attacker: Player, target: Player) {
         const res = playerHitsPlayer(attacker, target);
+        this.fireRound(attacker, target.sessionId);
         target.hp = Math.max(0, target.hp - res.damage);
         this.broadcast("combatText", { targetId: target.sessionId, text: combatText(res) });
         console.log(`${attacker.name} → ${target.name}: ${combatText(res)} HP: ${target.hp}/${target.maxHp}`);
@@ -1627,6 +1645,7 @@ export class GameRoom extends Room<GameState> {
             player.inCombatWithEnemy = "";
             // 舊存檔未有原裝屬性：補返
             if (!player.modelId) migrateToOriginal(player);
+            normaliseAmmo(player);
             console.log(`Returning player loaded: ${player.name} (UID: ${firebaseUid})`);
         }
 
@@ -1754,6 +1773,8 @@ export class GameRoom extends Room<GameState> {
         if (leavingPlayer) this.wars?.onLeave(leavingPlayer);
         this.clubhouse?.onLeave(client.sessionId);
         this.jobs?.onLeave(client.sessionId);
+        this.shops.onLeave(client.sessionId);
+        this.lastStrike.delete(client.sessionId);
         this.origQuests?.onLeave(client.sessionId);
 
         if (leavingPlayer) {

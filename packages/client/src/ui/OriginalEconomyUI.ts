@@ -6,19 +6,23 @@
  * - 交易視窗：揀自己背包物品同金錢 → 更新出價 → 鎖定 → 確認（雙方都確認先交換；任何一方改出價要重新鎖定）
  */
 import * as BABYLON from "@babylonjs/core";
+import * as GUI from "@babylonjs/gui";
 import { Room } from "colyseus.js";
 import {
     FACILITIES, FacilityDef, ECONOMY_RULES, HOSPITAL_TREATMENTS, streetToWorld, originalItem,
     MARK6_RULES, MARK6_PRIZES, BOUNTY_RULES, PROTECTION_RULES, FIGHT_CLUB_RULES, GAMBLE_RULES, FORTUNE_RULES,
+    SHOP_NAMES, SHOP_RULES, ShopId, shopStock, describeStats, weightOf, maxWeight, roundsPerBox, POLICE_WEAPONS, equipSlotOf,
 } from "@gangs-online/shared";
 
 const PANEL = `
-    display: none; position: fixed; top: 60px; right: 20px; width: 340px; max-height: 78vh; overflow-y: auto;
+    display: none; position: fixed; top: 60px; right: max(8px, min(20px, 100vw - 396px)); width: 376px;
+    box-sizing: border-box; max-width: calc(100vw - 16px); max-height: 78vh; overflow-y: auto;
     background: rgba(10, 10, 15, 0.95); border: 2px solid #FFD700; border-radius: 10px; padding: 14px 16px;
     color: #eee; font-family: "Microsoft JhengHei", sans-serif; font-size: 13px; z-index: 920;
 `;
 const BTN = `background:#FFD700;color:#000;border:none;border-radius:4px;padding:2px 8px;margin:2px;cursor:pointer;font-size:12px;`;
 const BTN_DARK = `background:#333;color:#FFD700;border:1px solid #FFD700;border-radius:4px;padding:2px 8px;margin:2px;cursor:pointer;font-size:12px;`;
+const CLOSE = `color:#888;font-size:11px;cursor:pointer;padding:6px 0 6px 12px;`;
 const INPUT = `width:90px;background:#222;color:#eee;border:1px solid #555;border-radius:4px;padding:2px 4px;`;
 const COLORS: Record<string, BABYLON.Color3> = {
     bank: new BABYLON.Color3(1, 0.8, 0.1), pawn: new BABYLON.Color3(0.6, 0.3, 0.9), hospital: new BABYLON.Color3(0.2, 0.9, 0.4),
@@ -28,8 +32,15 @@ const COLORS: Record<string, BABYLON.Color3> = {
     fightclub: new BABYLON.Color3(1, 0.5, 0.1),
     courier: new BABYLON.Color3(0.5, 0.9, 0.9),
     temple: new BABYLON.Color3(0.9, 0.1, 0.5),
+    shop: new BABYLON.Color3(1, 0.65, 0.35),
+    informant: new BABYLON.Color3(0.7, 0.7, 0.7),
+    blackmarket: new BABYLON.Color3(0.45, 0.35, 0.5),
 };
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
+
+/** 幾近先見到設施招牌（米）；畫面大約睇到前後 20 米 */
+const SIGN_RANGE = 30;
+const red = (bad: boolean, t: string) => `<span style="color:${bad ? "#ff6666" : "inherit"}">${t}</span>`;
 
 export class OriginalEconomyUI {
     private panel: HTMLDivElement;
@@ -44,16 +55,33 @@ export class OriginalEconomyUI {
     private prison: any = null;                    // 最新 prisonList（警署）
     private courier: any = null;                   // 最新 courierList（速遞公司）
     private fortune: any = null;                   // 最近求到嘅籤
+    private box: any[] | null = null;              // 最新 safeBox（銀行保險箱）
+    private signTexture: GUI.AdvancedDynamicTexture;
+    private signs: { f: FacilityDef; disc: BABYLON.Mesh; label: GUI.Rectangle | null }[] = [];
+    private pressing = false;                      // 滑鼠／手指撳住面板
+    private shopTab = "";                          // 商店開緊邊個分類
+    private shopView = false;                      // 警署：開緊裝備部
+    private shopKey = "";                          // 商店上次畫嘅內容；冇變就唔重畫（唔會撳到一半俾人換走粒掣）
+    private marketCode = "";                       // 天文台講嘅暗號
+    private marketInside = false;
     private bounties: any[] = [];                  // 最新 bountyList
     private npc: any = null;                       // 開緊選單嘅 NPC（{ id, name, npcType }）
     private nearbyNpc: any = null;
 
     constructor(private room: Room, scene: BABYLON.Scene, private myPos: () => BABYLON.Vector3 | null) {
         this.panel = this.div(PANEL);
-        this.tradePanel = this.div(PANEL + "right: 380px;");
+        this.tradePanel = this.div(PANEL + "right: max(8px, min(416px, 100vw - 384px));");
+        this.panel.addEventListener("pointerdown", () => { this.pressing = true; });
+        window.addEventListener("pointerup", () => window.setTimeout(() => { this.pressing = false; }, 0));
+        window.addEventListener("pointercancel", () => { this.pressing = false; });
         this.hint = this.div(`display:none;position:fixed;bottom:90px;left:50%;transform:translateX(-50%);
             background:rgba(0,0,0,0.75);color:#FFD700;padding:6px 14px;border-radius:6px;z-index:910;
-            font-family:"Microsoft JhengHei",sans-serif;font-size:14px;pointer-events:none;`);
+            font-family:"Microsoft JhengHei",sans-serif;font-size:14px;cursor:pointer;`);
+        this.hint.onclick = () => this.toggleFacility(); // 手機冇 E 掣，㩒提示就得
+        this.panel.addEventListener("click", (e) => {
+            if (!(e.target as HTMLElement).closest("[data-close]")) return;
+            if (this.current || this.npc) this.toggleFacility(); else this.toggleNearbyPlayers();
+        });
 
         // 地上色圈
         for (const f of FACILITIES) {
@@ -64,12 +92,14 @@ export class OriginalEconomyUI {
             disc.position.set(w.x, 0.28, w.z);
             disc.isPickable = false;
             const m = new BABYLON.StandardMaterial(`facilityMat_${f.id}`, scene);
-            m.diffuseColor = COLORS[f.kind];
-            m.emissiveColor = COLORS[f.kind].scale(0.6);
-            m.alpha = 0.55;
+            m.disableLighting = true; // 太陽下面打光會曬到發白，分唔到邊間
+            m.emissiveColor = COLORS[f.kind];
+            m.alpha = 0.6;
             m.zOffset = -2;
             disc.material = m;
+            this.signs.push({ f, disc, label: null });
         }
+        this.signTexture = GUI.AdvancedDynamicTexture.CreateFullscreenUI("FacilitySigns", true, scene);
 
         window.addEventListener("keydown", (e) => {
             const el = document.activeElement;
@@ -79,6 +109,9 @@ export class OriginalEconomyUI {
             if (k === "y") this.toggleNearbyPlayers();
         });
 
+        room.onMessage("safeBox", (m: any) => { this.box = m?.items ?? []; if (this.current?.safeBox) this.renderFacility(true); });
+        room.onMessage("blackMarketCode", (m: { code: string }) => { this.marketCode = m.code; if (this.current?.kind === "informant") this.renderFacility(true); });
+        room.onMessage("blackMarketDoor", (m: { inside: boolean }) => { this.marketInside = m.inside; if (this.current?.kind === "blackmarket") this.renderFacility(true); });
         room.onMessage("fortuneResult", (m: any) => { this.fortune = m; if (this.current?.kind === "temple") this.renderFacility(true); });
         room.onMessage("courierList", (m: any) => { this.courier = m; if (this.current?.kind === "courier") this.renderFacility(true); });
         // 原裝搏擊會：贏咗問繼續定攞錢走
@@ -129,9 +162,38 @@ export class OriginalEconomyUI {
         window.setTimeout(() => this.tick(), 2500);
     }
 
+    /** 設施招牌：行近（SIGN_RANGE）先整，行遠就收 */
+    private updateSigns(pos: BABYLON.Vector3 | null): void {
+        for (const s of this.signs) {
+            const show = !!pos && Math.hypot(pos.x - s.disc.position.x, pos.z - s.disc.position.z) < SIGN_RANGE;
+            if (show === !!s.label) continue;
+            if (!show) { s.label!.dispose(); s.label = null; continue; }
+            const box = new GUI.Rectangle(`sign_${s.f.id}`);
+            box.adaptWidthToChildren = true;
+            box.height = "24px";
+            box.cornerRadius = 4;
+            box.thickness = 2;
+            box.color = COLORS[s.f.kind].toHexString();
+            box.background = "rgba(10,10,15,0.8)";
+            box.isHitTestVisible = false;
+            const t = new GUI.TextBlock("", s.f.name);
+            t.color = "#fff";
+            t.fontSize = 14;
+            t.fontFamily = "Microsoft JhengHei, sans-serif";
+            t.resizeToFit = true;
+            t.paddingLeft = t.paddingRight = "8px";
+            box.addControl(t);
+            this.signTexture.addControl(box);
+            box.linkWithMesh(s.disc);
+            box.linkOffsetY = 34; // 掛喺色圈下面，唔會遮住企喺度嘅人
+            s.label = box;
+        }
+    }
+
     /** 搵身邊嘅設施，更新提示；面板開住就重畫 */
     private tick(): void {
         const pos = this.myPos();
+        this.updateSigns(pos);
         this.nearby = null;
         if (pos) {
             for (const f of FACILITIES) {
@@ -169,27 +231,46 @@ export class OriginalEconomyUI {
         if (this.current.kind === "betting") { this.mark6 = null; this.room.send("mark6Info"); }
         if (this.current.kind === "police") { this.prison = null; this.room.send("prisonList"); }
         if (this.current.kind === "courier") { this.courier = null; this.room.send("courierList"); }
+        if (this.current.safeBox) { this.box = null; this.room.send("safeBox"); }
+        this.shopTab = ""; this.shopKey = ""; this.shopView = false;
+        this.panel.scrollTop = 0;
         this.renderFacility();
     }
 
     private closeFacility(): void {
         if (this.current?.kind === "clubhouse" && this.club?.inside) this.room.send("clubhouseLeave");
         this.current = null;
+        this.marketInside = false; // 行開就要再講暗號（伺服器都係）
         this.panel.style.display = "none";
     }
 
     private header(title: string): string {
         return `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <b style="color:#FFD700;font-size:15px;">${esc(title)}</b><span style="color:#888;font-size:11px;">E 關閉</span></div>`;
+            <b style="color:#FFD700;font-size:15px;">${esc(title)}</b><span data-close style="${CLOSE}">E 關閉</span></div>`;
     }
 
     private renderFacility(force = false): void {
         const p = this.me();
         const f = this.current;
         if (!p || !f) return;
-        // 輸入緊數字就唔好重畫（會清走輸入）
-        if (this.panel.contains(document.activeElement) && !force) return;
-        if (f.kind === "clubhouse") {
+        // 輸入緊數字、撳緊掣就唔好重畫（會清走輸入，或者撳到一半粒掣俾人換走）
+        const el = document.activeElement;
+        if (!force && (this.pressing || (el?.tagName === "INPUT" && this.panel.contains(el)))) return;
+        if (f.kind === "shop" || this.shopView || (f.kind === "blackmarket" && this.marketInside)) {
+            this.renderShop(p, f, force);
+        } else if (f.kind === "informant") {
+            this.panel.innerHTML = this.header(f.name) + `<div>天文台：想入黑市？暗號 $${SHOP_RULES.BLACK_MARKET_CODE_PRICE}，過咗 ${SHOP_RULES.BLACK_MARKET_CODE_MS / 60_000} 分鐘就轉。</div>
+                <div style="margin-top:6px;">現金 $${p.money}　<button data-a="code" style="${BTN}">俾錢問暗號</button></div>
+                ${this.marketCode ? `<div style="margin-top:8px;">暗號：<b style="color:#FFD700;font-size:16px;letter-spacing:2px;">${esc(this.marketCode)}</b><br><span style="color:#888;font-size:11px;">上海街西邊黑市門口，同守衞講</span></div>` : ""}`;
+            this.bind("code", () => this.room.send("blackMarketCode"));
+        } else if (f.kind === "blackmarket") {
+            this.panel.innerHTML = this.header(f.name) + `<div>守衞：暗號？</div>
+                <div style="margin-top:6px;"><input id="bmCode" maxlength="${SHOP_RULES.BLACK_MARKET_CODE_LENGTH}" autocomplete="off" style="${INPUT}width:120px;text-transform:uppercase;"><button data-a="say" style="${BTN}">講</button></div>
+                <div style="color:#888;font-size:11px;margin-top:4px;">唔知暗號？登打士街西邊搵「天文台」${this.marketCode ? `（佢上次話你知：${esc(this.marketCode)}）` : ""}</div>`;
+            const say = () => { const el = this.panel.querySelector("#bmCode") as HTMLInputElement; this.room.send("blackMarketEnter", { code: el.value }); el.blur(); };
+            this.bind("say", say);
+            (this.panel.querySelector("#bmCode") as HTMLInputElement).onkeydown = (e) => { if (e.key === "Enter") say(); };
+        } else if (f.kind === "clubhouse") {
             this.renderClubhouse(p, f);
         } else if (f.kind === "betting") {
             this.renderBetting(p, f);
@@ -217,16 +298,24 @@ export class OriginalEconomyUI {
                 <div>現金 <b>$${p.money}</b>　存款 <b>$${p.bank ?? 0}</b></div>
                 <div style="margin-top:8px;"><input id="ecoAmt" type="number" min="1" style="${INPUT}" placeholder="金額">
                 <button data-a="dep" style="${BTN}">存入</button><button data-a="wd" style="${BTN}">提取</button>
-                <button data-a="depAll" style="${BTN_DARK}">全部存入</button></div>`;
+                <button data-a="depAll" style="${BTN_DARK}">全部存入</button></div>` + (f.safeBox ? this.safeBoxHtml(p) : "");
             const amt = () => Number((this.panel.querySelector("#ecoAmt") as HTMLInputElement)?.value || 0);
             this.bind("dep", () => this.room.send("bankDeposit", { amount: amt() }));
             this.bind("wd", () => this.room.send("bankWithdraw", { amount: amt() }));
             this.bind("depAll", () => this.room.send("bankDeposit", { amount: p.money }));
+            if (f.safeBox) {
+                const wire = (attr: string, msg: string) => this.panel.querySelectorAll<HTMLButtonElement>(`button[${attr}]`).forEach((b) => {
+                    b.onclick = () => this.room.send(msg, { index: Number(b.getAttribute(attr)) });
+                });
+                wire("data-boxin", "safeDeposit");
+                wire("data-boxout", "safeWithdraw");
+            }
         } else if (f.kind === "pawn") {
             const rows: string[] = [];
             p.inventory?.forEach((it: any, i: number) => {
                 const d = originalItem(it?.baseId);
-                const price = d?.price ? Math.floor(d.price * ECONOMY_RULES.PAWN_RATE) : 0;
+                const full = roundsPerBox(it?.baseId);
+                const price = d?.price ? Math.floor(d.price * ECONOMY_RULES.PAWN_RATE * (full ? Math.min(1, it.value / full) : 1)) : 0;
                 rows.push(`<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #333;">
                     <span>${esc(it.name)}</span>
                     <span>${price > 0 ? `$${price}<button data-sell="${i}" style="${BTN}">賣</button>` : `<span style="color:#666">唔收</span>`}</span></div>`);
@@ -242,6 +331,56 @@ export class OriginalEconomyUI {
                     <span>$${t.price}<button data-a="h_${t.id}" style="${BTN}">做</button></span></div>`).join("");
             for (const t of HOSPITAL_TREATMENTS) this.bind(`h_${t.id}`, () => this.room.send("hospitalTreat", { id: t.id }));
         }
+    }
+
+    /** 銀行保險箱：左邊存、右邊攞（原裝似交易介面） */
+    private safeBoxHtml(p: any): string {
+        const line = (name: string, btn: string) => `<div style="display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px solid #333;"><span>${esc(name)}</span>${btn}</div>`;
+        const rounds = (it: any) => (roundsPerBox(it.baseId) ? `（${it.value} 發）` : "");
+        const bag: string[] = [];
+        p.inventory?.forEach((it: any, i: number) => { if (it) bag.push(line(it.name + rounds(it), `<button data-boxin="${i}" style="${BTN}">存</button>`)); });
+        const box = this.box?.map((it, i) => line(it.name + rounds(it), `<button data-boxout="${i}" style="${BTN_DARK}">攞</button>`));
+        return `<hr style="border-color:#444;margin:10px 0;"><b style="color:#FFD700;">保險箱</b> <span style="color:#888;font-size:11px;">${this.box?.length ?? 0} / ${SHOP_RULES.SAFE_BOX_SLOTS}　放喺度唔計負重，死咗都唔會跌</span>
+            ${box ? box.join("") || `<div style="color:#666">係空嘅</div>` : "載入中…"}
+            <div style="margin-top:8px;"><b>背包</b></div>${bag.join("") || `<div style="color:#666">係空嘅</div>`}`;
+    }
+
+    /** 原裝商店：分類揀貨；價錢紅 = 唔夠錢，等級紅 = 未用得住 */
+    private renderShop(p: any, f: FacilityDef, force: boolean): void {
+        const shop = f.shop as ShopId;
+        const stock = shopStock(shop);
+        const cats = [...new Set(stock.map((x) => x.cat))];
+        if (!cats.includes(this.shopTab)) this.shopTab = cats[0];
+        let carried = 0;
+        p.inventory?.forEach((it: any) => { carried += weightOf(it?.baseId); });
+        p.equipment?.forEach((it: any) => { carried += weightOf(it?.baseId); });
+        const limit = maxWeight(p.level, p.str);
+        const key = [shop, this.shopTab, p.money, p.level, carried, limit].join("|");
+        if (key === this.shopKey && !force) return;
+        this.shopKey = key;
+        const rows = stock.filter((x) => x.cat === this.shopTab).map((d) => {
+            const price = d.price ?? 0;
+            const many = !equipSlotOf(d) && price > 0;
+            const cantUse = p.role === "police" && equipSlotOf(d) === "weapon" && !POLICE_WEAPONS.has(d.id);
+            return `<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid #333;">
+                <div><b>${esc(d.name)}</b>${d.lv ? ` <span style="font-size:11px;color:#888">${red(d.lv > p.level, `Lv${d.lv}`)}</span>` : ""}${cantUse ? ` <span style="font-size:11px;color:#ff6666">警察用唔到</span>` : ""}
+                    <br><span style="color:#aaa;font-size:11px;">${esc(describeStats(d) || d.desc)}　重 ${d.heavy ?? 0}</span></div>
+                <div style="white-space:nowrap;text-align:right;">${price ? red(price > p.money, `$${price.toLocaleString()}`) : "免費"}<br>
+                    <button data-buy="${d.id}" data-n="1" style="${BTN}">${price ? "買" : "領"}</button>${many ? `<button data-buy="${d.id}" data-n="5" style="${BTN_DARK}">×5</button>` : ""}</div></div>`;
+        }).join("");
+        const top = this.panel.scrollTop;
+        this.panel.innerHTML = this.header(this.shopView ? SHOP_NAMES[shop] : f.name) +
+            `<div>現金 <b>$${p.money.toLocaleString()}</b>　負重 ${red(carried > limit, `${carried} / ${limit}`)}</div>
+            <div style="margin:6px 0;">${cats.map((c) => `<button data-tab="${esc(c)}" style="${c === this.shopTab ? BTN : BTN_DARK}">${esc(c)}</button>`).join("")}
+            ${this.shopView ? `<button data-a="back" style="${BTN_DARK}">返回</button>` : ""}</div>${rows}`;
+        this.panel.scrollTop = top;
+        this.panel.querySelectorAll<HTMLButtonElement>("button[data-tab]").forEach((b) => {
+            b.onclick = () => { this.shopTab = b.dataset.tab!; b.blur(); this.panel.scrollTop = 0; this.renderFacility(true); };
+        });
+        this.panel.querySelectorAll<HTMLButtonElement>("button[data-buy]").forEach((b) => {
+            b.onclick = () => { b.blur(); this.room.send("shopBuy", { shop, baseId: b.dataset.buy, qty: Number(b.dataset.n) }); };
+        });
+        this.bind("back", () => { this.shopView = false; this.renderFacility(true); });
     }
 
     /** 原裝博彩會：買六合彩（自己揀 6 個號碼或者電腦揀）、睇攪珠結果、攞彩票對獎 */
@@ -311,7 +450,9 @@ export class OriginalEconomyUI {
             <span>${x.sessionId === this.room.sessionId ? "" : `<button data-bail="${esc(x.sessionId)}" style="${BTN}">保釋 $${Number(x.bail)}</button>`}
             ${m.isPolice && x.sessionId !== this.room.sessionId ? `<button data-release="${esc(x.sessionId)}" style="${BTN_DARK}">放犯（會降職）</button>` : ""}</span></div>`).join("")
             || `<div style="color:#888;">監獄冇人</div>`;
+        if (m.isPolice && f.shop) html += `<div style="margin-top:8px;"><button data-a="gear" style="${BTN}">裝備部（警棍、警鎗、子彈）</button></div>`;
         this.panel.innerHTML = html;
+        this.bind("gear", () => { this.shopView = true; this.shopKey = ""; this.renderFacility(true); });
         const refresh = () => window.setTimeout(() => this.room.send("prisonList"), 400);
         this.panel.querySelectorAll<HTMLButtonElement>("button[data-bail]").forEach((b) => {
             b.onclick = () => { this.room.send("prisonBail", { targetId: b.dataset.bail }); refresh(); };
@@ -473,7 +614,7 @@ export class OriginalEconomyUI {
                 <span><button data-trade="${sid}" style="${BTN}">邀請交易</button>${frisk}${recruit}</span></div>`);
         });
         this.panel.innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:8px;"><b style="color:#FFD700;font-size:15px;">附近玩家</b>
-            <span style="color:#888;font-size:11px;">Y 關閉</span></div>` + (rows.join("") || `<div style="color:#666">附近冇人（要行近 ${ECONOMY_RULES.TRADE_RANGE} 米內）</div>`);
+            <span data-close style="${CLOSE}">Y 關閉</span></div>` + (rows.join("") || `<div style="color:#666">附近冇人（要行近 ${ECONOMY_RULES.TRADE_RANGE} 米內）</div>`);
         this.panel.style.display = "block";
         this.panel.querySelectorAll<HTMLButtonElement>("button[data-trade]").forEach((b) => {
             b.onclick = () => { this.room.send("tradeRequest", { targetId: b.dataset.trade }); this.panel.style.display = "none"; };

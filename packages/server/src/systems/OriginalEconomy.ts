@@ -9,7 +9,7 @@ import { MapSchema } from "@colyseus/schema";
 import { Player, Item } from "../rooms/schema/GameState";
 import {
     FACILITIES, FacilityDef, FacilityKind, ECONOMY_RULES, HOSPITAL_TREATMENTS,
-    originalItem, streetToWorld, weightOf,
+    originalItem, streetToWorld, weightOf, roundsPerBox,
 } from "@gangs-online/shared";
 import { carriedWeight, weightLimit, cloneItem } from "./OriginalItems";
 
@@ -48,7 +48,10 @@ export function bankWithdraw(p: Player, amount: unknown): string {
 /** 大押收價（唔收就 0） */
 export function pawnPrice(item: Item | undefined): number {
     const def = originalItem(item?.baseId);
-    return def?.price ? Math.floor(def.price * ECONOMY_RULES.PAWN_RATE) : 0;
+    if (!def?.price) return 0;
+    const full = roundsPerBox(def.id); // 用過嘅子彈按剩返幾多發計
+    const left = full ? Math.min(1, Math.max(0, item!.value) / full) : 1;
+    return Math.floor(def.price * ECONOMY_RULES.PAWN_RATE * left);
 }
 
 export function pawnSell(p: Player, index: number, onRemoved: (i: number) => void): string {
@@ -77,7 +80,7 @@ export function hospitalTreat(p: Player, id: unknown): string {
 
 // ==================== 交易 ====================
 
-interface Offer { items: number[]; money: number; locked: boolean; confirmed: boolean; }
+interface Offer { items: number[]; ids: string[]; money: number; locked: boolean; confirmed: boolean; }
 interface TradeSession { a: string; b: string; offers: Record<string, Offer>; }
 
 export class TradeManager {
@@ -113,7 +116,7 @@ export class TradeManager {
             return null;
         }
         if (this.sessions.has(fromSid) || this.sessions.has(toSid)) return "有人交易緊";
-        const blank = (): Offer => ({ items: [], money: 0, locked: false, confirmed: false });
+        const blank = (): Offer => ({ items: [], ids: [], money: 0, locked: false, confirmed: false });
         const s: TradeSession = { a: fromSid, b: toSid, offers: { [fromSid]: blank(), [toSid]: blank() } };
         this.sessions.set(fromSid, s);
         this.sessions.set(toSid, s);
@@ -129,6 +132,7 @@ export class TradeManager {
         if (list.some((i) => !(i >= 0 && i < p.inventory.length))) return "物品唔啱";
         const m = Math.min(Math.max(0, Math.floor(Number(money) || 0)), p.money);
         s.offers[sid].items = list;
+        s.offers[sid].ids = list.map((i) => p.inventory.at(i)!.id); // 記住係邊件：背包變咗（用咗、買咗嘢）就唔可以照個位置交換
         s.offers[sid].money = m;
         // 任何一方改咗出價，雙方要重新鎖定、確認
         for (const k of [s.a, s.b]) { s.offers[k].locked = false; s.offers[k].confirmed = false; }
@@ -171,7 +175,7 @@ export class TradeManager {
         if (!A || !B) { this.close(s, "對方離開咗"); return null; }
         if (!this.near(A, B)) { this.close(s, "雙方離得太遠，交易取消"); return null; }
         const oa = s.offers[s.a], ob = s.offers[s.b];
-        const valid = (p: Player, o: Offer) => o.money <= p.money && o.items.every((i) => i < p.inventory.length);
+        const valid = (p: Player, o: Offer) => o.money <= p.money && o.items.every((i, k) => p.inventory.at(i)?.id === o.ids[k]);
         if (!valid(A, oa) || !valid(B, ob)) { this.close(s, "物品或金錢已經變咗，交易取消"); return null; }
         const w = (p: Player, o: Offer) => o.items.reduce((t, i) => t + weightOf(p.inventory.at(i)?.baseId), 0);
         if (carriedWeight(A) - w(A, oa) + w(B, ob) > weightLimit(A)) { this.close(s, `${A.name} 負重唔夠，交易取消`); return null; }

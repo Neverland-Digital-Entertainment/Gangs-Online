@@ -10,6 +10,7 @@ import { Player, Enemy } from "../rooms/schema/GameState";
 import {
     CombatStats, AttackResult, ORIGINAL_MODELS, ORIGINAL_RULES,
     rollAttack, standardStats, maxHpForLevel, startingMaxVp, vpGainOnLevel, expToLevelUp, killExp,
+    isRanged, isFirearm, loadedAmmo,
 } from "@gangs-online/shared";
 import { equipmentBonus } from "./OriginalItems";
 
@@ -19,12 +20,28 @@ export const STAT_KEYS: StatKey[] = ["str", "sta", "sc", "parry", "force"];
 export function playerStats(p: Player): CombatStats {
     const b = equipmentBonus(p);
     // 冇裝原裝武器時，沿用 Phase 21 武器（強化系統）嘅攻擊加成當武器攻擊
-    const hasOriginalWeapon = p.equipment.has("weapon");
-    return {
-        level: p.level, str: p.str, sta: p.sta, sc: p.sc, parry: p.parry, force: p.force,
+    const weapon = p.equipment.get("weapon");
+    const now = Date.now();
+    const s: CombatStats = {
+        level: p.level,
+        str: p.str + (p.buffs.atkUntil > now ? p.buffs.atk : 0),
+        sta: p.sta + (p.buffs.defUntil > now ? p.buffs.def : 0),
+        sc: p.sc, parry: p.parry, force: p.force,
         ...b,
-        weaAtk: hasOriginalWeapon ? b.weaAtk : (p.attackBonus || 0),
+        weaAtk: weapon ? b.weaAtk : (p.attackBonus || 0),
     };
+    // 原裝鎗、弩：攻擊力要計子彈；冇子彈就當赤手空拳
+    if (isRanged(weapon?.baseId)) {
+        const ammo = loadedAmmo(p);
+        if (ammo) {
+            s.weaAtk = b.weaAtk + (ammo.def.atk ?? 0);
+            s.atkPct = ammo.def.atk2 ?? 0;
+            s.firearm = isFirearm(weapon!.baseId);
+        } else {
+            s.weaAtk = 0;
+        }
+    }
+    return s;
 }
 
 export function enemyStats(e: Enemy): CombatStats {

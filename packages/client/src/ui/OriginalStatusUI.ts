@@ -14,13 +14,15 @@ import {
     attackPower, defencePower, maxWeight, CombatStats,
     originalItem, equipSlotOf, describeStats, weightOf, EQUIP_SLOTS, EQUIP_SLOT_NAMES, OriginalItem,
     citizenTitle, professionTitle, PROFESSION_NAMES, joinQuestHints,
+    isRanged, isFirearm, loadedAmmo, attackRangeOf, roundsPerBox,
 } from "@gangs-online/shared";
 
+const TAP = `color:#888;font-size:11px;cursor:pointer;`;
 const PANEL_BASE = `
     display: none; position: fixed; top: 60px; background: rgba(10, 10, 15, 0.94);
     border: 2px solid #FFD700; border-radius: 10px; padding: 14px 16px; color: #eee;
     font-family: "Microsoft JhengHei", sans-serif; font-size: 13px; z-index: 900;
-    max-height: 78vh; overflow-y: auto;
+    max-height: 78vh; overflow-y: auto; box-sizing: border-box; max-width: calc(100vw - 16px);
 `;
 const BTN = `
     background: #FFD700; color: #000; border: none; border-radius: 4px; padding: 1px 6px;
@@ -55,8 +57,8 @@ export class OriginalStatusUI {
         private camera: BABYLON.Camera,
         private locate: Locate,
     ) {
-        this.statusPanel = this.makePanel("left: 20px; width: 300px;");
-        this.invPanel = this.makePanel("left: 340px; width: 380px;");
+        this.statusPanel = this.makePanel("left: max(8px, min(20px, 100vw - 352px)); width: 336px;");
+        this.invPanel = this.makePanel("left: max(8px, min(340px, 100vw - 432px)); width: 416px;");
 
         window.addEventListener("keydown", (e) => {
             const el = document.activeElement;
@@ -67,6 +69,8 @@ export class OriginalStatusUI {
             if (e.key === "z" || e.key === "Z") this.room.send("setRun", { on: !this.me()?.running });
         });
 
+        this.prepareTracers();
+        room.onMessage("shot", (m: { from: string; to: string }) => this.showShot(m.from, m.to));
         room.onMessage("combatText", (m: { targetId: string; text: string }) => this.showCombatText(m.targetId, m.text));
     }
 
@@ -74,6 +78,12 @@ export class OriginalStatusUI {
         const p = document.createElement("div");
         p.style.cssText = PANEL_BASE + css;
         document.body.appendChild(p);
+        // 手機冇鍵盤：㩒標題列嘅字就開關
+        p.addEventListener("click", (e) => {
+            const which = (e.target as HTMLElement).closest<HTMLElement>("[data-panel]")?.dataset.panel;
+            if (which === "status") this.toggle();
+            if (which === "inv") this.toggleInventory();
+        });
         return p;
     }
 
@@ -132,6 +142,11 @@ export class OriginalStatusUI {
             }
         });
         if (!hasWeapon) s.weaAtk = p.attackBonus || 0;
+        // 鎗、弩：計埋子彈；冇子彈就當赤手空拳
+        if (isRanged(p.equipment?.get("weapon")?.baseId)) {
+            const ammo = loadedAmmo(p);
+            if (ammo) { s.weaAtk = (s.weaAtk ?? 0) + (ammo.def.atk ?? 0); s.atkPct = ammo.def.atk2 ?? 0; } else s.weaAtk = 0;
+        }
         return s;
     }
 
@@ -154,11 +169,16 @@ export class OriginalStatusUI {
                 : `<span style="color:#555">—</span>`;
             return this.row(EQUIP_SLOT_NAMES[slot], value);
         }).join("");
+        const weaponId = p.equipment?.get("weapon")?.baseId;
+        const ammo = isRanged(weaponId) ? loadedAmmo(p) : null;
+        const ammoRow = isRanged(weaponId)
+            ? this.row("子彈", ammo ? `${esc(ammo.def.name)}　剩 <b>${ammo.rounds}</b> 發（射程 ${attackRangeOf(p)} 米）` : `<b style="color:#ff6666">冇子彈，當赤手空拳</b>`)
+            : "";
         const limit = maxWeight(p.level, p.str);
         const carried = this.carried(p);
         this.statusPanel.innerHTML = `
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-              <b style="color:#FFD700;font-size:15px;">狀態</b><span style="color:#888;font-size:11px;">Q 狀態　W 物品</span>
+              <b style="color:#FFD700;font-size:15px;">狀態</b><span style="${TAP}"><span data-panel="status" style="padding:6px;">Q 關閉</span><span data-panel="inv" style="padding:6px;">W 物品</span></span>
             </div>
             ${this.row("等級", `Lv ${p.level}`)}
             ${this.row("生命值", `${Math.round(p.hp)} / ${p.maxHp}`)}
@@ -177,6 +197,7 @@ export class OriginalStatusUI {
             <hr style="border-color:#444;margin:8px 0;">
             <b style="color:#FFD700;">裝備</b>
             ${equipRows}
+            ${ammoRow}
             ${this.questSection(p)}
         `;
         this.statusPanel.querySelectorAll<HTMLButtonElement>("button[data-stat]").forEach((b) => {
@@ -224,14 +245,14 @@ export class OriginalStatusUI {
                 : `<span style="color:#888">${esc(it.type)}</span>`;
             rows.push(`
               <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid #333;">
-                <div><b>${esc(it.name)}</b> ${info}</div>
+                <div><b>${esc(it.name)}</b>${roundsPerBox(it.baseId) ? ` <span style="color:#FFD700">剩 ${it.value} 發</span>` : ""} ${info}</div>
                 <div style="white-space:nowrap;">${buttons.join("")}</div>
               </div>`);
         });
         this.invPanel.innerHTML = `
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
               <b style="color:#FFD700;font-size:15px;">物品欄</b>
-              <span style="color:#888;font-size:11px;">負重 ${this.carried(p)} / ${maxWeight(p.level, p.str)}　W 開關</span>
+              <span style="${TAP}">負重 ${this.carried(p)} / ${maxWeight(p.level, p.str)}<span data-panel="inv" style="padding:6px 0 6px 10px;">W 關閉</span></span>
             </div>
             ${rows.join("") || `<div style="color:#666">背包係空嘅</div>`}
         `;
@@ -242,6 +263,41 @@ export class OriginalStatusUI {
         bind("data-use", (i) => this.room.send("useItem", i));
         bind("data-equip", (i) => this.room.send("equipItem", { index: i }));
         bind("data-drop", (i) => this.room.send("dropItem", { index: i }));
+    }
+
+    private tracers = new Map<boolean, BABYLON.Mesh>();   // 光線樣板：true = 火器，false = 箭
+
+    /** 樣板同 shader 入場就整好：shader 要編譯，等到開第一鎗先整會睇唔到 */
+    private prepareTracers(): void {
+        for (const firearm of [true, false]) {
+            // 用細長盒、位置寫喺 mesh.position：世界座標好大，直接寫入頂點會唔準
+            const tpl = BABYLON.MeshBuilder.CreateBox("shotTemplate", { size: 1 }, this.scene);
+            const m = new BABYLON.StandardMaterial("shotMat", this.scene);
+            m.disableLighting = true;
+            m.emissiveColor = firearm ? new BABYLON.Color3(1, 0.85, 0.3) : new BABYLON.Color3(0.55, 0.4, 0.25);
+            tpl.material = m;
+            tpl.isPickable = false;
+            tpl.setEnabled(false);
+            m.forceCompilation(tpl);
+            this.tracers.set(firearm, tpl);
+        }
+    }
+
+    /** 遠程武器：由開火嗰個畫一條短光線去目標（0.15 秒） */
+    private showShot(from: string, to: string): void {
+        const a = this.locate(from), b = this.locate(to);
+        if (!a || !b) return;
+        const firearm = isFirearm((this.room.state as any).players?.get(from)?.equipment?.get("weapon")?.baseId);
+        const tpl = this.tracers.get(firearm)!;
+        const up = new BABYLON.Vector3(0, 1.9, 0);
+        const p0 = a.add(up), p1 = b.add(up);
+        const shot = tpl.clone("shot");
+        shot.setEnabled(true);
+        shot.isPickable = false;
+        shot.position = BABYLON.Vector3.Center(p0, p1);
+        shot.scaling.set(0.07, 0.07, BABYLON.Vector3.Distance(p0, p1));
+        shot.lookAt(p1);
+        window.setTimeout(() => shot.dispose(), 150);
     }
 
     /** 喺目標頭頂彈出戰鬥字，1 秒內向上飄同淡出 */

@@ -72,6 +72,8 @@ export class Player extends Schema {
     @type("number") downlineCount: number = 0; // 原裝傳銷：手下數目（隱藏數值，所有代）
     origQuestJson: string = "";               // 原裝任務：做緊邊個、第幾步（唔同步去 client，存檔用）
     origQuestsDone: string = "";              // 原裝任務：做完嘅任務 id（逗號分隔）
+    safeBoxJson: string = "";                 // 原裝銀行保險箱（唔同步去 client，存檔用）
+    buffs: { atk: number; def: number; atkUntil: number; defUntil: number } = { atk: 0, def: 0, atkUntil: 0, defUntil: 0 }; // 酒：短暫升攻／防（唔存檔）
     @type("number") arrests: number = 0;    // 警察拉咗幾多個通緝犯      // 善惡值 −9999 至 +9999（原裝；通緝另用 evilValue > 0）
 
     // Inventory System (Phase 8)

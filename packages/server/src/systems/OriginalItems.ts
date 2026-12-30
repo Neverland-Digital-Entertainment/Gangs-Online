@@ -10,7 +10,7 @@
 import { Player, Item } from "../rooms/schema/GameState";
 import {
     ORIGINAL_ITEMS, OriginalItem, EquipSlot, EQUIP_SLOTS, EQUIP_SLOT_NAMES,
-    originalItem, equipSlotOf, itemTypeOf, weightOf, maxWeight, ITEM_STYLE, POLICE_WEAPONS,
+    originalItem, equipSlotOf, itemTypeOf, weightOf, maxWeight, ITEM_STYLE, POLICE_WEAPONS, roundsPerBox,
 } from "@gangs-online/shared";
 
 let itemSeq = 0;
@@ -22,7 +22,7 @@ export function makeOriginalItem(def: OriginalItem): Item {
     item.baseId = def.id;
     item.name = def.name;
     item.type = itemTypeOf(def);
-    item.value = def.hp ?? def.atk ?? def.price ?? 0;
+    item.value = roundsPerBox(def.id) || (def.hp ?? def.atk ?? def.price ?? 0); // 子彈：剩返幾多發
     return item;
 }
 
@@ -62,7 +62,7 @@ export function canCarry(p: Player, baseId: string | undefined): string | null {
 
 /** 裝備加成：武器 → WEA_*；其他位 → EQ_*（原裝公式分開計） */
 export function equipmentBonus(p: Player) {
-    const b = { weaAtk: 0, weaDef: 0, weaSc: 0, weaParry: 0, weaForce: 0, eqAtk: 0, eqDef: 0, eqSc: 0, eqParry: 0, eqForce: 0 };
+    const b = { weaAtk: 0, weaDef: 0, weaSc: 0, weaParry: 0, weaForce: 0, eqAtk: 0, eqDef: 0, eqSc: 0, eqParry: 0, eqForce: 0, gunResist: 0 };
     p.equipment.forEach((it, slot) => {
         const d = originalItem(it?.baseId);
         if (!d) return;
@@ -70,6 +70,7 @@ export function equipmentBonus(p: Player) {
             b.weaAtk += d.atk ?? 0; b.weaDef += d.def ?? 0; b.weaSc += d.sc ?? 0; b.weaParry += d.parry ?? 0; b.weaForce += d.force ?? 0;
         } else {
             b.eqAtk += d.atk ?? 0; b.eqDef += d.def ?? 0; b.eqSc += d.sc ?? 0; b.eqParry += d.parry ?? 0; b.eqForce += d.force ?? 0;
+            b.gunResist += d.gun ?? 0; // 避彈衣（負數）
         }
     });
     return b;
@@ -131,6 +132,18 @@ export function useOriginalItem(p: Player, index: number, onRemoved: (i: number)
         const before = p.vp;
         p.vp = Math.min(p.maxVp, p.vp + def.vp);
         parts.push(`氣 +${Math.round(p.vp - before)}`);
+    }
+    if (def.hp2) { // 紫河車酒：補氣百分比
+        const before = p.vp;
+        p.vp = Math.min(p.maxVp, p.vp + p.maxVp * def.hp2 / 100);
+        parts.push(`氣 +${Math.round(p.vp - before)}`);
+    }
+    // 酒：短暫升攻擊／防守（time 秒）；再飲就重新計時，唔會疊加
+    if (def.time && (def.atk || def.def)) {
+        const until = Date.now() + def.time * 1000;
+        const mins = Math.round(def.time / 60);
+        if (def.atk) { p.buffs.atk = def.atk; p.buffs.atkUntil = until; parts.push(`攻擊力 +${def.atk}（${mins} 分鐘）`); }
+        if (def.def) { p.buffs.def = def.def; p.buffs.defUntil = until; parts.push(`防守力 +${def.def}（${mins} 分鐘）`); }
     }
     p.inventory.deleteAt(index);
     onRemoved(index);

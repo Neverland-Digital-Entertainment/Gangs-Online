@@ -65,5 +65,10 @@ export function describeStats(def: OriginalItem): string {
     add("攻擊", def.atk); add("防守", def.def); add("命中", def.sc); add("敏捷", def.parry); add("爆炸力", def.force);
     if (def.hp) parts.push(`補 HP ${def.hp}`);
     if (def.vp) parts.push(`補氣 ${def.vp}`);
+    if (def.hp2) parts.push(`補氣 ${def.hp2}%`);
+    if (def.atk2) parts.push(`攻擊 +${def.atk2}%`);
+    if (def.bullet) parts.push(`${def.bullet} 發`);
+    if (def.gun) parts.push(`鎗械傷害 ${def.gun}%`);
+    if (def.god) parts.push(`神打傷害 ${def.god}%`);
     return parts.join("、");
 }

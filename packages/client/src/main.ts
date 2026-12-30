@@ -1,7 +1,7 @@
 import * as BABYLON from "@babylonjs/core";
 import * as GUI from "@babylonjs/gui";
 import * as Client from "colyseus.js";
-import { PlayerData, IEnemyData, EntityType, GAME_CONSTANTS, PRISON_CONSTANTS } from "@gangs-online/shared";
+import { PlayerData, IEnemyData, EntityType, GAME_CONSTANTS, PRISON_CONSTANTS, attackRangeOf, MELEE_RANGE } from "@gangs-online/shared";
 import "@babylonjs/loaders";
 import { GAME_VERSION } from "./version";
 
@@ -236,6 +236,30 @@ const createScene = async (loginResult: LoginResult): Promise<BABYLON.Scene> => 
 
         // Phase 21: 初始化核心系統 UI（U:武器強化 G:社團 P:組隊 T:地盤 H:回出生點 K:測試套件）
         new CoreSystemsUI(room, teleportLocalPlayer);
+
+        // 而家打到幾遠：近身 3 米；有子彈嘅鎗、弩遠啲（同伺服器一樣嘅計法）
+        const myAttackRange = (): number => {
+            const p = (room.state as any).players?.get(room.sessionId);
+            return p ? attackRangeOf(p) : MELEE_RANGE;
+        };
+        /**
+         * 行去打嘅目的地：停喺射程入面少少，唔好行到貼住目標——伺服器記住嘅位置係目的地，
+         * 行到貼住就等於未行到已經俾人埋身打
+         */
+        const approach = (t: { x: number; z: number }) => {
+            const me = playerManager.getEntity(room.sessionId)?.mesh.position;
+            const d = me ? Math.hypot(me.x - t.x, me.z - t.z) : 0;
+            const keep = Math.min(myAttackRange() - 1, d);
+            const k = d > 0 ? keep / d : 0;
+            room.send("move", { x: t.x + ((me?.x ?? t.x) - t.x) * k, z: t.z + ((me?.z ?? t.z) - t.z) * k });
+        };
+        /** 出手；有鎗就企定開火（伺服器記住嘅位置係行緊去嘅目的地，要先改返做而家個位） */
+        const sendAttack = (targetId: string, type: EntityType) => {
+            const me = playerManager.getEntity(room.sessionId)?.mesh.position;
+            if (me && myAttackRange() > MELEE_RANGE) room.send("move", { x: me.x, z: me.z });
+            soundManager.playMissSound();
+            room.send("attack", { targetId, type });
+        };
 
         // 原裝狀態欄（Q 鍵 / HUD「角色」掣）+ 戰鬥字（扣血、Miss、會心）
         const statusUI = new OriginalStatusUI(room, scene, camera, (id) =>
@@ -925,14 +949,13 @@ const createScene = async (loginResult: LoginResult): Promise<BABYLON.Scene> => 
                         const dz = myEntity.mesh.position.z - targetPos.z;
                         const dist = Math.sqrt(dx * dx + dz * dz);
 
-                        if (dist <= GAME_CONSTANTS.ATTACK_RANGE) {
+                        if (dist <= myAttackRange()) {
                             console.log(`🗡️ Attacking ${npcType} NPC:`, target.id);
-                            soundManager.playMissSound();
-                            room.send("attack", { targetId: target.id, type: "enemy" as EntityType });
+                            sendAttack(target.id, "enemy");
                         } else {
                             console.log(`🚶 Walking to ${npcType} NPC:`, target.id);
                             pendingAttack = { targetId: target.id, targetType: "enemy", x: targetPos.x, z: targetPos.z };
-                            room.send("move", { x: targetPos.x, z: targetPos.z });
+                            approach(targetPos);
                         }
                     }
                     return;
@@ -951,22 +974,20 @@ const createScene = async (loginResult: LoginResult): Promise<BABYLON.Scene> => 
                     const dz = myEntity.mesh.position.z - targetPos.z;
                     const dist = Math.sqrt(dx * dx + dz * dz);
 
-                    if (dist <= GAME_CONSTANTS.ATTACK_RANGE) {
+                    if (dist <= myAttackRange()) {
                         // 在攻擊範圍內，直接攻擊
                         console.log("🗡️ Attacking enemy:", target.id);
-                        soundManager.playMissSound();
-                        room.send("attack", { targetId: target.id, type: "enemy" as EntityType });
+                        sendAttack(target.id, "enemy");
                         pendingAttack = null;
                     } else {
                         // 太遠了，先走過去
                         console.log("🚶 Walking to enemy:", target.id, `(距離: ${dist.toFixed(2)})`);
                         pendingAttack = { targetId: target.id, targetType: "enemy", x: targetPos.x, z: targetPos.z };
-                        room.send("move", { x: targetPos.x, z: targetPos.z });
+                        approach(targetPos);
                     }
                 } else {
                     console.log("🗡️ Attacking enemy:", target.id);
-                    soundManager.playMissSound();
-                    room.send("attack", { targetId: target.id, type: "enemy" as EntityType });
+                    sendAttack(target.id, "enemy");
                 }
                 return;
             }
@@ -979,22 +1000,20 @@ const createScene = async (loginResult: LoginResult): Promise<BABYLON.Scene> => 
                     const dz = myEntity.mesh.position.z - targetPos.z;
                     const dist = Math.sqrt(dx * dx + dz * dz);
 
-                    if (dist <= GAME_CONSTANTS.ATTACK_RANGE) {
+                    if (dist <= myAttackRange()) {
                         // 在攻擊範圍內，直接攻擊
                         console.log("🗡️ Attacking player:", target.id);
-                        soundManager.playMissSound();
-                        room.send("attack", { targetId: target.id, type: "player" as EntityType });
+                        sendAttack(target.id, "player");
                         pendingAttack = null;
                     } else {
                         // 太遠了，先走過去
                         console.log("🚶 Walking to player:", target.id, `(距離: ${dist.toFixed(2)})`);
                         pendingAttack = { targetId: target.id, targetType: "player", x: targetPos.x, z: targetPos.z };
-                        room.send("move", { x: targetPos.x, z: targetPos.z });
+                        approach(targetPos);
                     }
                 } else {
                     console.log("🗡️ Attacking player:", target.id);
-                    soundManager.playMissSound();
-                    room.send("attack", { targetId: target.id, type: "player" as EntityType });
+                    sendAttack(target.id, "player");
                 }
                 return;
             }
@@ -1088,18 +1107,22 @@ const createScene = async (loginResult: LoginResult): Promise<BABYLON.Scene> => 
                         }
                     }
 
-                    // Phase 11: 自動走路攻擊
+                    // Phase 11: 自動走路攻擊（目標行開咗就跟住行）
                     if (pendingAttack) {
-                        const dx = myEntity.mesh.position.x - pendingAttack.x;
-                        const dz = myEntity.mesh.position.z - pendingAttack.z;
-                        const dist = Math.sqrt(dx * dx + dz * dz);
-
-                        if (dist <= GAME_CONSTANTS.ATTACK_RANGE) {
+                        const live = (pendingAttack.targetType === "player" ? playerManager : enemyManager)
+                            .getEntity(pendingAttack.targetId)?.mesh.position;
+                        const me = myEntity.mesh.position;
+                        if (!live) {
+                            pendingAttack = null;
+                        } else if (Math.hypot(me.x - live.x, me.z - live.z) <= myAttackRange()) {
                             // 到達攻擊範圍，執行攻擊
                             console.log("🗡️ Auto-attacking:", pendingAttack.targetId);
-                            soundManager.playMissSound();
-                            room.send("attack", { targetId: pendingAttack.targetId, type: pendingAttack.targetType });
+                            sendAttack(pendingAttack.targetId, pendingAttack.targetType);
                             pendingAttack = null;
+                        } else if (Math.hypot(live.x - pendingAttack.x, live.z - pendingAttack.z) > 1.5) {
+                            pendingAttack.x = live.x;
+                            pendingAttack.z = live.z;
+                            approach(live);
                         }
                     }
                 }

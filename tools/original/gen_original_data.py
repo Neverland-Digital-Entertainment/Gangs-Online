@@ -43,6 +43,15 @@ def level_table():
     return max_exp, run_secs
 
 
+# Item.dat 有八個名用咗香港增補字（HKSCS），拆出嚟係亂碼；照企劃 Item.htm／Item1a.htm／Item3.html 補返
+# （蠔、戟、鎅刀轉做常用字，字型先一定顯示到）
+NAME_FIX = {
+    51: "冧莎", 114: "繃帶紗布", 128: "意大利生蠔", 160: "粟米燕窩羹", 178: "杜仲巴戟靈芝湯",
+    10016: "磁力手鈪", 80005: "鎅刀", 80043: "鈎",
+}
+DESC_FIX = {10016: "傳聞能令身體更健康的磁力手鈪", 80043: "大鈎一個"}
+
+
 def items():
     src = json.load(open(os.path.join(HERE, "data", "items.json"), encoding="utf-8"))
     out = []
@@ -62,8 +71,8 @@ def items():
             "no": it["No"],
             "style": it["Style"],
             "cat": it["StyleName"],
-            "name": it["Name"],
-            "desc": it.get("Describe") or "",
+            "name": NAME_FIX.get(it["No"], it["Name"]),
+            "desc": DESC_FIX.get(it["No"], it.get("Describe") or ""),
         }
         for key, field in (("lv", "LV"), ("hp", "HP"), ("vp", "VP"), ("atk", "ATK"), ("def", "DEF"), ("sc", "SC"),
                            ("parry", "PARRY"), ("force", "FORCE"), ("price", "Price"), ("heavy", "Heavy"),

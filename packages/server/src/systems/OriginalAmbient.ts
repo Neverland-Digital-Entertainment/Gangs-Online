@@ -105,6 +105,16 @@ export class AmbientNpcSystem {
                 this.players.forEach((p) => { if (p.inCombatWithEnemy) fighting!.add(p.inCombatWithEnemy); });
             }
             if (fighting.has(w.id)) { e.state = w.kind === "triad" ? "attack" : "idle"; w.pauseUntil = now + 3000; continue; }
+            // 打完交離開咗路線（追過遠程武器嘅玩家）：行返去先，唔好彈返條線
+            const back = this.at(w);
+            const off = Math.hypot(back.x - e.x, back.z - e.z);
+            if (off > 0.5) {
+                const step = Math.min(off, AR.WALK_SPEED * 2 * dt);
+                e.x += ((back.x - e.x) / off) * step;
+                e.z += ((back.z - e.z) / off) * step;
+                e.state = "chase";
+                continue;
+            }
             if (now < w.pauseUntil) { if (e.state !== "idle") e.state = "idle"; continue; }
             const lane = AMBIENT_LANES[w.lane];
             w.pos += w.dir * (AR.WALK_SPEED * dt) / 4; // 每點相隔 4 米
