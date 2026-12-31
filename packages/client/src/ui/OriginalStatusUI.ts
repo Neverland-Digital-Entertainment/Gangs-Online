@@ -14,7 +14,7 @@ import {
     attackPower, defencePower, maxWeight, CombatStats,
     originalItem, equipSlotOf, describeStats, weightOf, EQUIP_SLOTS, EQUIP_SLOT_NAMES, OriginalItem,
     citizenTitle, professionTitle, PROFESSION_NAMES, joinQuestHints,
-    isRanged, isFirearm, loadedAmmo, attackRangeOf, roundsPerBox, skillAttackPct,
+    isRanged, isFirearm, loadedAmmo, attackRangeOf, roundsPerBox, skillAttackPct, LAPTOP,
 } from "@gangs-online/shared";
 import { skillStore, groupBag } from "./skillStore";
 
@@ -52,6 +52,7 @@ export class OriginalStatusUI {
     private invPanel: HTMLDivElement;
     private timer: number | null = null;
     onSkills: (() => void) | null = null;   // 開技能頁
+    onLaptop: () => void = () => {};        // 手提電腦開機
 
     constructor(
         private room: Room,
@@ -255,6 +256,7 @@ export class OriginalStatusUI {
             const buttons: string[] = [];
             if (d?.style === 1 || (!d && it.type === "consumable")) buttons.push(`<button data-use="${i}" style="${BTN}">使用</button>`);
             if (d && equipSlotOf(d)) buttons.push(`<button data-equip="${i}" style="${BTN}">裝備</button>`);
+            if (it.baseId === LAPTOP) buttons.push(`<button data-boot="${i}" style="${BTN}">開機</button>`);
             buttons.push(`<button data-drop="${i}" style="${BTN_DARK}">丟棄</button>`);
             const tooLow = d?.lv && d.lv > p.level;
             const info = d
@@ -277,6 +279,7 @@ export class OriginalStatusUI {
             this.invPanel.querySelectorAll<HTMLButtonElement>(`button[${attr}]`).forEach((b) => {
                 b.onclick = () => send(Number(b.getAttribute(attr)));
             });
+        bind("data-boot", () => { this.toggleInventory(); this.onLaptop(); });
         bind("data-use", (i) => this.room.send("useItem", i));
         bind("data-equip", (i) => this.room.send("equipItem", { index: i }));
         bind("data-drop", (i) => this.room.send("dropItem", { index: i }));

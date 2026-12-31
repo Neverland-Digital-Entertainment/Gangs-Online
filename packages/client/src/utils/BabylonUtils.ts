@@ -59,9 +59,9 @@ export function createIsometricCamera(scene: BABYLON.Scene, engine: BABYLON.Engi
 /**
  * 更新相機正交邊界（當畫面大小改變時調用）
  */
-export function updateCameraOrtho(camera: BABYLON.FreeCamera, engine: BABYLON.Engine): void {
+export function updateCameraOrtho(camera: BABYLON.FreeCamera, engine: BABYLON.Engine, scale = 1): void {
     const aspect = engine.getAspectRatio(camera);
-    const zoom = aspect < 1 ? cameraConfig.portraitZoom : cameraConfig.zoom;
+    const zoom = (aspect < 1 ? cameraConfig.portraitZoom : cameraConfig.zoom) * scale;
     camera.orthoTop = zoom;
     camera.orthoBottom = -zoom;
     camera.orthoLeft = -zoom * aspect;
@@ -73,7 +73,7 @@ export function updateCameraOrtho(camera: BABYLON.FreeCamera, engine: BABYLON.En
  */
 export function updateCameraFollow(
     camera: BABYLON.FreeCamera,
-    playerMesh: BABYLON.AbstractMesh
+    playerMesh: { position: BABYLON.Vector3 }
 ): void {
     camera.position.x = BABYLON.Scalar.Lerp(
         camera.position.x,

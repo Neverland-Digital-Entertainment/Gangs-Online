@@ -178,7 +178,7 @@ export class ClubhouseSystem {
                 let target: Player | null = null;
                 let best = Infinity;
                 this.players.forEach((p) => {
-                    if (p.guildId !== a.attackerId || p.hp <= 0 || p.inPrison) return;
+                    if (p.guildId !== a.attackerId || p.hp <= 0 || p.inPrison || p.driving || p.riding) return;
                     if (Math.hypot(p.x - TOWER.x, p.z - TOWER.z) > C.ASSAULT_RADIUS) return;
                     const d = Math.hypot(p.x - e.x, p.z - e.z);
                     if (d < best) { best = d; target = p; }

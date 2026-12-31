@@ -261,6 +261,13 @@ export function streetToWorld(u: number, v: number): { x: number; z: number } {
 }
 
 // Game Constants
+/** 世界座標 → 街道座標（streetToWorld 嘅反轉） */
+export function worldToStreet(x: number, z: number): { u: number; v: number } {
+    const a = (STREET_FRAME.angleDeg * Math.PI) / 180;
+    const de = -x - STREET_FRAME.originE, dn = -z - STREET_FRAME.originN;
+    return { u: de * Math.cos(a) + dn * Math.sin(a), v: -de * Math.sin(a) + dn * Math.cos(a) };
+}
+
 export const GAME_CONSTANTS = {
     MAP_WIDTH: 100,
     MAP_HEIGHT: 100,
@@ -790,6 +797,10 @@ export * from "./original/items.js";
 export * from "./original/crafted.js";
 export * from "./original/skills.js";
 export * from "./original/training.js";
+export * from "./original/stocks.js";
+export * from "./original/roads.js";
+export * from "./original/transport.js";
+export * from "./original/cars.js";
 export * from "./original/weapons.js";
 export * from "./original/morality.js";
 export * from "./original/dangerZones.js";

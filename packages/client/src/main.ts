@@ -19,6 +19,8 @@ import { OriginalStatusUI } from "./ui/OriginalStatusUI"; // 原裝狀態欄 + �
 import { OriginalSkillsUI } from "./ui/OriginalSkillsUI";
 import { bindSkillStore } from "./ui/skillStore";
 import { DangerZoneRenderer } from "./ui/DangerZoneRenderer"; // 原裝禁區
+import { OriginalStocksUI } from "./ui/OriginalStocksUI"; // 原裝股票、入侵
+import { VehicleSystem } from "./systems/VehicleSystem"; // 原裝汽車、公共交通
 import { OriginalEconomyUI } from "./ui/OriginalEconomyUI"; // 原裝銀行、大押、醫院、交易
 // Phase 9.1: InventorySystem UI 已移除，金錢改為在 HUD 顯示
 // Phase 10.1: ShopSystem 已整合到 HUDManager 的 Popup 系統
@@ -54,6 +56,8 @@ function calculateIdealWidth(): number {
 
 // --- 全局 UI Texture 引用（用於 resize 時更新）---
 let globalUITexture: GUI.AdvancedDynamicTexture | null = null;
+/** 揸車嗰陣畫面拉闊幾多倍（VehicleSystem 決定） */
+let cameraScale = 1;
 
 // --- 初始化載入螢幕 ---
 console.log("🎮 Initializing Gangs Online...");
@@ -167,6 +171,7 @@ const createScene = async (loginResult: LoginResult): Promise<BABYLON.Scene> => 
     let mySessionId: string | null = null;
     let lootManager: LootManager | null = null; // Phase 8
     // Phase 10.1: shopSystem 已整合到 hudManager
+    let vehicles: VehicleSystem | null = null; // 原裝汽車、公共交通
     let hudManager: HUDManager | null = null; // Phase 9.1
 
     // Phase 11: 自動走路拾取的目標
@@ -279,7 +284,12 @@ const createScene = async (loginResult: LoginResult): Promise<BABYLON.Scene> => 
         new DangerZoneRenderer(room, scene);
 
         // 原裝經濟：E 用設施（銀行、大押、醫院）、Y 交易
-        new OriginalEconomyUI(room, scene, () => playerManager.getEntity(room.sessionId)?.mesh.position ?? null);
+        vehicles = new VehicleSystem(room, scene, playerManager, sunShadow);
+        new OriginalEconomyUI(room, scene, () => playerManager.getEntity(room.sessionId)?.mesh.position ?? null, vehicles);
+
+        // 原裝手提電腦：股票、入侵
+        const stocksUI = new OriginalStocksUI(room);
+        statusUI.onLaptop = () => stocksUI.open();
 
         // Phase 16-3: 連接對話系統和商店系統
         dialogueSystem.setOnOpenShop((npcId, shopId, npcName) => {
@@ -838,6 +848,7 @@ const createScene = async (loginResult: LoginResult): Promise<BABYLON.Scene> => 
 
         // --- 輸入處理：點擊攻擊、拾取戰利品或移動 (Phase 8 更新) ---
         scene.onPointerDown = (evt, pickResult) => {
+            if (vehicles?.pointerDown()) return; // 揸緊車：撳地圖 = 揸去嗰度
             // Phase 16-2: 對話系統顯示時，只允許點擊 NPC 重新打開對話，其他輸入忽略
             if (dialogueSystem.isActive()) {
                 const target = findInteractiveTarget(scene.pointerX, scene.pointerY);
@@ -1088,13 +1099,16 @@ const createScene = async (loginResult: LoginResult): Promise<BABYLON.Scene> => 
 
             // 更新所有敵人
             enemyManager.updateAll();
+            vehicles?.update();
 
             // Phase 15: 更新建築物遮擋效果（使用 SceneManager）
             if (mySessionId) {
                 const myEntity = playerManager.getEntity(mySessionId);
                 if (myEntity) {
                     // 相機跟隨
-                    updateCameraFollow(camera, myEntity.mesh);
+                    updateCameraFollow(camera, { position: vehicles?.focus(myEntity.mesh.position) ?? myEntity.mesh.position });
+                    const zoom = vehicles?.cameraZoom() ?? 1;
+                    if (zoom !== cameraScale) { cameraScale = zoom; updateCameraOrtho(camera, scene.getEngine() as BABYLON.Engine, zoom); }
 
                     // Phase 15: 更新 Debug UI 座標
                     debugUI.setPlayerPosition(myEntity.mesh.position);
@@ -1269,7 +1283,7 @@ const handleResize = () => {
     // 更新相機正交邊界，確保畫面不會變形
     const scene = engine.scenes[0];
     if (scene && scene.activeCamera) {
-        updateCameraOrtho(scene.activeCamera as BABYLON.FreeCamera, engine);
+        updateCameraOrtho(scene.activeCamera as BABYLON.FreeCamera, engine, cameraScale);
     }
 };
 

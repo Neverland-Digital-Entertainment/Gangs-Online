@@ -8,16 +8,16 @@
  * 價錢、等級、重量全部跟原裝 Item.dat。邊間舖賣邊樣，原裝淨係寫咗大概，逐件分類係暫定（見問題清單）。
  */
 import { ORIGINAL_ITEMS, OriginalItem } from "./data.js";
-import { BLACK_MARKET_MATERIALS, MATERIAL_PRICES } from "./crafted.js";
+import { BLACK_MARKET_MATERIALS, COMPUTER_PRICES, MATERIAL_PRICES } from "./crafted.js";
 import { ITEM_STYLE as S, originalItem } from "./items.js";
 import { POLICE_WEAPONS } from "./professions.js";
 import { isAirGun, isRealAmmo } from "./weapons.js";
 
-export type ShopId = "hardware" | "grocery" | "cafe" | "clothes" | "shoes" | "jewelry" | "airgun" | "police" | "blackmarket" | "craft";
+export type ShopId = "hardware" | "grocery" | "cafe" | "clothes" | "shoes" | "jewelry" | "airgun" | "police" | "blackmarket" | "craft" | "computer";
 
 export const SHOP_NAMES: Record<ShopId, string> = {
     hardware: "五金舖", grocery: "雜貨店", cafe: "茶餐廳", clothes: "時裝店", shoes: "鞋店",
-    jewelry: "金舖", airgun: "氣鎗舖", police: "警察裝備部", blackmarket: "黑市", craft: "工藝材料行",
+    jewelry: "金舖", airgun: "氣鎗舖", police: "警察裝備部", blackmarket: "黑市", craft: "工藝材料行", computer: "電腦舖",
 };
 
 export const SHOP_RULES = {
@@ -50,6 +50,7 @@ export function shopOf(it: OriginalItem): ShopId | null {
     // 警察配備：警棍、警鎗（有啲原價 $0）同 .38 子彈
     if (n === 60008 || n === 70010 || n === 70029 || n === 30156) return "police";
     if (POLICE_WEAPONS.has(it.id) || !it.price) return null;
+    if (COMPUTER_PRICES[it.id]) return "computer";
     if (JEWELRY.has(n)) return "jewelry";
     if (SUNDRIES.has(n)) return "grocery";
     if (SHIELDS.has(n)) return "blackmarket";
@@ -68,7 +69,7 @@ export function shopOf(it: OriginalItem): ShopId | null {
 }
 
 const STOCK: Record<ShopId, OriginalItem[]> = {
-    hardware: [], grocery: [], cafe: [], clothes: [], shoes: [], jewelry: [], airgun: [], police: [], blackmarket: [], craft: [],
+    hardware: [], grocery: [], cafe: [], clothes: [], shoes: [], jewelry: [], airgun: [], police: [], blackmarket: [], craft: [], computer: [],
 };
 const seen = new Set<string>();
 for (const it of ORIGINAL_ITEMS) {

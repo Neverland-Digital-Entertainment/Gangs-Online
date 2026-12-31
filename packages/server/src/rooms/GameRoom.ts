@@ -36,10 +36,22 @@ import { OriginalQuestSystem } from "../systems/OriginalQuests"; // 原裝任務
 import { AmbientNpcSystem } from "../systems/OriginalAmbient"; // 原裝街頭 32 市民 + 32 古惑仔
 import { DownlineSystem } from "../systems/OriginalDownline"; // 原裝傳銷（手下）
 import { SkillsSystem } from "../systems/OriginalSkills"; // 原裝十二項技能、合成、小遊戲
+import { StocksSystem, market } from "../systems/OriginalStocks"; // 原裝股票、入侵
+import { VehiclesSystem } from "../systems/OriginalVehicles"; // 原裝汽車
+import { TransportSystem } from "../systems/OriginalTransport"; // 原裝地鐵、巴士、的士
 import { ShopsSystem, boxItems, boxDeposit, boxWithdraw, normaliseAmmo } from "../systems/OriginalShops"; // 原裝商店、黑市、保險箱
 
 /** 自動戰鬥判射程留少少位：雙方都郁緊，位置會差少少 */
 const RANGE_GRACE = 0.5;
+
+/** 喺車入面做唔到嘅嘢（要落車先） */
+const NOT_IN_CAR = new Set([
+    "move", "set_position", "attack", "interact", "pickup", "buy", "openShop", "purchase", "bankDeposit", "bankWithdraw", "pawnSell", "hospitalTreat",
+    "craft", "trainStart", "shopBuy", "blackMarketCode", "blackMarketEnter", "safeBox", "safeDeposit", "safeWithdraw", "tradeRequest", "tradeRespond",
+    "clubhouseEnter", "clubhouseRent", "clubhouseDeployGuard", "fightClubJoin", "courierAccept", "sicBo", "fishPrawnCrab", "fortuneDraw", "frisk",
+    "prisonBail", "prisonRelease", "protectionCollect", "bountyIssue", "bountyTake", "guardDeploy", "warJoin", "warAssault", "warRevive",
+    "carBuy", "carSell", "carTune", "carLook", "ride", "hackStart",
+]);
 
 export class GameRoom extends Room<GameState> {
     maxClients = 50;
@@ -60,6 +72,9 @@ export class GameRoom extends Room<GameState> {
     private ambient!: AmbientNpcSystem;
     private downline!: DownlineSystem;
     private skills!: SkillsSystem;
+    private stocks!: StocksSystem;
+    private vehicles!: VehiclesSystem;
+    private transport!: TransportSystem;
     private shops = new ShopsSystem();
     private lastPoliceTick = 0;
     private enemyManager!: EnemyManager; // 敵人管理系統
@@ -75,6 +90,14 @@ export class GameRoom extends Room<GameState> {
     onCreate(options: any) {
         console.log("Gangs Online: Room Created");
         this.setState(new GameState());
+
+        // 喺車入面：有啲嘢要落車先做得
+        const listen = this.onMessage.bind(this) as (type: string, cb: (client: Client, msg: any) => void) => unknown;
+        (this as any).onMessage = (type: string, cb: (client: Client, msg: any) => void) => listen(type, !NOT_IN_CAR.has(type) ? cb : (client, msg) => {
+            const p = this.state.players.get(client.sessionId);
+            if (!p || !this.vehicles.inCar(p)) return cb(client, msg);
+            if (p.driving && type !== "move" && type !== "set_position") client.send("notification", "落車先");
+        });
 
         // Phase 12: 初始化 Firebase
         initializeFirebase();
@@ -125,6 +148,24 @@ export class GameRoom extends Room<GameState> {
             delay: (fn, ms) => { this.clock.setTimeout(fn, ms); },
         });
         this.clock.setInterval(() => this.skills.tick(), 1000);
+        // 原裝股票、入侵
+        void market.load();
+        this.stocks = new StocksSystem({
+            clientOf: (sid) => this.clients.find((c) => c.sessionId === sid),
+            gain: (p, id, n) => this.skills.gain(p, id, n),
+            jail: (p) => this.prisonSystem.sendToPrison(p),
+            announce: (text) => this.broadcast("chat", { sessionId: "SYSTEM", text }),
+        });
+        // 原裝汽車、公共交通
+        this.vehicles = new VehiclesSystem({
+            players: this.state.players, cars: this.state.cars,
+            send: (p, type, msg) => this.clients.find((c) => c.sessionId === p.sessionId)?.send(type, msg),
+        });
+        this.transport = new TransportSystem({
+            players: this.state.players,
+            broadcast: (type, msg) => this.broadcast(type, msg),
+            delay: (fn, ms) => { this.clock.setTimeout(fn, ms); },
+        });
         setFightExpHook((pl, amount) => this.downline.onFightExp(pl, amount));
         this.clock.setInterval(() => { void this.downline.flush(); }, 30_000);
 
@@ -194,6 +235,7 @@ export class GameRoom extends Room<GameState> {
         // 設置 AI 更新迴圈（每 50ms 執行一次 = 20 FPS）
         this.setSimulationInterval((deltaTime) => {
             this.enemyManager.update(deltaTime);
+            this.vehicles.tick(deltaTime); // 原裝汽車
 
             // Phase 21: 地盤守衛 AI / 練功模式重生
             coreSystems.update();
@@ -215,6 +257,7 @@ export class GameRoom extends Room<GameState> {
                 this.wars.tick(nowMs);
                 this.underworld.tick(nowMs);
                 this.shops.tick(this.state.players);
+                market.tick(nowMs);
             }
 
             // 死亡總掣：任何死因（PvP、敵人、守衛、巡邏 AI…）HP 跌到 0 都會喺呢度處理，
@@ -319,7 +362,8 @@ export class GameRoom extends Room<GameState> {
             this.onMessage(name, (client, input: any) => {
                 const player = this.state.players.get(client.sessionId);
                 if (!player || player.hp <= 0 || player.inPrison) return;
-                client.send("notification", fn(player, input));
+                const text = fn(player, input);
+                if (text) client.send("notification", text);
             });
         econ("bankDeposit", (p, i) => bankDeposit(p, i?.amount));
         econ("bankWithdraw", (p, i) => bankWithdraw(p, i?.amount));
@@ -340,6 +384,27 @@ export class GameRoom extends Room<GameState> {
         train("trainStart", (p, i) => this.skills.trainStart(p, i?.skill));
         train("trainAnswer", (p, i) => this.skills.trainAnswer(p, i?.answer));
         train("trainQuit", (p) => this.skills.trainQuit(p));
+
+        // ===== 原裝股票、入侵 =====
+        train("stockList", (p) => this.stocks.list(p));
+        econ("stockBuy", (p, i) => this.stocks.trade(p, true, i?.id, i?.lots));
+        econ("stockSell", (p, i) => this.stocks.trade(p, false, i?.id, i?.lots));
+        econ("hackStart", (p) => this.stocks.hackStart(p));
+        train("hackAnswer", (p, i) => this.stocks.hackAnswer(p, i?.hits));
+        econ("hackChoose", (p, i) => this.stocks.hackChoose(p, i?.id, i?.up));
+
+        // ===== 原裝汽車、公共交通 =====
+        train("garage", (p) => this.vehicles.garage(p));
+        econ("carBuy", (p, i) => this.vehicles.buy(p, i?.model, i?.color));
+        econ("carSell", (p, i) => this.vehicles.sell(p, i?.uid));
+        econ("carTune", (p, i) => this.vehicles.tune(p, i?.uid, i?.part));
+        econ("carLook", (p, i) => this.vehicles.look(p, i?.uid, i?.part, i?.option));
+        econ("carTakeOut", (p, i) => this.vehicles.takeOut(p, i?.uid));
+        econ("carStore", (p) => this.vehicles.store(p));
+        econ("carExit", (p) => this.vehicles.exit(p));
+        econ("carEnter", (p) => this.vehicles.enter(p));
+        train("drive", (p, i) => this.vehicles.drive(p, i?.x, i?.z));
+        econ("ride", (p, i) => this.transport.ride(p, i));
 
         // ===== 原裝商店、黑市、保險箱 =====
         econ("shopBuy", (p, i) => this.shops.buy(p, i?.shop, i?.baseId, i?.qty));
@@ -378,6 +443,8 @@ export class GameRoom extends Room<GameState> {
                 if (i?.money) player.money = Math.max(0, player.money + Math.floor(i.money));
                 for (const id of (i?.items ?? []).slice(0, 50)) { const it = makeOriginalItemById(id); if (it) player.inventory.push(it); }
             });
+            // 測試：清走入侵冷卻
+            this.onMessage("testHackReady", (client) => { const p = this.state.players.get(client.sessionId); if (p) this.stocks.resetCooldown(p); });
             // 測試：直接設定技能等級
             this.onMessage("testSkill", (client, i: { id: string; lv: number }) => {
                 const player = this.state.players.get(client.sessionId);
@@ -1245,6 +1312,10 @@ export class GameRoom extends Room<GameState> {
                 client.send("notification", "對方在監獄裡！");
                 return;
             }
+            if (this.vehicles.inCar(target)) {
+                client.send("notification", "佢喺車入面，打唔到");
+                return;
+            }
 
             // 原裝：警察只可以攻擊通緝犯
             if (attacker.role === "police" && !this.evilValueSystem.isWanted(target)) {
@@ -1811,6 +1882,8 @@ export class GameRoom extends Room<GameState> {
         this.jobs?.onLeave(client.sessionId);
         this.shops.onLeave(client.sessionId);
         this.skills.onLeave(client.sessionId);
+        this.stocks.onLeave(client.sessionId);
+        if (leavingPlayer) this.vehicles.onLeave(leavingPlayer);
         this.lastStrike.delete(client.sessionId);
         this.origQuests?.onLeave(client.sessionId);
 

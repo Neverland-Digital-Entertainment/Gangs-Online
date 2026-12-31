@@ -16,6 +16,9 @@ import {
 } from "@gangs-online/shared";
 import { skillStore, groupBag } from "./skillStore";
 import { OriginalTrainingUI } from "./OriginalTrainingUI";
+import { OriginalTransportUI } from "./OriginalTransportUI";
+import { OriginalCarPanels } from "./OriginalCarPanels";
+import { VehicleSystem } from "../systems/VehicleSystem";
 
 const PANEL = `
     display: none; position: fixed; top: 60px; right: max(8px, min(20px, 100vw - 396px)); width: 376px;
@@ -39,6 +42,12 @@ const COLORS: Record<string, BABYLON.Color3> = {
     informant: new BABYLON.Color3(0.7, 0.7, 0.7),
     blackmarket: new BABYLON.Color3(0.45, 0.35, 0.5),
     training: new BABYLON.Color3(0.4, 0.8, 0.3),
+    mtr: new BABYLON.Color3(0.85, 0.15, 0.2),
+    bus: new BABYLON.Color3(0.2, 0.65, 0.6),
+    taxi: new BABYLON.Color3(0.95, 0.35, 0.25),
+    cardealer: new BABYLON.Color3(0.35, 0.6, 1),
+    carpark: new BABYLON.Color3(0.25, 0.45, 0.95),
+    garage: new BABYLON.Color3(0.55, 0.6, 0.7),
 };
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 
@@ -75,9 +84,13 @@ export class OriginalEconomyUI {
     private nearbyNpc: any = null;
 
     private training: OriginalTrainingUI;
+    private transport: OriginalTransportUI;
+    private cars: OriginalCarPanels;
 
-    constructor(private room: Room, scene: BABYLON.Scene, private myPos: () => BABYLON.Vector3 | null) {
+    constructor(private room: Room, scene: BABYLON.Scene, private myPos: () => BABYLON.Vector3 | null, private vehicles: VehicleSystem) {
         this.training = new OriginalTrainingUI(room);
+        this.transport = new OriginalTransportUI(room);
+        this.cars = new OriginalCarPanels(room, vehicles.builder, myPos, () => { if (["cardealer", "carpark", "garage"].includes(this.current?.kind ?? "")) this.renderFacility(true); });
         this.panel = this.div(PANEL);
         this.tradePanel = this.div(PANEL + "right: max(8px, min(416px, 100vw - 384px));");
         this.panel.addEventListener("pointerdown", () => { this.pressing = true; });
@@ -201,9 +214,11 @@ export class OriginalEconomyUI {
 
     /** 搵身邊嘅設施，更新提示；面板開住就重畫 */
     private tick(): void {
-        const pos = this.myPos();
-        this.updateSigns(pos);
+        const at = this.myPos();
+        this.updateSigns(at);
+        const pos = this.vehicles.inCar ? null : at; // 喺車入面用唔到設施
         this.nearby = null;
+        if (!pos) this.transport.close();
         if (pos) {
             for (const f of FACILITIES) {
                 const w = streetToWorld(f.u, f.v);
@@ -222,7 +237,7 @@ export class OriginalEconomyUI {
         }
         const idle = !this.current && !this.npc;
         this.hint.style.display = (this.nearby || this.nearbyNpc) && idle ? "block" : "none";
-        if (this.nearby && idle) this.hint.textContent = `按 E 使用${this.nearby.name}`;
+        if (this.nearby && idle) this.hint.textContent = `按 E ${this.nearby.kind === "mtr" || this.nearby.kind === "bus" ? "搭車：" : this.nearby.kind === "taxi" ? "截的士：" : "使用"}${this.nearby.name}`;
         else if (this.nearbyNpc && idle) this.hint.textContent = `按 E 同${this.nearbyNpc.name}傾偈`;
         if (this.current && this.current !== this.nearby) this.closeFacility();
         if (this.npc && this.nearbyNpc?.id !== this.npc.id) this.closeNpc();
@@ -234,7 +249,9 @@ export class OriginalEconomyUI {
         if (this.npc) return this.closeNpc();
         if (!this.nearby && this.nearbyNpc) return this.openNpc(this.nearbyNpc);
         if (!this.nearby) return;
+        if (["mtr", "bus", "taxi"].includes(this.nearby.kind)) { if (this.transport.isOpen) this.transport.close(); else this.transport.open(this.nearby); return; }
         this.current = this.nearby;
+        if (["cardealer", "carpark", "garage"].includes(this.current.kind)) this.cars.open();
         this.panel.style.display = "block";
         if (this.current.kind === "clubhouse") { this.club = null; this.room.send("clubhouseInfo"); }
         if (this.current.kind === "betting") { this.mark6 = null; this.room.send("mark6Info"); }
@@ -267,6 +284,8 @@ export class OriginalEconomyUI {
         if (!force && (this.pressing || (el?.tagName === "INPUT" && this.panel.contains(el)))) return;
         if (f.kind === "shop" || this.shopView || (f.kind === "blackmarket" && this.marketInside)) {
             this.renderShop(p, f, force);
+        } else if (f.kind === "cardealer" || f.kind === "carpark" || f.kind === "garage") {
+            this.cars.render(this.panel, f, p, this.header(f.name), force);
         } else if (f.kind === "training") {
             this.panel.innerHTML = this.header(f.name) + `<div style="color:#aaa;font-size:12px;">玩小遊戲學技能；學識之後再玩，每過一級都有技能經驗</div>` + TRAIN_SKILLS.map((t) => {
                 const lv = skillStore.skills[t.id].lv;

@@ -11,8 +11,8 @@ import type { OriginalItem } from "./data.js";
 
 export type CraftKind =
     | "medicine" | "hand" | "body" | "foot" | "eye" | "force" | "charm"
-    | "fist" | "slash" | "swing" | "machine" | "food" | "poison";
-export type CraftSkill = "pharmacy" | "sewing" | "smith" | "mechanic" | "cooking";
+    | "fist" | "slash" | "swing" | "machine" | "food" | "poison" | "computer";
+export type CraftSkill = "computer" | "pharmacy" | "sewing" | "smith" | "mechanic" | "cooking";
 
 export interface CraftKindDef { kind: CraftKind; name: string; skill: CraftSkill; tools: string[]; provisional: boolean }
 
@@ -36,6 +36,10 @@ export const MATERIAL_PRICES: Record<string, number> = {
     [M.精鋼]: 200, [M.叉電池]: 40, [M.電線]: 10,
     [T.針線盒]: 100, [T.試管]: 50, [T.試杯]: 50, [T.煲]: 100, [T.電磁爐]: 300, [T.鉗仔]: 80, [T.焊接器]: 500,
 };
+/** 電腦同零件嘅價錢（原裝冇寫，暫定）；電腦舖賣 */
+export const COMPUTER_PRICES: Record<string, number> = {
+    tb_30021: 4000, tb_30022: 500, tb_30023: 700, tb_30024: 300, tb_30025: 500, tb_30026: 450, tb_30027: 550,
+};
 /** 普通舖頭冇得賣、要去黑市買嘅材料（暫定） */
 export const BLACK_MARKET_MATERIALS: ReadonlySet<string> = new Set([M.罌粟花, M.毒蛇毒囊]);
 
@@ -46,7 +50,8 @@ export const CRAFT_TIERS: readonly { skill: readonly [number, number]; lv: numbe
 ];
 const TIER_NAMES = ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"];
 
-export const CRAFT_KINDS: readonly CraftKindDef[] = [
+type TieredKind = CraftKindDef & { kind: Exclude<CraftKind, "computer"> };
+const TIERED_KINDS: readonly TieredKind[] = [
     { kind: "medicine", name: "自製藥", skill: "pharmacy", tools: [T.試管, T.試杯], provisional: false },
     { kind: "hand", name: "自製手裝備", skill: "sewing", tools: [T.針線盒], provisional: false },
     { kind: "body", name: "自製衣服", skill: "sewing", tools: [T.針線盒], provisional: false },
@@ -61,9 +66,11 @@ export const CRAFT_KINDS: readonly CraftKindDef[] = [
     { kind: "food", name: "自製食物", skill: "cooking", tools: [T.電磁爐, T.煲], provisional: true },
     { kind: "poison", name: "自製有毒食物", skill: "cooking", tools: [T.電磁爐, T.煲], provisional: true },
 ];
+/** 原裝「電腦：可以以電腦零件裝成一套電腦」：冇分級，工具暫定用螺絲批 */
+export const CRAFT_KINDS: readonly CraftKindDef[] = [...TIERED_KINDS, { kind: "computer", name: "電腦", skill: "computer", tools: [T.螺絲批], provisional: true }];
 
 // 每行一級：材料(數量)
-const R: Record<CraftKind, string[]> = {
+const R: Record<Exclude<CraftKind, "computer">, string[]> = {
     medicine: [
         "薄荷1 藥粉3 罌粟花1", "藥粉3 罌粟花3 膠囊3", "藥粉5 罌粟花3 化學藥劑2", "天然植物5 松果2 罌粟花5", "香草5 清水1 藥粉5 膠囊3 罌粟花5",
         "葡萄糖3 蜂蜜2 清水1 藥粉5 罌粟花5", "香草3 薄荷3 罌粟花6 化學藥劑5 膠囊5", "天然植物3 蜂蜜1 清水4 化學藥劑3 罌粟花4",
@@ -145,7 +152,7 @@ const CHARM_ALL = [15, 18, 20, 24, 27, 30, 35, 40, 45, 50];    // 整體飾物�
 const GEAR_HEAVY = [5, 6, 8, 10, 12, 14, 16, 18, 20, 22];
 const WEAPON_HEAVY = [10, 12, 14, 16, 18, 20, 23, 26, 29, 32];
 
-const STYLE: Record<CraftKind, { style: number; cat: string }> = {
+const STYLE: Record<Exclude<CraftKind, "computer">, { style: number; cat: string }> = {
     medicine: { style: 1, cat: "回復" }, food: { style: 1, cat: "回復" }, poison: { style: 1, cat: "回復" },
     hand: { style: 2, cat: "手裝備" }, eye: { style: 3, cat: "眼裝備" }, body: { style: 4, cat: "身裝備" }, foot: { style: 5, cat: "腳裝備" },
     force: { style: 6, cat: "飾物" }, charm: { style: 6, cat: "飾物" },
@@ -156,7 +163,7 @@ const EFFECTS = new Map<string, CraftedEffect>();
 export const CRAFTED_ITEMS: OriginalItem[] = [];
 export const CRAFT_RECIPES: CraftRecipe[] = [];
 
-CRAFT_KINDS.forEach((k, ki) => R[k.kind].forEach((line, i) => {
+TIERED_KINDS.forEach((k, ki) => R[k.kind].forEach((line, i) => {
     const no = ki * 10 + i + 1;
     const t = CRAFT_TIERS[i];
     const id = `tb_${91000 + no}`;
@@ -194,6 +201,12 @@ CRAFT_KINDS.forEach((k, ki) => R[k.kind].forEach((line, i) => {
     CRAFTED_ITEMS.push(it);
     CRAFT_RECIPES.push({ no, kind: k.kind, tier: i + 1, skill: k.skill, skillMin: t.skill[0], skillMax: t.skill[1], mats, tools: k.tools, result: id, provisional: k.provisional });
 }));
+
+// 131：五件零件砌一部手提電腦（平過買）
+CRAFT_RECIPES.push({
+    no: 131, kind: "computer", tier: 1, skill: "computer", skillMin: 1, skillMax: 40,
+    mats: ["tb_30023", "tb_30024", "tb_30025", "tb_30026", "tb_30027"].map((id) => ({ id, n: 1 })), tools: [T.螺絲批], result: "tb_30021", provisional: true,
+});
 
 export const craftedEffect = (baseId: string | undefined | null): CraftedEffect | undefined => baseId ? EFFECTS.get(baseId) : undefined;
 export const craftRecipe = (no: unknown): CraftRecipe | undefined => CRAFT_RECIPES[Number(no) - 1];

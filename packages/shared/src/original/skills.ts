@@ -26,7 +26,7 @@ export const SKILLS: readonly SkillDef[] = [
     { id: "sewing", name: "縫紉", desc: "整手裝備、衫、鞋", learn: true },
     { id: "cooking", name: "廚藝", desc: "整食物", learn: false },
     { id: "pharmacy", name: "製藥", desc: "整藥", learn: true },
-    { id: "computer", name: "電腦", desc: "砌電腦", learn: true },
+    { id: "computer", name: "電腦", desc: "砌電腦、入侵股票行", learn: true },
     { id: "smith", name: "金工木工", desc: "整武器、眼鏡、飾物", learn: true },
     { id: "mechanic", name: "機械", desc: "整器械武器", learn: true },
     { id: "spirit", name: "神打", desc: "請神上身（未開放）", learn: false },

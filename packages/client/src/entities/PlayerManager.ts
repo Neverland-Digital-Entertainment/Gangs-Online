@@ -148,6 +148,7 @@ export class PlayerManager {
 
             delete this.playerEntities[sessionId];
             delete this.playerTargets[sessionId];
+            this.held.delete(sessionId);
         }
     }
 
@@ -159,6 +160,11 @@ export class PlayerManager {
     setRunning(sessionId: string, on: boolean): void {
         this.running[sessionId] = on;
     }
+
+    /** 喺車入面（VehicleSystem 管位置）：唔好行路 */
+    private held = new Set<string>();
+    hold(sessionId: string, on: boolean): void { if (on) this.held.add(sessionId); else this.held.delete(sessionId); }
+    isHeld(sessionId: string): boolean { return this.held.has(sessionId); }
 
     updateTarget(sessionId: string, x: number, z: number): void {
         if (this.playerTargets[sessionId]) {
@@ -234,7 +240,7 @@ export class PlayerManager {
             const entity = this.playerEntities[sessionId];
             const target = this.playerTargets[sessionId];
 
-            if (entity && target) {
+            if (entity && target && !this.held.has(sessionId)) {
                 const mesh = entity.mesh;
 
                 // Calculate direction vector

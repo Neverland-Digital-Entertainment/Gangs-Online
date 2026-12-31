@@ -1,5 +1,5 @@
 import { Schema, MapSchema, ArraySchema, type } from "@colyseus/schema";
-import { IEnemyData, ILootData, IItem, IQuestState, EntityType, ItemType, PlayerRole, NPCType, SkillBook, normaliseSkills } from "@gangs-online/shared";
+import { IEnemyData, ILootData, IItem, IQuestState, EntityType, ItemType, PlayerRole, NPCType, SkillBook, normaliseSkills, OwnedCar, StockBook } from "@gangs-online/shared";
 
 type StatName = "str" | "sta" | "sc" | "parry" | "force";
 
@@ -77,6 +77,11 @@ export class Player extends Schema {
     skills: SkillBook = normaliseSkills();    // 原裝十二項技能（唔同步去 client，有變先傳俾自己；存檔用）
     pill: { up: StatName; down: StatName; pct: number; until: number } | null = null;  // 自製藥：一項能力 +%、另一項 −%
     poison: { pct: number; until: number } | null = null;                              // 自製有毒食物
+    @type("string") driving: string = "";     // 揸緊嘅車（carSpec；空 = 冇揸車）
+    @type("string") riding: string = "";      // 坐緊邊個架車（司機 sessionId），或者 mtr／bus／taxi
+    @type("number") heading: number = 0;      // 車頭方向（同 client mesh.rotation.y 一樣）
+    garage: OwnedCar[] = [];                  // 原裝汽車：自己嘅車（唔同步去 client，存檔用）
+    stocks: StockBook = {};                   // 原裝股票：手上嘅股票（唔同步去 client，存檔用）
     safeBoxJson: string = "";                 // 原裝銀行保險箱（唔同步去 client，存檔用）
     buffs: { atk: number; def: number; atkUntil: number; defUntil: number } = { atk: 0, def: 0, atkUntil: 0, defUntil: 0 }; // 酒：短暫升攻／防（唔存檔）
     @type("number") arrests: number = 0;    // 警察拉咗幾多個通緝犯      // 善惡值 −9999 至 +9999（原裝；通緝另用 evilValue > 0）
@@ -171,6 +176,17 @@ export class DangerZone extends Schema {
     @type("number") until: number = 0; // 今輪禁區幾時完（毫秒時間戳）
 }
 
+/** 泊喺路邊嘅車（key = 車主 sessionId，每人最多一架） */
+export class ParkedCar extends Schema {
+    @type("string") uid: string = "";
+    @type("string") owner: string = "";
+    @type("string") ownerName: string = "";
+    @type("string") spec: string = "";
+    @type("number") x: number = 0;
+    @type("number") z: number = 0;
+    @type("number") heading: number = 0;
+}
+
 /**
  * Game State - 包含所有玩家、敵人和戰利品 (Phase 8)
  */
@@ -179,4 +195,5 @@ export class GameState extends Schema {
     @type({ map: Enemy }) enemies = new MapSchema<Enemy>();
     @type({ map: Loot }) lootItems = new MapSchema<Loot>();
     @type({ map: DangerZone }) dangerZones = new MapSchema<DangerZone>();
+    @type({ map: ParkedCar }) cars = new MapSchema<ParkedCar>();
 }

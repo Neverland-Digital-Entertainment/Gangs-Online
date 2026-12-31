@@ -9,11 +9,12 @@
  */
 import type { ShopId } from "./shops.js";
 
-export type FacilityKind = "bank" | "pawn" | "hospital" | "clubhouse" | "betting" | "police" | "fightclub" | "courier" | "temple" | "shop" | "informant" | "blackmarket" | "training";
+export type FacilityKind = "bank" | "pawn" | "hospital" | "clubhouse" | "betting" | "police" | "fightclub" | "courier" | "temple" | "shop" | "informant" | "blackmarket" | "training" | "mtr" | "bus" | "taxi" | "cardealer" | "carpark" | "garage";
 
 export interface FacilityDef {
     id: string; kind: FacilityKind; name: string; u: number; v: number;
     shop?: ShopId;          // 呢度賣嘢（商店、黑市、警署裝備部）
+    station?: string;       // 地鐵站名
     safeBox?: boolean;      // 有保險箱（銀行有，提款機冇）
 }
 
@@ -59,8 +60,25 @@ export const FACILITIES: FacilityDef[] = [
     { id: "shop_craft", kind: "shop", name: "工藝材料行", u: -134.6, v: 27, shop: "craft" },
     // 原裝職業介紹所：玩小遊戲學技能
     { id: "job_centre", kind: "training", name: "職業介紹所", u: -73, v: 30 },
+    // 電腦舖（手提電腦、Modem、零件）
+    { id: "shop_computer", kind: "shop", name: "電腦舖", u: 57.7, v: 106, shop: "computer" },
+    // 原裝交通：地鐵站（油麻地站北面出口、旺角站——真實出口再北少少，嗰邊未有場景）、巴士站、的士站
+    { id: "mtr_ymt", kind: "mtr", name: "地鐵油麻地站", u: 3, v: -180, station: "油麻地" },
+    { id: "mtr_mk", kind: "mtr", name: "地鐵旺角站", u: -0.3, v: 142, station: "旺角" },
+    { id: "bus_nathan", kind: "bus", name: "巴士站（彌敦道）", u: 3.2, v: -200 },
+    { id: "bus_shanghai", kind: "bus", name: "巴士站（上海街）", u: -133.8, v: 51 },
+    { id: "bus_syc", kind: "bus", name: "巴士站（西洋菜南街）", u: 57.9, v: 122 },
+    { id: "taxi_nathan", kind: "taxi", name: "的士站（彌敦道）", u: -0.2, v: 26 },
+    { id: "taxi_dundas", kind: "taxi", name: "的士站（登打士街）", u: 120, v: -57 },
+    { id: "taxi_portland", kind: "taxi", name: "的士站（砵蘭街）", u: -72.4, v: -96 },
+    // 原裝汽車：車行買賣、停車場取車泊車、車房改裝（上海街一帶現實都係車房多）
+    { id: "car_dealer", kind: "cardealer", name: "汽車行", u: -150, v: -101 },
+    { id: "car_garage", kind: "garage", name: "車房（改裝）", u: -130.6, v: -125 },
+    { id: "carpark_shanghai", kind: "carpark", name: "停車場（上海街）", u: -149.6, v: -43 },
+    { id: "carpark_portland", kind: "carpark", name: "停車場（砵蘭街）", u: -72.4, v: -6 },
+    { id: "carpark_dundas", kind: "carpark", name: "停車場（登打士街）", u: 64, v: -57.5 },
     { id: "observatory", kind: "informant", name: "天文台", u: -30, v: -58.5 },
     { id: "black_market", kind: "blackmarket", name: "黑市門口", u: -150.7, v: 53, shop: "blackmarket" },
 ];
 
-export const FACILITY_KIND_NAMES: Record<FacilityKind, string> = { bank: "銀行", pawn: "大押", hospital: "醫院", clubhouse: "會所大廈", betting: "博彩會", police: "警署", fightclub: "搏擊會", courier: "速遞公司", temple: "廟", shop: "商店", informant: "天文台", blackmarket: "黑市", training: "職業介紹所" };
+export const FACILITY_KIND_NAMES: Record<FacilityKind, string> = { bank: "銀行", pawn: "大押", hospital: "醫院", clubhouse: "會所大廈", betting: "博彩會", police: "警署", fightclub: "搏擊會", courier: "速遞公司", temple: "廟", shop: "商店", informant: "天文台", blackmarket: "黑市", training: "職業介紹所", mtr: "地鐵站", bus: "巴士站", taxi: "的士站", cardealer: "汽車行", carpark: "停車場", garage: "車房" };

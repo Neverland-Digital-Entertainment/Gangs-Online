@@ -258,7 +258,7 @@ export class TerritorySystem {
                 let minDist = Infinity;
                 if (g.kind === "active" && t.ownerGuildId) {
                     this.room.state.players.forEach((p) => {
-                        if (p.hp <= 0 || p.inPrison) return;
+                        if (p.hp <= 0 || p.inPrison || p.driving || p.riding) return;
                         if (p.guildId === t.ownerGuildId) return; // 唔打自己社團
                         if (!TerritorySystem.pointInPolygon(p.x, p.z, t.vertices)) return;
                         const d = Math.hypot(p.x - enemy.x, p.z - enemy.z);

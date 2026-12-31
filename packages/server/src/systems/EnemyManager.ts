@@ -128,7 +128,7 @@ export class EnemyManager {
         let minDistance = Infinity;
 
         this.players.forEach((player) => {
-            if (player.hp <= 0 || player.inPrison) return; // 跳過死亡同坐緊監嘅玩家
+            if (player.hp <= 0 || player.inPrison || player.driving || player.riding) return; // 喺車入面打唔到；跳過死亡同坐緊監嘅玩家
 
             const distance = this.calculateDistance(enemy, player);
             if (distance < minDistance) {
