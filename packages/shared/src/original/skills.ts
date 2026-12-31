@@ -29,7 +29,7 @@ export const SKILLS: readonly SkillDef[] = [
     { id: "computer", name: "電腦", desc: "砌電腦、入侵股票行", learn: true },
     { id: "smith", name: "金工木工", desc: "整武器、眼鏡、飾物", learn: true },
     { id: "mechanic", name: "機械", desc: "整器械武器", learn: true },
-    { id: "spirit", name: "神打", desc: "請神上身（未開放）", learn: false },
+    { id: "spirit", name: "神打", desc: "請神上身幫手打，等級越高越容易成功", learn: false },
 ];
 const DEF = new Map(SKILLS.map((s) => [s.id, s]));
 export const skillDef = (id: string | undefined | null): SkillDef | undefined => DEF.get(id as SkillId);

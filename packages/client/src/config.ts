@@ -81,15 +81,3 @@ export const sunConfig = {
     contrast: 1.3,
 };
 
-/**
- * 武器配置
- */
-export const weaponConfig = {
-    bat: {
-        height: 0.6,
-        diameter: 0.08,
-        color: "#8B4513",
-        emissiveColor: { r: 0.2, g: 0.1, b: 0.05 },
-    },
-};
-

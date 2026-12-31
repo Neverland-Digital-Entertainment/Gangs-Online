@@ -63,7 +63,7 @@ export function canCarry(p: Player, baseId: string | undefined): string | null {
 
 /** 裝備加成：武器 → WEA_*；其他位 → EQ_*（原裝公式分開計） */
 export function equipmentBonus(p: Player) {
-    const b = { weaAtk: 0, weaDef: 0, weaSc: 0, weaParry: 0, weaForce: 0, eqAtk: 0, eqDef: 0, eqSc: 0, eqParry: 0, eqForce: 0, gunResist: 0 };
+    const b = { weaAtk: 0, weaDef: 0, weaSc: 0, weaParry: 0, weaForce: 0, eqAtk: 0, eqDef: 0, eqSc: 0, eqParry: 0, eqForce: 0, gunResist: 0, godResist: 0 };
     p.equipment.forEach((it, slot) => {
         const d = originalItem(it?.baseId);
         if (!d) return;
@@ -72,6 +72,7 @@ export function equipmentBonus(p: Player) {
         } else {
             b.eqAtk += d.atk ?? 0; b.eqDef += d.def ?? 0; b.eqSc += d.sc ?? 0; b.eqParry += d.parry ?? 0; b.eqForce += d.force ?? 0;
             b.gunResist += d.gun ?? 0; // 避彈衣（負數）
+            b.godResist += d.god ?? 0; // 八掛（負數）
         }
     });
     return b;

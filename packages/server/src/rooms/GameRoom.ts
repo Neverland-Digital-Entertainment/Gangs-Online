@@ -1,6 +1,6 @@
 import { Room, Client } from "colyseus";
 import { GameState, Player, Item, Enemy } from "./schema/GameState";
-import { IPlayerInput, GAME_CONSTANTS, EntityType, getRankTitle, IQuestDef, ChatMessageType, IChatMessage, EVIL_VALUE_CONSTANTS, IPurchaseRequest, IPurchaseResponse, DEATH_CONSTANTS, RUN_SECONDS, normaliseSkills, PROFESSION_RULES, attackRangeOf, loadedAmmo, COMBAT_LEASH } from "@gangs-online/shared";
+import { AttackResult, IPlayerInput, GAME_CONSTANTS, EntityType, getRankTitle, IQuestDef, ChatMessageType, IChatMessage, EVIL_VALUE_CONSTANTS, IPurchaseRequest, IPurchaseResponse, DEATH_CONSTANTS, RUN_SECONDS, normaliseSkills, PROFESSION_RULES, attackRangeOf, loadedAmmo, COMBAT_LEASH } from "@gangs-online/shared";
 import { EnemyManager } from "../systems/EnemyManager";
 import { ProgressionSystem } from "../systems/ProgressionSystem";
 import { LootSystem } from "../systems/LootSystem"; // Phase 8
@@ -20,7 +20,7 @@ import { EvilValueSystem } from "../systems/EvilValueSystem"; // Phase 14
 import { PrisonSystem } from "../systems/PrisonSystem"; // Phase 14
 import { coreSystems } from "../systems/CoreSystemsExtension"; // Phase 21: 武器升級/社團/地盤/組隊
 import { initOriginalStats, migrateToOriginal, gainExp, gainFightExp, setFightExpHook, expForKill, allocateStat, combatText,
-    playerHitsPlayer, playerHitsEnemy, enemyHitsPlayer } from "../systems/OriginalCombat"; // 原裝戰鬥同成長
+    playerHitsPlayer, playerHitsEnemy, enemyHitsPlayer, specialHitsPlayer, specialHitsEnemy } from "../systems/OriginalCombat"; // 原裝戰鬥同成長
 import { equipItem, unequipItem, useOriginalItem, canCarry, cloneItem, makeOriginalItemById } from "../systems/OriginalItems"; // 原裝物品同裝備
 import { onPlayerKill, onNpcKill, PoliceDispatch, becomeSocietyMember, leaveSocietyToCitizen } from "../systems/OriginalLaw"; // 原裝善惡值、通緝、警察出動
 import { DangerZoneSystem } from "../systems/OriginalDangerZones"; // 原裝禁區
@@ -36,6 +36,7 @@ import { OriginalQuestSystem } from "../systems/OriginalQuests"; // 原裝任務
 import { AmbientNpcSystem } from "../systems/OriginalAmbient"; // 原裝街頭 32 市民 + 32 古惑仔
 import { DownlineSystem } from "../systems/OriginalDownline"; // 原裝傳銷（手下）
 import { SkillsSystem } from "../systems/OriginalSkills"; // 原裝十二項技能、合成、小遊戲
+import { SpecialsSystem, Foe } from "../systems/OriginalSpecials"; // 原裝特技、神打、武館弟子
 import { StocksSystem, market } from "../systems/OriginalStocks"; // 原裝股票、入侵
 import { VehiclesSystem } from "../systems/OriginalVehicles"; // 原裝汽車
 import { TransportSystem } from "../systems/OriginalTransport"; // 原裝地鐵、巴士、的士
@@ -50,7 +51,7 @@ const NOT_IN_CAR = new Set([
     "craft", "trainStart", "shopBuy", "blackMarketCode", "blackMarketEnter", "safeBox", "safeDeposit", "safeWithdraw", "tradeRequest", "tradeRespond",
     "clubhouseEnter", "clubhouseRent", "clubhouseDeployGuard", "fightClubJoin", "courierAccept", "sicBo", "fishPrawnCrab", "fortuneDraw", "frisk",
     "prisonBail", "prisonRelease", "protectionCollect", "bountyIssue", "bountyTake", "guardDeploy", "warJoin", "warAssault", "warRevive",
-    "carBuy", "carSell", "carTune", "carLook", "ride", "hackStart",
+    "carBuy", "carSell", "carTune", "carLook", "ride", "hackStart", "special", "moveLearn", "spiritPray",
 ]);
 
 export class GameRoom extends Room<GameState> {
@@ -72,6 +73,7 @@ export class GameRoom extends Room<GameState> {
     private ambient!: AmbientNpcSystem;
     private downline!: DownlineSystem;
     private skills!: SkillsSystem;
+    private specials!: SpecialsSystem;
     private stocks!: StocksSystem;
     private vehicles!: VehiclesSystem;
     private transport!: TransportSystem;
@@ -148,6 +150,22 @@ export class GameRoom extends Room<GameState> {
             delay: (fn, ms) => { this.clock.setTimeout(fn, ms); },
         });
         this.clock.setInterval(() => this.skills.tick(), 1000);
+        // 原裝特技、神打、武館弟子
+        this.specials = new SpecialsSystem({
+            players: this.state.players, enemies: this.state.enemies,
+            clientOf: (sid) => this.clients.find((c) => c.sessionId === sid),
+            broadcast: (type, msg) => this.broadcast(type, msg),
+            delay: (fn, ms) => { this.clock.setTimeout(fn, ms); },
+            gain: (p, id, n) => this.skills.gain(p, id, n),
+            strike: (p, f, power, n) => {
+                if (f.kind === "player") this.dealDamage(p, f.p, specialHitsPlayer(p, f.p, power, n));
+                else this.resolveEnemyHit(p, f.e, specialHitsEnemy(p, f.e, power, n));
+            },
+            fire: (p, targetId) => this.fireRound(p, targetId),
+            foes: (p) => this.foesAround(p),
+        });
+        this.specials.spawnDisciples();
+        this.clock.setInterval(() => this.specials.tick(), 1000);
         // 原裝股票、入侵
         void market.load();
         this.stocks = new StocksSystem({
@@ -386,6 +404,13 @@ export class GameRoom extends Room<GameState> {
         train("trainAnswer", (p, i) => this.skills.trainAnswer(p, i?.answer));
         train("trainQuit", (p) => this.skills.trainQuit(p));
 
+        // ===== 原裝特技、神打 =====
+        this.onMessage("specials", (client) => { const p = this.state.players.get(client.sessionId); if (p) this.specials.send(p); });
+        econ("special", (p, i) => this.specials.use(p, i?.id));
+        econ("moveLearn", (p, i) => this.specials.learn(p, i?.id));
+        train("moveSlot", (p, i) => this.specials.setSlot(p, i?.slot, i?.id));
+        econ("spiritPray", (p, i) => this.specials.pray(p, i?.id, (idx) => coreSystems.weaponEnhance.onInventoryRemoved(p, idx)));
+
         // ===== 原裝股票、入侵 =====
         train("stockList", (p) => this.stocks.list(p));
         econ("stockBuy", (p, i) => this.stocks.trade(p, true, i?.id, i?.lots));
@@ -446,6 +471,8 @@ export class GameRoom extends Room<GameState> {
             });
             // 測試：清走入侵冷卻
             this.onMessage("testHackReady", (client) => { const p = this.state.players.get(client.sessionId); if (p) this.stocks.resetCooldown(p); });
+            // 測試：直接學特技、儲滿特技棒
+            this.onMessage("testSpecial", (client, i: any) => { const p = this.state.players.get(client.sessionId); if (p) this.specials.testSet(p, i); });
             // 測試：直接設定技能等級
             this.onMessage("testSkill", (client, i: { id: string; lv: number }) => {
                 const player = this.state.players.get(client.sessionId);
@@ -1272,7 +1299,7 @@ export class GameRoom extends Room<GameState> {
                         if (d > COMBAT_LEASH) {
                             player.inCombatWith = "";
                             if (target.inCombatWith === player.sessionId) target.inCombatWith = "";
-                        } else if (d <= attackRangeOf(player) + RANGE_GRACE) {
+                        } else if (d <= attackRangeOf(player) + RANGE_GRACE && !this.specials.isBusy(player)) { // 出緊特技唔打普通攻擊
                             this.dealDamage(player, target);
                         }
                     }
@@ -1291,12 +1318,12 @@ export class GameRoom extends Room<GameState> {
                         this.clients.find((c) => c.sessionId === player.sessionId)?.send("notification", `離開咗 ${enemy.name}，停手`);
                         return;
                     }
-                    if (d <= attackRangeOf(player) + RANGE_GRACE && this.strikeEnemy(player, enemy)) return; // 打死咗
+                    if (d <= attackRangeOf(player) + RANGE_GRACE && !this.specials.isBusy(player) && this.strikeEnemy(player, enemy)) return; // 打死咗
                     // 敵人反擊（原裝公式）；市民唔還手，敵人要埋到身先打到
                     if (enemy.npcType === "citizen" || d > GAME_CONSTANTS.ATTACK_RANGE + RANGE_GRACE) return;
                     const back = enemyHitsPlayer(enemy, player);
                     player.hp = Math.max(0, player.hp - back.damage);
-                    this.broadcast("combatText", { targetId: player.sessionId, text: combatText(back) });
+                    this.broadcast("combatText", { targetId: player.sessionId, text: combatText(back), from: enemy.id });
                     if (player.hp <= 0) {
                         console.log(`💀 Player ${player.name} was killed by ${enemy.name}`);
                         this.handlePlayerDeath(player);
@@ -1395,10 +1422,32 @@ export class GameRoom extends Room<GameState> {
         if (now - (this.lastStrike.get(player.sessionId) ?? 0) < 500) return false;
         this.lastStrike.set(player.sessionId, now);
 
-        const res = playerHitsEnemy(player, enemy);
-        if (res.hit) this.skills.onHit(player);
+        const dead = this.resolveEnemyHit(player, enemy, playerHitsEnemy(player, enemy));
         this.fireRound(player, enemy.id);
-        this.broadcast("combatText", { targetId: enemy.id, text: combatText(res) });
+        return dead;
+    }
+
+    /** 群攻特技可以連帶打埋嘅人：身邊嘅敵人、對住我打緊嘅玩家、社團戰對手（市民、警察、路人唔會掃到） */
+    private foesAround(p: Player): Foe[] {
+        const out: Foe[] = [];
+        this.state.enemies.forEach((e, id) => {
+            if (e.type !== "enemy" || e.hp <= 0) return;
+            if (coreSystems.isGuard(id) && coreSystems.canAttackGuard(p, id)) return;
+            out.push({ kind: "enemy", e });
+        });
+        const war = this.wars.fightingWarOf(p);
+        this.state.players.forEach((t) => {
+            if (t === p || t.hp <= 0 || t.inPrison || this.vehicles.inCar(t)) return;
+            const rival = !!war && this.wars.fightingWarOf(t) === war && t.guildId !== p.guildId;
+            if (t.inCombatWith === p.sessionId || rival) out.push({ kind: "player", p: t });
+        });
+        return out;
+    }
+
+    /** 打中（或者打唔中）敵人一下之後嘅結算；回傳有冇打死 */
+    private resolveEnemyHit(player: Player, enemy: Enemy, res: AttackResult): boolean {
+        if (res.hit) this.skills.onHit(player);
+        this.broadcast("combatText", { targetId: enemy.id, text: combatText(res), from: player.sessionId });
         console.log(`🗡️ ${player.name} hits ${enemy.name}: ${combatText(res)} HP: ${enemy.hp}/${enemy.maxHp}`);
         if (!(res.damage > 0 && this.enemyManager.takeDamage(enemy.id, res.damage))) return false;
         this.onEnemyKilled(player, enemy);
@@ -1450,6 +1499,7 @@ export class GameRoom extends Room<GameState> {
             this.questBlueprintManager.updateKillProgress(client, player, enemyId, npcService.getInstance(enemyId)?.templateId);
         }
         this.enemyManager.removeEnemy(enemyId);
+        if (this.specials.isDisciple(enemyId)) this.specials.onDiscipleKilled(enemyId);
         // 1 分鐘後重生街頭混混（測試敵人、街頭 NPC、市民、警察唔喺呢度重生）
         if (enemyId.startsWith("mob_thug_") && !enemyId.startsWith("mob_thug_test_") && !enemyId.startsWith("mob_thug_amb_")) {
             this.clock.setTimeout(() => this.enemyManager.spawnEnemy(), 60000);
@@ -1484,12 +1534,12 @@ export class GameRoom extends Room<GameState> {
     /**
      * 造成傷害（玩家對玩家）。死亡由 handlePlayerDeath 統一處理。
      */
-    dealDamage(attacker: Player, target: Player) {
-        const res = playerHitsPlayer(attacker, target);
+    dealDamage(attacker: Player, target: Player, special?: AttackResult) {
+        const res = special ?? playerHitsPlayer(attacker, target);
         if (res.hit) this.skills.onHit(attacker);
-        this.fireRound(attacker, target.sessionId);
+        if (!special) this.fireRound(attacker, target.sessionId); // 特技自己計子彈
         target.hp = Math.max(0, target.hp - res.damage);
-        this.broadcast("combatText", { targetId: target.sessionId, text: combatText(res) });
+        this.broadcast("combatText", { targetId: target.sessionId, text: combatText(res), from: attacker.sessionId });
         console.log(`${attacker.name} → ${target.name}: ${combatText(res)} HP: ${target.hp}/${target.maxHp}`);
 
         if (target.hp <= 0) {
@@ -1574,6 +1624,7 @@ export class GameRoom extends Room<GameState> {
         player.hp = 0;
         player.inCombatWith = "";
         player.inCombatWithEnemy = "";
+        this.specials?.endSpirit(player); // 即刻送監獄會補返血，等 tick 就睇唔到佢死過
         const client = this.clients.find((c) => c.sessionId === player.sessionId);
 
         if (this.evilValueSystem.isWanted(player)) {
@@ -1889,6 +1940,7 @@ export class GameRoom extends Room<GameState> {
         this.jobs?.onLeave(client.sessionId);
         this.shops.onLeave(client.sessionId);
         this.skills.onLeave(client.sessionId);
+        this.specials.onLeave(client.sessionId);
         this.stocks.onLeave(client.sessionId);
         if (leavingPlayer) this.vehicles.onLeave(leavingPlayer);
         this.lastStrike.delete(client.sessionId);

@@ -281,7 +281,7 @@ export class TerritorySystem {
                         this.lastAttackAt.set(enemy.id, now);
                         const res = enemyHitsPlayer(enemy, tp);
                         tp.hp = Math.max(0, tp.hp - res.damage);
-                        this.room.broadcast("combatText", { targetId: tp.sessionId, text: combatText(res) });
+                        this.room.broadcast("combatText", { targetId: tp.sessionId, text: combatText(res), from: enemy.id });
                     }
                     return;
                 }

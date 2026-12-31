@@ -10,7 +10,7 @@ import { Player, Enemy } from "../rooms/schema/GameState";
 import {
     CombatStats, AttackResult, ORIGINAL_MODELS, ORIGINAL_RULES,
     rollAttack, standardStats, maxHpForLevel, startingMaxVp, vpGainOnLevel, expToLevelUp, killExp,
-    isRanged, isFirearm, loadedAmmo, skillAttackPct,
+    isRanged, isFirearm, loadedAmmo, skillAttackPct, spiritDef, rollSpecial,
 } from "@gangs-online/shared";
 import { equipmentBonus } from "./OriginalItems";
 
@@ -37,6 +37,14 @@ export function playerStats(p: Player): CombatStats {
     }
     // 原裝武器技能：等級越高攻擊力越強
     s.atkPct = skillAttackPct(p.skills, activeWeaponId(p));
+    // 原裝神打：神靈上身
+    const god = spiritDef(p.spirit);
+    if (god) {
+        s.possessed = true;
+        s.atkPct += god.atk;
+        s.defPct = god.def;
+        s.parry *= 1 + god.parry / 100;
+    }
     // 原裝鎗、弩：攻擊力要計子彈；冇子彈就當赤手空拳
     if (isRanged(weapon?.baseId)) {
         const ammo = loadedAmmo(p);
@@ -63,6 +71,9 @@ export function enemyStats(e: Enemy): CombatStats {
 
 export const playerHitsPlayer = (a: Player, d: Player): AttackResult => rollAttack(playerStats(a), playerStats(d));
 export const playerHitsEnemy = (a: Player, e: Enemy): AttackResult => rollAttack(playerStats(a), enemyStats(e));
+/** 特技其中一下（shared/original/moves.ts） */
+export const specialHitsPlayer = (a: Player, d: Player, power: number, n: number): AttackResult => rollSpecial(playerStats(a), playerStats(d), power, n);
+export const specialHitsEnemy = (a: Player, e: Enemy, power: number, n: number): AttackResult => rollSpecial(playerStats(a), enemyStats(e), power, n);
 export const enemyHitsPlayer = (e: Enemy, d: Player): AttackResult => rollAttack(enemyStats(e), playerStats(d));
 
 /** 新角色：用 Model.2GC 模板嘅起始屬性同能力點數 */

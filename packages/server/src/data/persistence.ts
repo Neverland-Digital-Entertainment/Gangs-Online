@@ -3,7 +3,7 @@
  * 負責玩家資料的儲存和載入
  */
 import { Player, Item, Quest } from "../rooms/schema/GameState";
-import { IQuestDef, WEAPON_ENHANCE_CONFIG, normaliseSkills, normaliseGarage, normaliseStocks } from "@gangs-online/shared";
+import { IQuestDef, WEAPON_ENHANCE_CONFIG, normaliseSkills, normaliseMoves, normaliseGarage, normaliseStocks } from "@gangs-online/shared";
 import { getFirestore, getFieldValue, isFirebaseInitialized } from "../services/FirebaseService";
 import { guildService } from "../services/GuildService";
 
@@ -89,6 +89,7 @@ export const savePlayer = async (player: Player, firebaseUid: string): Promise<b
         origQuestsDone: player.origQuestsDone,
         safeBoxJson: player.safeBoxJson,
         skills: player.skills,
+        moves: player.moves,
         garage: player.garage,
         stocks: player.stocks,
         equipment,
@@ -166,6 +167,7 @@ export const loadPlayer = async (
             player.origQuestsDone = saved.origQuestsDone ?? "";
             player.safeBoxJson = saved.safeBoxJson ?? "";
             player.skills = normaliseSkills(saved.skills);
+            player.moves = normaliseMoves(saved.moves);
             player.garage = normaliseGarage(saved.garage);
             player.stocks = normaliseStocks(saved.stocks);
             // 原裝裝備位

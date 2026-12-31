@@ -8,14 +8,16 @@
  * Gangs Online 場景用真實地圖，所以設施擺喺出生點附近驗證過嘅行人路（街道座標 u, v）同廣華醫院。
  */
 import type { ShopId } from "./shops.js";
+import type { DojoMaster } from "./moves.js";
 
-export type FacilityKind = "bank" | "pawn" | "hospital" | "clubhouse" | "betting" | "police" | "fightclub" | "courier" | "temple" | "shop" | "informant" | "blackmarket" | "training" | "mtr" | "bus" | "taxi" | "cardealer" | "carpark" | "garage";
+export type FacilityKind = "bank" | "pawn" | "hospital" | "clubhouse" | "betting" | "police" | "fightclub" | "courier" | "temple" | "shop" | "informant" | "blackmarket" | "training" | "mtr" | "bus" | "taxi" | "cardealer" | "carpark" | "garage" | "dojo";
 
 export interface FacilityDef {
     id: string; kind: FacilityKind; name: string; u: number; v: number;
     shop?: ShopId;          // 呢度賣嘢（商店、黑市、警署裝備部）
     station?: string;       // 地鐵站名
     safeBox?: boolean;      // 有保險箱（銀行有，提款機冇）
+    master?: DojoMaster;    // 武館：邊位師傅
 }
 
 export const ECONOMY_RULES = {
@@ -47,7 +49,7 @@ export const FACILITIES: FacilityDef[] = [
     { id: "fight_club", kind: "fightclub", name: "搏擊會", u: -38, v: -166 },
     { id: "courier_office", kind: "courier", name: "速遞公司", u: -74, v: -66 },
     // 原裝求簽：東邊橫街空地（射線掃過，半徑 6 米係街面）
-    { id: "temple", kind: "temple", name: "廟（求簽）", u: 110, v: 38 },
+    { id: "temple", kind: "temple", name: "廟（求簽、神打用品）", u: 110, v: 38, shop: "temple" },
     // 原裝商店、黑市：全部喺街頭 NPC 嘅行人路線上面（gen_ambient_lanes.py 驗證過行得通），避開禁區、地盤、戰場、其他設施、任務位
     { id: "shop_hardware", kind: "shop", name: "五金舖", u: 0.9, v: -6, shop: "hardware" },
     { id: "shop_grocery", kind: "shop", name: "雜貨店", u: 28, v: -58.1, shop: "grocery" },
@@ -77,8 +79,13 @@ export const FACILITIES: FacilityDef[] = [
     { id: "carpark_shanghai", kind: "carpark", name: "停車場（上海街）", u: -149.6, v: -43 },
     { id: "carpark_portland", kind: "carpark", name: "停車場（砵蘭街）", u: -72.4, v: -6 },
     { id: "carpark_dundas", kind: "carpark", name: "停車場（登打士街）", u: 64, v: -57.5 },
+    // 原裝武館、教特技嘅師傅：唔同武器系搵唔同師傅（位置喺行人路線上面，避開禁區、地盤、戰場、其他設施、任務位）
+    { id: "dojo_fist", kind: "dojo", name: "武館（格鬥）", u: -100, v: -162.4, master: "fist" },
+    { id: "dojo_blade", kind: "dojo", name: "武館（刀棒）", u: -135.8, v: 119, master: "blade" },
+    { id: "dojo_heavy", kind: "dojo", name: "武館（雙手武器）", u: 116, v: 92, master: "heavy" },
+    { id: "dojo_gun", kind: "dojo", name: "練靶場", u: -23.2, v: -188, master: "gun" },
     { id: "observatory", kind: "informant", name: "天文台", u: -30, v: -58.5 },
     { id: "black_market", kind: "blackmarket", name: "黑市門口", u: -150.7, v: 53, shop: "blackmarket" },
 ];
 
-export const FACILITY_KIND_NAMES: Record<FacilityKind, string> = { bank: "銀行", pawn: "大押", hospital: "醫院", clubhouse: "會所大廈", betting: "博彩會", police: "警署", fightclub: "搏擊會", courier: "速遞公司", temple: "廟", shop: "商店", informant: "天文台", blackmarket: "黑市", training: "職業介紹所", mtr: "地鐵站", bus: "巴士站", taxi: "的士站", cardealer: "汽車行", carpark: "停車場", garage: "車房" };
+export const FACILITY_KIND_NAMES: Record<FacilityKind, string> = { bank: "銀行", pawn: "大押", hospital: "醫院", clubhouse: "會所大廈", betting: "博彩會", police: "警署", fightclub: "搏擊會", courier: "速遞公司", temple: "廟", shop: "商店", informant: "天文台", blackmarket: "黑市", training: "職業介紹所", mtr: "地鐵站", bus: "巴士站", taxi: "的士站", cardealer: "汽車行", carpark: "停車場", garage: "車房", dojo: "武館" };

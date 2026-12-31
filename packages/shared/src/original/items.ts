@@ -8,6 +8,7 @@ import { ORIGINAL_ITEMS, OriginalItem } from "./data.js";
 import { ORIGINAL_NAMES } from "./names.js";
 import { COMPUTER_PRICES, CRAFTED_ITEMS, MATERIAL_PRICES } from "./crafted.js";
 import { EXTRA_ITEMS } from "./extraItems.js";
+import { SPIRIT_PRICES } from "./spirit.js";
 
 // 有《古惑仔》授權名嘅物品改名（docs/original-names.csv 嘅 item_<id> 行）
 for (const it of ORIGINAL_ITEMS) {
@@ -37,6 +38,8 @@ const SLOT_BY_STYLE: Record<number, EquipSlot> = { 2: "hand", 3: "eye", 4: "body
 
 // 合成材料、工具原裝冇寫價錢 → 補暫定價
 for (const it of ORIGINAL_ITEMS) if (!it.price) it.price = MATERIAL_PRICES[it.id] ?? COMPUTER_PRICES[it.id] ?? it.price;
+
+for (const it of [...ORIGINAL_ITEMS, ...EXTRA_ITEMS]) if (!it.price && SPIRIT_PRICES[it.id]) it.price = SPIRIT_PRICES[it.id];
 
 // 自製品、後期任務道具唔入 ORIGINAL_ITEMS（商店、戰利品唔會出現），但係查得到
 const BY_ID = new Map([...ORIGINAL_ITEMS, ...EXTRA_ITEMS, ...CRAFTED_ITEMS].map((i) => [i.id, i]));

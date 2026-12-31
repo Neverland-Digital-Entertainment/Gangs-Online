@@ -15,6 +15,7 @@ import {
     TRAIN_SKILLS, TrainSkill, skillDef,
 } from "@gangs-online/shared";
 import { skillStore, groupBag } from "./skillStore";
+import { OriginalSpecialsUI } from "./OriginalSpecialsUI";
 import { OriginalTrainingUI } from "./OriginalTrainingUI";
 import { OriginalTransportUI } from "./OriginalTransportUI";
 import { OriginalCarPanels } from "./OriginalCarPanels";
@@ -48,6 +49,7 @@ const COLORS: Record<string, BABYLON.Color3> = {
     cardealer: new BABYLON.Color3(0.35, 0.6, 1),
     carpark: new BABYLON.Color3(0.25, 0.45, 0.95),
     garage: new BABYLON.Color3(0.55, 0.6, 0.7),
+    dojo: new BABYLON.Color3(0.95, 0.4, 0.15),
 };
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 
@@ -87,7 +89,7 @@ export class OriginalEconomyUI {
     private transport: OriginalTransportUI;
     private cars: OriginalCarPanels;
 
-    constructor(private room: Room, scene: BABYLON.Scene, private myPos: () => BABYLON.Vector3 | null, private vehicles: VehicleSystem) {
+    constructor(private room: Room, scene: BABYLON.Scene, private myPos: () => BABYLON.Vector3 | null, private vehicles: VehicleSystem, private specials: OriginalSpecialsUI) {
         this.training = new OriginalTrainingUI(room);
         this.transport = new OriginalTransportUI(room);
         this.cars = new OriginalCarPanels(room, vehicles.builder, myPos, () => { if (["cardealer", "carpark", "garage"].includes(this.current?.kind ?? "")) this.renderFacility(true); });
@@ -96,7 +98,7 @@ export class OriginalEconomyUI {
         this.panel.addEventListener("pointerdown", () => { this.pressing = true; });
         window.addEventListener("pointerup", () => window.setTimeout(() => { this.pressing = false; }, 0));
         window.addEventListener("pointercancel", () => { this.pressing = false; });
-        this.hint = this.div(`display:none;position:fixed;bottom:90px;left:50%;transform:translateX(-50%);
+        this.hint = this.div(`display:none;position:fixed;bottom:max(90px, calc(var(--hotbar, 0px) + 8px));left:50%;transform:translateX(-50%);
             background:rgba(0,0,0,0.75);color:#FFD700;padding:6px 14px;border-radius:6px;z-index:910;
             font-family:"Microsoft JhengHei",sans-serif;font-size:14px;cursor:pointer;`);
         this.hint.onclick = () => this.toggleFacility(); // 手機冇 E 掣，㩒提示就得
@@ -323,15 +325,25 @@ export class OriginalEconomyUI {
             this.bind("fc", () => this.room.send("fightClubJoin"));
         } else if (f.kind === "courier") {
             this.renderCourier(f);
+        } else if (f.kind === "dojo") {
+            const key = f.id + this.specials.dojoKey(p);
+            if (key === this.shopKey && !force) return;
+            this.shopKey = key;
+            const top = this.panel.scrollTop;
+            this.panel.innerHTML = this.header(f.name) + this.specials.dojoHtml(p, f.master!);
+            this.panel.scrollTop = top;
+            this.specials.bindDojo(this.panel);
         } else if (f.kind === "temple") {
             const lot = this.fortune;
             this.panel.innerHTML = this.header(f.name) + `<div>求簽：香油錢 $${FORTUNE_RULES.PRICE}，每日一次</div>
-                <div style="margin:6px 0;"><button data-a="draw" style="${BTN}">求簽</button></div>` +
+                <div style="margin:6px 0;"><button data-a="draw" style="${BTN}">求簽</button><button data-a="gear" style="${BTN_DARK}">廟祝：買香燭、符水、神像</button></div>
+                <div style="color:#888;font-size:11px;">神打要香燭、符水同神靈嘅像；買齊喺技能頁「特技（X）」請神</div>` +
                 (lot ? `<div style="border:1px solid #844;border-radius:6px;padding:8px;margin-top:6px;">
                     <div><b>第${esc(lot.name)}籤</b>　<span style="color:${lot.level.startsWith("上") ? "#6f6" : lot.level.startsWith("下") ? "#f66" : "#FFD700"}">${esc(lot.level)}</span></div>
                     <div style="margin-top:4px;line-height:1.7;">${esc(lot.poem).split(" ").join("<br>")}</div>
                     ${lot.info ? `<div style="margin-top:4px;color:#aaa;">${esc(lot.info)}</div>` : ""}</div>` : "");
             this.bind("draw", () => this.room.send("fortuneDraw"));
+            this.bind("gear", () => { this.shopView = true; this.shopKey = ""; this.renderFacility(true); });
         } else if (f.kind === "bank") {
             this.panel.innerHTML = this.header(f.name) + `
                 <div>現金 <b>$${p.money}</b>　存款 <b>$${p.bank ?? 0}</b></div>

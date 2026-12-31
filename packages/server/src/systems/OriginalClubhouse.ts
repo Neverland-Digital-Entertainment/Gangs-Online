@@ -197,7 +197,7 @@ export class ClubhouseSystem {
                 this.lastAttackAt.set(e.id, now);
                 const res = enemyHitsPlayer(e, tp);
                 tp.hp = Math.max(0, tp.hp - res.damage);
-                this.broadcast("combatText", { targetId: tp.sessionId, text: combatText(res) });
+                this.broadcast("combatText", { targetId: tp.sessionId, text: combatText(res), from: e.id });
             });
         });
     }

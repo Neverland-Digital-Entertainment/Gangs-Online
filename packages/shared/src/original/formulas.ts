@@ -32,7 +32,10 @@ export interface CombatStats {
     level: number;
     str: number; sta: number; sc: number; parry: number; force: number;
     weaAtk?: number; weaDef?: number; weaSc?: number; weaParry?: number; weaForce?: number;
-    atkPct?: number;            // 真子彈：攻擊力 +%
+    atkPct?: number;            // 真子彈、武器技能、神打：攻擊力 +%
+    defPct?: number;            // 神打：防守力 +%
+    possessed?: boolean;        // 神打上身緊（對方八掛有效）
+    godResist?: number;         // 八掛：神打攻擊 −%（原裝表係負數）
     firearm?: boolean;          // 用緊火器（對方避彈衣有效）
     gunResist?: number;         // 避彈衣：鎗械傷害 −%（原裝表係負數）
     eqAtk?: number; eqDef?: number; eqSc?: number; eqParry?: number; eqForce?: number;
@@ -66,7 +69,7 @@ export function attackPower(s: CombatStats): number {
 
 /** 防守力（隱藏）DEF2 = (耐力×1.2 + 武器防守/1.5 + 裝備防守×1.5 + 等級) / 1.5 */
 export function defencePower(s: CombatStats): number {
-    return (s.sta * 1.2 + (s.weaDef ?? 0) / 1.5 + (s.eqDef ?? 0) * 1.5 + s.level) / 1.5;
+    return (s.sta * 1.2 + (s.weaDef ?? 0) / 1.5 + (s.eqDef ?? 0) * 1.5 + s.level) / 1.5 * (1 + (s.defPct ?? 0) / 100);
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -85,10 +88,12 @@ export function critChance(a: CombatStats, d: CombatStats): number {
     return clamp((fa - fd + 10 + d.level * 1.9 - a.level * 1.9) / 100, ORIGINAL_RULES.CRIT_MIN, ORIGINAL_RULES.CRIT_MAX);
 }
 
-/** 基本傷害 DMG = ((攻方 ATK2×0.3) − (守方 DEF2×0.1) + 攻方等級×1.7) × 1.7（最少 1） */
-export function baseDamage(a: CombatStats, d: CombatStats): number {
-    const dmg = (attackPower(a) * 0.3 - defencePower(d) * 0.1 + a.level * 1.7) * 1.7;
-    return Math.max(1, a.firearm ? dmg * (1 + (d.gunResist ?? 0) / 100) : dmg);
+/** 基本傷害 DMG = ((攻方 ATK2×0.3) − (守方 DEF2×0.1) + 攻方等級×1.7) × 1.7 + Special Attack（最少 1） */
+export function baseDamage(a: CombatStats, d: CombatStats, special = 0): number {
+    let dmg = Math.max(1, (attackPower(a) * 0.3 - defencePower(d) * 0.1 + a.level * 1.7) * 1.7) + special;
+    if (a.firearm) dmg *= 1 + (d.gunResist ?? 0) / 100;
+    if (a.possessed) dmg *= 1 + (d.godResist ?? 0) / 100;
+    return Math.max(1, dmg);
 }
 
 export interface AttackResult { hit: boolean; crit: boolean; damage: number; }

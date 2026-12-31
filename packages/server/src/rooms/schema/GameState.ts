@@ -1,5 +1,5 @@
 import { Schema, MapSchema, ArraySchema, type } from "@colyseus/schema";
-import { IEnemyData, ILootData, IItem, IQuestState, EntityType, ItemType, PlayerRole, NPCType, SkillBook, normaliseSkills, OwnedCar, StockBook } from "@gangs-online/shared";
+import { IEnemyData, ILootData, IItem, IQuestState, EntityType, ItemType, PlayerRole, NPCType, SkillBook, normaliseSkills, MoveBook, normaliseMoves, OwnedCar, StockBook } from "@gangs-online/shared";
 
 type StatName = "str" | "sta" | "sc" | "parry" | "force";
 
@@ -75,6 +75,8 @@ export class Player extends Schema {
     origQuestJson: string = "";               // 原裝任務：做緊邊個、第幾步（唔同步去 client，存檔用）
     origQuestsDone: string = "";              // 原裝任務：做完嘅任務 id（逗號分隔）
     skills: SkillBook = normaliseSkills();    // 原裝十二項技能（唔同步去 client，有變先傳俾自己；存檔用）
+    moves: MoveBook = normaliseMoves();       // 原裝特技：學咗邊啲、快捷鍵（唔同步去 client；存檔用）
+    @type("string") spirit: string = "";      // 原裝神打：邊位神靈上緊身（guan／wukong／nezha；空 = 冇）
     pill: { up: StatName; down: StatName; pct: number; until: number } | null = null;  // 自製藥：一項能力 +%、另一項 −%
     poison: { pct: number; until: number } | null = null;                              // 自製有毒食物
     @type("string") driving: string = "";     // 揸緊嘅車（carSpec；空 = 冇揸車）

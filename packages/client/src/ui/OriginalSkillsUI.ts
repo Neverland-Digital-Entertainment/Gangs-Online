@@ -1,13 +1,16 @@
 /**
- * 原裝技能頁（S 鍵）同道具合成（C 鍵）；手機由狀態欄標題或者 HUD「技能」掣入
+ * 原裝技能頁（S 鍵）、道具合成（C 鍵）、特技同神打（X 鍵，內容喺 OriginalSpecialsUI）；手機由狀態欄標題或者 HUD「技能」掣入
  * 規則見 shared/original/skills.ts、crafted.ts；真正結果由伺服器決定
  */
 import { Room } from "colyseus.js";
 import {
     SKILLS, SKILL_RULES, FAVOURED_SKILLS, skillExpToNext, isCombatSkill, reviveMs,
-    CRAFT_KINDS, CRAFT_RECIPES, CRAFT_RULES, CraftKind, craftChance, originalItem, describeStats,
+    CRAFT_KINDS, CRAFT_RECIPES, CRAFT_RULES, CraftKind, craftChance, originalItem, describeStats, spiritChance,
 } from "@gangs-online/shared";
 import { skillStore } from "./skillStore";
+import { OriginalSpecialsUI } from "./OriginalSpecialsUI";
+
+type Tab = "skills" | "craft" | "moves";
 
 const PANEL = `
     display: none; position: fixed; top: 60px; left: max(8px, min(370px, 100vw - 436px)); width: 420px;
@@ -22,12 +25,12 @@ const nameOf = (id: string) => originalItem(id)?.name ?? id;
 
 export class OriginalSkillsUI {
     private panel: HTMLDivElement;
-    private tab: "skills" | "craft" = "skills";
+    private tab: Tab = "skills";
     private kind: CraftKind = "medicine";
     private key = "";
     private pressing = false;
 
-    constructor(private room: Room) {
+    constructor(private room: Room, private specials: OriginalSpecialsUI) {
         this.panel = document.createElement("div");
         this.panel.style.cssText = PANEL;
         document.body.appendChild(this.panel);
@@ -39,7 +42,7 @@ export class OriginalSkillsUI {
             if (!el) return;
             if (el.dataset.close !== undefined) { this.panel.style.display = "none"; return; }
             if (el.dataset.craft) { this.room.send("craft", { no: Number(el.dataset.craft), qty: Number(el.dataset.n) }); return; }
-            if (el.dataset.tab) this.tab = el.dataset.tab as "skills" | "craft";
+            if (el.dataset.tab) this.tab = el.dataset.tab as Tab;
             if (el.dataset.kind) this.kind = el.dataset.kind as CraftKind;
             this.panel.scrollTop = 0;
             this.render(true);
@@ -51,47 +54,50 @@ export class OriginalSkillsUI {
             const k = e.key.toLowerCase();
             if (k === "s") this.toggle("skills");
             if (k === "c") this.toggle("craft");
+            if (k === "x") this.toggle("moves");
         });
         window.setInterval(() => { if (this.panel.style.display === "block") this.render(); }, 300);
     }
 
-    toggle(tab: "skills" | "craft" = "skills"): void {
+    toggle(tab: Tab = "skills"): void {
         const open = this.panel.style.display === "block";
         if (open && this.tab === tab) { this.panel.style.display = "none"; return; }
         this.tab = tab;
         this.panel.style.display = "block";
         this.panel.scrollTop = 0;
-        if (!open) this.room.send("skills");
+        if (!open) { this.room.send("skills"); this.room.send("specials"); }
         this.render(true);
     }
 
     private render(force = false): void {
         const p = (this.room.state as any).players?.get(this.room.sessionId);
         if (!p || (this.pressing && !force)) return;
+        if (!force && document.activeElement?.tagName === "SELECT" && this.panel.contains(document.activeElement)) return; // 揀緊快捷鍵
         const bag = new Map<string, number>();
         const add = (it: any) => { if (it?.baseId) bag.set(it.baseId, (bag.get(it.baseId) ?? 0) + 1); };
         p.inventory?.forEach(add);
         // 冇變就唔重畫，捲動同撳掣唔會俾打斷
-        const key = [this.tab, this.kind, skillStore.version, p.role, [...bag].join(), p.equipment?.get("weapon")?.baseId].join("|");
+        const key = [this.tab, this.kind, skillStore.version, p.role, [...bag].join(), p.equipment?.get("weapon")?.baseId, this.tab === "moves" ? this.specials.panelKey(p) : ""].join("|");
         if (key === this.key && !force) return;
         this.key = key;
         const top = this.panel.scrollTop;
         const tabBtn = (id: string, text: string) => `<button data-tab="${id}" style="${this.tab === id ? BTN : BTN_DARK}">${text}</button>`;
         this.panel.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <span>${tabBtn("skills", "技能（S）")}${tabBtn("craft", "合成（C）")}</span>
+            <span>${tabBtn("skills", "技能（S）")}${tabBtn("craft", "合成（C）")}${tabBtn("moves", "特技（X）")}</span>
             <span data-close style="color:#888;font-size:11px;cursor:pointer;padding:6px 0 6px 12px;">關閉</span></div>` +
-            (this.tab === "skills" ? this.skillsHtml(p) : this.craftHtml(p, bag));
+            (this.tab === "skills" ? this.skillsHtml(p) : this.tab === "craft" ? this.craftHtml(p, bag) : this.specials.panelHtml(p, bag));
+        if (this.tab === "moves") this.specials.bindPanel(this.panel);
         this.panel.scrollTop = top;
     }
 
     private skillsHtml(p: any): string {
         const fav = FAVOURED_SKILLS[p.role || "citizen"] ?? [];
         return SKILLS.map((s) => {
-            if (s.id === "spirit") return `<div style="padding:5px 0;display:flex;justify-content:space-between;color:#888;"><span><b>${s.name}</b> <span style="font-size:11px;">請神上身</span></span><span>未開放</span></div>`;
             const st = skillStore.skills[s.id];
             const need = skillExpToNext(st.lv);
             const pct = Number.isFinite(need) ? Math.min(100, (st.exp / need) * 100) : 100;
             const effect = st.lv < 1 ? "" : isCombatSkill(s.id) ? `攻擊力 +${((st.lv - 1) * SKILL_RULES.ATTACK_PCT_PER_LEVEL).toFixed(1)}%`
+                : s.id === "spirit" ? `請神成功率 ${Math.round(spiritChance(st.lv) * 100)}%`
                 : s.id === "firstaid" ? `急救要 ${(reviveMs(st.lv) / 1000).toFixed(1)} 秒` : "";
             return `<div style="padding:5px 0;border-bottom:1px solid #333;">
                 <div style="display:flex;justify-content:space-between;"><span><b>${s.name}</b>${fav.includes(s.id) ? ` <span style="color:#FFD700;font-size:11px;">擅長</span>` : ""}

@@ -102,8 +102,6 @@ export class PlayerManager {
         // Store SessionId on the mesh for Raycasting (IMPORTANT for attack detection)
         root.metadata = { sessionId };
 
-        // ATTACH WEAPON
-        this.weaponSystem.attachWeapon(root, result.meshes[1], this.scene);
         this.sunShadow?.addCharacter(root);
 
         // --- ANIMATIONS ---
@@ -159,6 +157,12 @@ export class PlayerManager {
     private running: Record<string, boolean> = {};
     setRunning(sessionId: string, on: boolean): void {
         this.running[sessionId] = on;
+    }
+
+    /** 手上揸住嘅武器（main.ts 由裝備同步；冇裝備就空手） */
+    showWeapon(sessionId: string, baseId: string | undefined): void {
+        const root = this.playerEntities[sessionId]?.mesh;
+        if (root) this.weaponSystem.show(root, baseId, this.scene);
     }
 
     /** 喺車入面（VehicleSystem 管位置）：唔好行路 */

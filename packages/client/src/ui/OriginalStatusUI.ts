@@ -14,7 +14,7 @@ import {
     attackPower, defencePower, maxWeight, CombatStats,
     originalItem, equipSlotOf, describeStats, weightOf, EQUIP_SLOTS, EQUIP_SLOT_NAMES, OriginalItem,
     citizenTitle, professionTitle, PROFESSION_NAMES, joinQuestHints,
-    isRanged, isFirearm, loadedAmmo, attackRangeOf, roundsPerBox, skillAttackPct, LAPTOP,
+    isRanged, isFirearm, loadedAmmo, attackRangeOf, roundsPerBox, skillAttackPct, spiritDef, LAPTOP,
 } from "@gangs-online/shared";
 import { skillStore, groupBag } from "./skillStore";
 
@@ -51,6 +51,8 @@ export class OriginalStatusUI {
     private statusPanel: HTMLDivElement;
     private invPanel: HTMLDivElement;
     private timer: number | null = null;
+    /** 神打上緊身嘅一行字（OriginalSpecialsUI 提供） */
+    spiritText?: (p: any) => string;
     onSkills: (() => void) | null = null;   // 開技能頁
     onLaptop: () => void = () => {};        // 手提電腦開機
 
@@ -151,6 +153,9 @@ export class OriginalStatusUI {
         if (pill && pill.until > Date.now()) { s[pill.up] *= 1 + pill.pct / 100; s[pill.down] *= 1 - pill.pct / 100; }
         const wid = p.equipment?.get("weapon")?.baseId;
         s.atkPct = skillAttackPct(skillStore.skills, isRanged(wid) && !loadedAmmo(p) ? undefined : wid);
+        // 神打（同伺服器 playerStats 一樣）
+        const god = spiritDef(p.spirit);
+        if (god) { s.atkPct += god.atk; s.defPct = god.def; s.parry *= 1 + god.parry / 100; }
         // 鎗、弩：計埋子彈；冇子彈就當赤手空拳
         if (isRanged(p.equipment?.get("weapon")?.baseId)) {
             const ammo = loadedAmmo(p);
@@ -160,7 +165,7 @@ export class OriginalStatusUI {
     }
 
     private row(label: string, value: string): string {
-        return `<div style="display:flex;justify-content:space-between;margin:3px 0;"><span style="color:#aaa">${label}</span><span>${value}</span></div>`;
+        return `<div style="display:flex;justify-content:space-between;margin:3px 0;"><span style="color:#aaa;white-space:nowrap;padding-right:10px;">${label}</span><span style="text-align:right;">${value}</span></div>`;
     }
 
     /** 短暫效果：自製藥、中毒 */
@@ -168,7 +173,8 @@ export class OriginalStatusUI {
         const left = (until: number) => { const s = Math.max(0, Math.round((until - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
         const label = (k: string) => STATS.find((x) => x.key === k)?.label ?? k;
         const { pill, poison } = skillStore;
-        return (pill && pill.until > Date.now() ? this.row("自製藥", `${label(pill.up)} +${pill.pct}%　${label(pill.down)} −${pill.pct}%　${left(pill.until)}`) : "")
+        const god = this.spiritText?.(this.me());
+        return (god ? this.row("神打", god) : "") + (pill && pill.until > Date.now() ? this.row("自製藥", `${label(pill.up)} +${pill.pct}%　${label(pill.down)} −${pill.pct}%　${left(pill.until)}`) : "")
             + (poison && poison.until > Date.now() ? this.row("中毒", `<span style="color:#ff6666">每秒扣 HP ${poison.pct}%　${left(poison.until)}</span>`) : "");
     }
 
@@ -321,12 +327,13 @@ export class OriginalStatusUI {
     }
 
     /** 喺目標頭頂彈出戰鬥字，1 秒內向上飄同淡出 */
-    private showCombatText(targetId: string, text: string): void {
+    /** 頭頂彈字；有 style 就唔跟扣血顏色（例如特技名） */
+    showCombatText(targetId: string, text: string, style?: { color: string; size: number }): void {
         const pos = this.locate(targetId);
         if (!pos) return;
         const engine = this.scene.getEngine();
         const screen = BABYLON.Vector3.Project(
-            pos.add(new BABYLON.Vector3(0, 2.6, 0)),
+            pos.add(new BABYLON.Vector3(0, style ? 3.3 : 2.6, 0)),
             BABYLON.Matrix.Identity(),
             this.scene.getTransformMatrix(),
             this.camera.viewport.toGlobal(engine.getRenderWidth(), engine.getRenderHeight()),
@@ -342,8 +349,8 @@ export class OriginalStatusUI {
         el.style.cssText = `
             position: fixed; left: ${rect.left + screen.x * scale}px; top: ${rect.top + screen.y * scale}px;
             transform: translate(-50%, -50%); pointer-events: none; z-index: 950;
-            font: bold ${crit ? 20 : 15}px "Microsoft JhengHei", sans-serif;
-            color: ${miss ? "#ccc" : crit ? "#ffcc00" : "#ff5555"}; text-shadow: 0 0 3px #000, 0 0 3px #000;
+            font: bold ${style?.size ?? (crit ? 20 : 15)}px "Microsoft JhengHei", sans-serif;
+            color: ${style ? style.color : miss ? "#ccc" : crit ? "#ffcc00" : "#ff5555"}; text-shadow: 0 0 3px #000, 0 0 3px #000;
             transition: transform 1s ease-out, opacity 1s ease-in;
         `;
         document.body.appendChild(el);

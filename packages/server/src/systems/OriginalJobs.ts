@@ -238,7 +238,7 @@ export class JobsSystem {
                 e.state = "attack";
                 const res = enemyHitsPlayer(e, p);
                 p.hp = Math.max(0, p.hp - res.damage);
-                this.broadcast("combatText", { targetId: p.sessionId, text: combatText(res) });
+                this.broadcast("combatText", { targetId: p.sessionId, text: combatText(res), from: e.id });
             }
         }
         // 速遞：送到目的地就收錢

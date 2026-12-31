@@ -12,6 +12,9 @@ import { LoginScreen, LoginResult } from "./systems/LoginScreen"; // Phase 12.1
 import { ChatSystem } from "./systems/ChatSystem";
 import { UISystem } from "./systems/UISystem";
 import { WeaponSystem } from "./systems/WeaponSystem";
+import { CombatAnimator } from "./systems/CombatAnimator";
+import { SpiritAuraSystem } from "./systems/SpiritAura";
+import { OriginalSpecialsUI } from "./ui/OriginalSpecialsUI";
 import { DialogueSystem } from "./ui/DialogueSystem"; // Phase 16-2: 對話系統
 import { QuestBlueprintUI } from "./ui/QuestBlueprintUI"; // Phase 20: 藍圖任務 UI
 import { CoreSystemsUI } from "./ui/CoreSystemsUI"; // Phase 21: 武器升級/社團/地盤/組隊 UI
@@ -278,7 +281,16 @@ const createScene = async (loginResult: LoginResult): Promise<BABYLON.Scene> => 
             playerManager.getEntity(id)?.mesh.position ?? enemyManager.getEntity(id)?.mesh.position ?? null);
         // 原裝十二項技能（S）、道具合成（C）
         bindSkillStore(room);
-        const skillsUI = new OriginalSkillsUI(room);
+        // 原裝特技、神打：動作、快捷鍵、光環
+        const actorOf = (id: string) => playerManager.getEntity(id) ?? enemyManager.getEntity(id);
+        const animator = new CombatAnimator(scene, actorOf);
+        const specialsUI = new OriginalSpecialsUI(room, animator, (id, text, color, size) => statusUI.showCombatText(id, text, { color, size }));
+        statusUI.spiritText = (p) => specialsUI.spiritText(p);
+        // 手上武器跟住裝備換
+        window.setInterval(() => (room.state as any).players?.forEach((p: any, sid: string) =>
+            playerManager.showWeapon(sid, p.equipment?.get("weapon")?.baseId)), 500);
+        new SpiritAuraSystem(room, scene, (sid) => playerManager.getEntity(sid)?.mesh);
+        const skillsUI = new OriginalSkillsUI(room, specialsUI);
         statusUI.onSkills = () => skillsUI.toggle("skills");
         if (hudManager) {
             hudManager.onCharacterButton = () => statusUI.toggle();
@@ -290,7 +302,7 @@ const createScene = async (loginResult: LoginResult): Promise<BABYLON.Scene> => 
 
         // 原裝經濟：E 用設施（銀行、大押、醫院）、Y 交易
         vehicles = new VehicleSystem(room, scene, playerManager, sunShadow);
-        new OriginalEconomyUI(room, scene, () => playerManager.getEntity(room.sessionId)?.mesh.position ?? null, vehicles);
+        new OriginalEconomyUI(room, scene, () => playerManager.getEntity(room.sessionId)?.mesh.position ?? null, vehicles, specialsUI);
 
         // 原裝手提電腦：股票、入侵
         const stocksUI = new OriginalStocksUI(room);
