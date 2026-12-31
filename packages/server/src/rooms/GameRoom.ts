@@ -40,6 +40,7 @@ import { SpecialsSystem, Foe } from "../systems/OriginalSpecials"; // 原裝特�
 import { StocksSystem, market } from "../systems/OriginalStocks"; // 原裝股票、入侵
 import { VehiclesSystem } from "../systems/OriginalVehicles"; // 原裝汽車
 import { TransportSystem } from "../systems/OriginalTransport"; // 原裝地鐵、巴士、的士
+import { HousingSystem } from "../systems/OriginalHousing"; // 原裝房屋
 import { ShopsSystem, boxItems, boxDeposit, boxWithdraw, normaliseAmmo } from "../systems/OriginalShops"; // 原裝商店、黑市、保險箱
 
 /** 自動戰鬥判射程留少少位：雙方都郁緊，位置會差少少 */
@@ -52,6 +53,7 @@ const NOT_IN_CAR = new Set([
     "clubhouseEnter", "clubhouseRent", "clubhouseDeployGuard", "fightClubJoin", "courierAccept", "sicBo", "fishPrawnCrab", "fortuneDraw", "frisk",
     "prisonBail", "prisonRelease", "protectionCollect", "bountyIssue", "bountyTake", "guardDeploy", "warJoin", "warAssault", "warRevive",
     "carBuy", "carSell", "carTune", "carLook", "ride", "hackStart", "special", "moveLearn", "spiritPray",
+    "estateBuy", "estateBuyResale", "estateSell", "estateQuickSell", "homeView", "homeShop", "homePassword", "homeEnter", "homeLock", "homeKeyCopy",
 ]);
 
 export class GameRoom extends Room<GameState> {
@@ -78,6 +80,7 @@ export class GameRoom extends Room<GameState> {
     private vehicles!: VehiclesSystem;
     private transport!: TransportSystem;
     private shops = new ShopsSystem();
+    private housing!: HousingSystem;
     private lastPoliceTick = 0;
     private enemyManager!: EnemyManager; // 敵人管理系統
     private progressionSystem!: ProgressionSystem; // 進度系統 (Phase 7)
@@ -240,6 +243,15 @@ export class GameRoom extends Room<GameState> {
         this.trades = new TradeManager(this.state.players, (sid) => this.clients.find((c) => c.sessionId === sid),
             (p, i) => coreSystems.weaponEnhance.onInventoryRemoved(p, i));
 
+        // 原裝房屋
+        this.housing = new HousingSystem({
+            players: this.state.players,
+            send: (p, type, msg) => this.clients.find((c) => c.sessionId === p.sessionId)?.send(type, msg),
+            teleport: (p, x, z) => { p.x = x; p.z = z; this.broadcast("teleport", { sessionId: p.sessionId, x, z }); },
+            onItemRemoved: (p, i) => coreSystems.weaponEnhance.onInventoryRemoved(p, i),
+            persist: (p) => { if (p.firebaseUid) void savePlayer(p, p.firebaseUid); },
+        });
+
         // 原裝禁區：定時轉，有警察把守，入去被捕
         this.dangerZones = new DangerZoneSystem(this.state, this.prisonSystem, () => this.clients,
             (text) => this.broadcast("chat", { sessionId: "SYSTEM", text }));
@@ -276,6 +288,7 @@ export class GameRoom extends Room<GameState> {
                 this.wars.tick(nowMs);
                 this.underworld.tick(nowMs);
                 this.shops.tick(this.state.players);
+                this.housing.tick(); // 收樓款、俾人搬走咗嘅玩家
                 market.tick(nowMs);
             }
 
@@ -326,8 +339,9 @@ export class GameRoom extends Room<GameState> {
                         return;
                     }
                 }
-                player.x = input.x;
-                player.z = input.z;
+                const to = player.home ? this.housing.clamp(player, input.x, input.z) : input;
+                player.x = to.x;
+                player.z = to.z;
             }
         });
 
@@ -434,6 +448,25 @@ export class GameRoom extends Room<GameState> {
 
         // ===== 原裝商店、黑市、保險箱 =====
         econ("shopBuy", (p, i) => this.shops.buy(p, i?.shop, i?.baseId, i?.qty));
+
+        // ===== 原裝房屋 =====
+        train("estateInfo", (p) => this.housing.estate(p));
+        const estate = (name: string, fn: (p: Player, i: any) => string) => econ(name, (p, i) => { const text = fn(p, i); this.housing.estate(p); return text; });
+        estate("estateBuy", (p, i) => this.housing.buy(p, i?.building));
+        estate("estateBuyResale", (p, i) => this.housing.buyResale(p, i?.flat, i?.price));
+        estate("estateSell", (p, i) => this.housing.list(p, i?.flat, i?.price));
+        estate("estateQuickSell", (p, i) => this.housing.quickSell(p, i?.flat));
+        econ("homeView", (p, i) => this.housing.view(p, i));
+        econ("homeShop", (p, i) => this.housing.shop(p, i?.id));
+        train("homeLobby", (p, i) => this.housing.lobby(p, i?.building));
+        econ("homePassword", (p, i) => this.housing.password(p, i?.building, i?.code));
+        econ("homeEnter", (p, i) => this.housing.enter(p, i?.flat));
+        econ("homeLeave", (p) => this.housing.leave(p));
+        econ("homeLock", (p, i) => this.housing.changeLock(p, i?.flat));
+        econ("homeKeyCopy", (p, i) => this.housing.copyKey(p, i?.targetId, i?.flat));
+        econ("homeDecor", (p, i) => this.housing.decor(p, i));
+        train("homeCabinet", (p, i) => this.housing.sendCabinet(p, i?.kind === "shoes" ? "shoes" : "clothes"));
+        econ("homeCabinetUse", (p, i) => this.housing.cabinet(p, i));
         this.onMessage("blackMarketCode", (client) => {
             const player = this.state.players.get(client.sessionId);
             if (!player || player.hp <= 0 || player.inPrison) return;
@@ -496,8 +529,9 @@ export class GameRoom extends Room<GameState> {
             const player = this.state.players.get(client.sessionId);
             if (player) {
                 console.log(`📍 [Phase 15] Setting player ${client.sessionId} position to (${input.x.toFixed(1)}, ${input.z.toFixed(1)})`);
-                player.x = input.x;
-                player.z = input.z;
+                const to = this.housing.moved(player, input.x, input.z);
+                player.x = to.x;
+                player.z = to.z;
             }
         });
 
@@ -515,6 +549,7 @@ export class GameRoom extends Room<GameState> {
                 client.send("notification", "你在監獄裡不能攻擊！");
                 return;
             }
+            if (attacker.home) { client.send("notification", "屋企入面唔好打交"); return; }
 
 
             if (payload.type === "player") {
@@ -1939,6 +1974,7 @@ export class GameRoom extends Room<GameState> {
         this.clubhouse?.onLeave(client.sessionId);
         this.jobs?.onLeave(client.sessionId);
         this.shops.onLeave(client.sessionId);
+        this.housing.onLeave(client.sessionId);
         this.skills.onLeave(client.sessionId);
         this.specials.onLeave(client.sessionId);
         this.stocks.onLeave(client.sessionId);

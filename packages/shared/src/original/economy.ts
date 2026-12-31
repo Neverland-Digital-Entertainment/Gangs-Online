@@ -9,8 +9,10 @@
  */
 import type { ShopId } from "./shops.js";
 import type { DojoMaster } from "./moves.js";
+import type { HomePage } from "./homeGoods.js";
+import { HOME_BUILDINGS } from "./housing.js";
 
-export type FacilityKind = "bank" | "pawn" | "hospital" | "clubhouse" | "betting" | "police" | "fightclub" | "courier" | "temple" | "shop" | "informant" | "blackmarket" | "training" | "mtr" | "bus" | "taxi" | "cardealer" | "carpark" | "garage" | "dojo";
+export type FacilityKind = "bank" | "pawn" | "hospital" | "clubhouse" | "betting" | "police" | "fightclub" | "courier" | "temple" | "shop" | "informant" | "blackmarket" | "training" | "mtr" | "bus" | "taxi" | "cardealer" | "carpark" | "garage" | "dojo" | "estate" | "homeshop" | "hometower";
 
 export interface FacilityDef {
     id: string; kind: FacilityKind; name: string; u: number; v: number;
@@ -18,6 +20,8 @@ export interface FacilityDef {
     station?: string;       // 地鐵站名
     safeBox?: boolean;      // 有保險箱（銀行有，提款機冇）
     master?: DojoMaster;    // 武館：邊位師傅
+    page?: HomePage;        // 裝修公司、傢俬店、電器舖：賣邊版
+    building?: string;      // 住宅大廈門口
 }
 
 export const ECONOMY_RULES = {
@@ -86,6 +90,12 @@ export const FACILITIES: FacilityDef[] = [
     { id: "dojo_gun", kind: "dojo", name: "練靶場", u: -23.2, v: -188, master: "gun" },
     { id: "observatory", kind: "informant", name: "天文台", u: -30, v: -58.5 },
     { id: "black_market", kind: "blackmarket", name: "黑市門口", u: -150.7, v: 53, shop: "blackmarket" },
+    // 原裝房屋：地產公司、三間裝修舖頭（砵蘭街現實都係裝修舖多）、住宅大廈門口
+    { id: "estate_nathan", kind: "estate", name: "地產公司", u: 1, v: -34 },
+    { id: "home_decor", kind: "homeshop", name: "室內設計公司", u: -72.3, v: -50, page: "decor" },
+    { id: "home_furniture", kind: "homeshop", name: "傢俬店", u: -72.6, v: -76, page: "furniture" },
+    { id: "home_appliance", kind: "homeshop", name: "電器舖", u: 100, v: -67, page: "appliance" },
+    ...HOME_BUILDINGS.map((b): FacilityDef => ({ id: `home_${b.id}`, kind: "hometower", name: b.name, u: b.u, v: b.v, building: b.id })),
 ];
 
-export const FACILITY_KIND_NAMES: Record<FacilityKind, string> = { bank: "銀行", pawn: "大押", hospital: "醫院", clubhouse: "會所大廈", betting: "博彩會", police: "警署", fightclub: "搏擊會", courier: "速遞公司", temple: "廟", shop: "商店", informant: "天文台", blackmarket: "黑市", training: "職業介紹所", mtr: "地鐵站", bus: "巴士站", taxi: "的士站", cardealer: "汽車行", carpark: "停車場", garage: "車房", dojo: "武館" };
+export const FACILITY_KIND_NAMES: Record<FacilityKind, string> = { bank: "銀行", pawn: "大押", hospital: "醫院", clubhouse: "會所大廈", betting: "博彩會", police: "警署", fightclub: "搏擊會", courier: "速遞公司", temple: "廟", shop: "商店", informant: "天文台", blackmarket: "黑市", training: "職業介紹所", mtr: "地鐵站", bus: "巴士站", taxi: "的士站", cardealer: "汽車行", carpark: "停車場", garage: "車房", dojo: "武館", estate: "地產公司", homeshop: "裝修舖", hometower: "住宅大廈" };

@@ -6,6 +6,7 @@ import { Player, Item, Quest } from "../rooms/schema/GameState";
 import { IQuestDef, WEAPON_ENHANCE_CONFIG, normaliseSkills, normaliseMoves, normaliseGarage, normaliseStocks } from "@gangs-online/shared";
 import { getFirestore, getFieldValue, isFirebaseInitialized } from "../services/FirebaseService";
 import { guildService } from "../services/GuildService";
+import { homeDoorstep } from "../systems/OriginalHousing";
 
 /**
  * 儲存玩家資料到 Firebase
@@ -49,6 +50,7 @@ export const savePlayer = async (player: Player, firebaseUid: string): Promise<b
         };
     }
 
+    const at = homeDoorstep(player.home) ?? player; // 喺屋入面就存大廈門口
     const saveData = {
         name: player.name,
         level: player.level,
@@ -56,8 +58,8 @@ export const savePlayer = async (player: Player, firebaseUid: string): Promise<b
         maxXp: player.maxXp,
         money: player.money,
         maxHp: player.maxHp,
-        x: player.x,
-        z: player.z,
+        x: at.x,
+        z: at.z,
         inventory: inventory,
         activeQuest: activeQuest,
         // Phase 13: 幫會資料現在只存在 guilds 集合，不再存在 players

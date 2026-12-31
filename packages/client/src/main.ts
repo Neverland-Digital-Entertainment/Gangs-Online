@@ -22,6 +22,9 @@ import { OriginalStatusUI } from "./ui/OriginalStatusUI"; // 原裝狀態欄 + �
 import { OriginalSkillsUI } from "./ui/OriginalSkillsUI";
 import { bindSkillStore } from "./ui/skillStore";
 import { DangerZoneRenderer } from "./ui/DangerZoneRenderer"; // 原裝禁區
+import { HomeSceneSystem } from "./systems/HomeSceneSystem"; // 原裝房屋：屋內場景
+import { OriginalHousingUI } from "./ui/OriginalHousingUI";
+import { showToast } from "./ui/toast";
 import { OriginalStocksUI } from "./ui/OriginalStocksUI"; // 原裝股票、入侵
 import { VehicleSystem } from "./systems/VehicleSystem"; // 原裝汽車、公共交通
 import { QuestGuideSystem } from "./systems/QuestGuideSystem"; // 任務方向、記號、倒數
@@ -176,6 +179,7 @@ const createScene = async (loginResult: LoginResult): Promise<BABYLON.Scene> => 
     let lootManager: LootManager | null = null; // Phase 8
     // Phase 10.1: shopSystem 已整合到 hudManager
     let vehicles: VehicleSystem | null = null; // 原裝汽車、公共交通
+    let home: HomeSceneSystem | null = null;   // 原裝房屋
     let hudManager: HUDManager | null = null; // Phase 9.1
 
     // Phase 11: 自動走路拾取的目標
@@ -302,7 +306,9 @@ const createScene = async (loginResult: LoginResult): Promise<BABYLON.Scene> => 
 
         // 原裝經濟：E 用設施（銀行、大押、醫院）、Y 交易
         vehicles = new VehicleSystem(room, scene, playerManager, sunShadow);
-        new OriginalEconomyUI(room, scene, () => playerManager.getEntity(room.sessionId)?.mesh.position ?? null, vehicles, specialsUI);
+        home = new HomeSceneSystem(room, scene, playerManager, sunShadow, camera);
+        const housingUI = new OriginalHousingUI(room, home, (t) => questGuide.setTarget(t));
+        new OriginalEconomyUI(room, scene, () => playerManager.getEntity(room.sessionId)?.mesh.position ?? null, vehicles, specialsUI, housingUI);
 
         // 原裝手提電腦：股票、入侵
         const stocksUI = new OriginalStocksUI(room);
@@ -337,6 +343,7 @@ const createScene = async (loginResult: LoginResult): Promise<BABYLON.Scene> => 
         // === Phase 11: 監聽通知訊息（用於追蹤拾取的物品）===
         room.onMessage("notification", (msg: string) => {
             console.log("📢 Notification:", msg);
+            showToast(msg);
 
             // 解析拾取訊息並添加到最近獲得列表
             if (hudManager && msg.startsWith("執到")) {
@@ -865,6 +872,7 @@ const createScene = async (loginResult: LoginResult): Promise<BABYLON.Scene> => 
 
         // --- 輸入處理：點擊攻擊、拾取戰利品或移動 (Phase 8 更新) ---
         scene.onPointerDown = (evt, pickResult) => {
+            if (home?.pointerDown(evt as PointerEvent)) return; // 喺屋企、睇樓
             if (vehicles?.pointerDown()) return; // 揸緊車：撳地圖 = 揸去嗰度
             // Phase 16-2: 對話系統顯示時，只允許點擊 NPC 重新打開對話，其他輸入忽略
             if (dialogueSystem.isActive()) {
@@ -1118,6 +1126,7 @@ const createScene = async (loginResult: LoginResult): Promise<BABYLON.Scene> => 
             // 更新所有敵人
             enemyManager.updateAll();
             vehicles?.update();
+            home?.update();
             questGuide.update();
 
             // Phase 15: 更新建築物遮擋效果（使用 SceneManager）
@@ -1125,8 +1134,8 @@ const createScene = async (loginResult: LoginResult): Promise<BABYLON.Scene> => 
                 const myEntity = playerManager.getEntity(mySessionId);
                 if (myEntity) {
                     // 相機跟隨
-                    updateCameraFollow(camera, { position: vehicles?.focus(myEntity.mesh.position) ?? myEntity.mesh.position });
-                    const zoom = vehicles?.cameraZoom() ?? 1;
+                    updateCameraFollow(camera, { position: home?.focus() ?? vehicles?.focus(myEntity.mesh.position) ?? myEntity.mesh.position });
+                    const zoom = home?.cameraZoom() ?? vehicles?.cameraZoom() ?? 1;
                     if (zoom !== cameraScale) { cameraScale = zoom; updateCameraOrtho(camera, scene.getEngine() as BABYLON.Engine, zoom); }
 
                     // Phase 15: 更新 Debug UI 座標

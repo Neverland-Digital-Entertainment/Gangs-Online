@@ -807,6 +807,8 @@ export * from "./original/skills.js";
 export * from "./original/moves.js";
 export * from "./original/spirit.js";
 export * from "./original/dojo.js";
+export * from "./original/homeGoods.js";
+export * from "./original/housing.js";
 export * from "./original/training.js";
 export * from "./original/stocks.js";
 export * from "./original/roads.js";

@@ -82,6 +82,7 @@ export class Player extends Schema {
     @type("string") driving: string = "";     // 揸緊嘅車（carSpec；空 = 冇揸車）
     @type("string") riding: string = "";      // 坐緊邊個架車（司機 sessionId），或者 mtr／bus／taxi
     @type("number") heading: number = 0;      // 車頭方向（同 client mesh.rotation.y 一樣）
+    @type("string") home: string = "";        // 原裝房屋：喺邊個單位入面（空 = 喺街；唔存檔，下線就當返咗大廈門口）
     garage: OwnedCar[] = [];                  // 原裝汽車：自己嘅車（唔同步去 client，存檔用）
     stocks: StockBook = {};                   // 原裝股票：手上嘅股票（唔同步去 client，存檔用）
     safeBoxJson: string = "";                 // 原裝銀行保險箱（唔同步去 client，存檔用）

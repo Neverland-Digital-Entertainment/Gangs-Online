@@ -107,6 +107,9 @@ export class SunShadowSystem {
         this.statics.push(s);
     }
 
+    /** 拆咗嘅嘢（屋內場景）唔再記住 */
+    prune(): void { this.statics = this.statics.filter((s) => !s.mesh.isDisposed()); }
+
     /** 只接收影（地面） */
     receive(mesh: BABYLON.AbstractMesh): void {
         if (!this.generator) return;

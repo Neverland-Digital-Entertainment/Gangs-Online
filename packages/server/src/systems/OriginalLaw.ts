@@ -87,7 +87,7 @@ export class PoliceDispatch {
     tick(now: number): void {
         // 派警察
         this.players.forEach((p, sid) => {
-            if (p.hp <= 0 || p.inPrison || !policeWillChase(p.moral, isWanted(p))) return;
+            if (p.hp <= 0 || p.inPrison || p.home || !policeWillChase(p.moral, isWanted(p))) return;
             let count = 0;
             this.assigned.forEach((a) => { if (a.target === sid) count++; });
             for (let i = count; i < MORAL_RULES.POLICE_PER_CHASE; i++) this.spawnNear(p, sid, i);
@@ -95,7 +95,7 @@ export class PoliceDispatch {
         // 收隊：目標唔再被追捕（出獄、下線、清咗通緝）30 秒
         this.assigned.forEach((a, id) => {
             const p = this.players.get(a.target);
-            const active = p && p.hp > 0 && !p.inPrison && policeWillChase(p.moral, isWanted(p));
+            const active = p && p.hp > 0 && !p.inPrison && !p.home && policeWillChase(p.moral, isWanted(p));
             if (active) { a.idleSince = 0; return; }
             if (!a.idleSince) a.idleSince = now;
             if (now - a.idleSince > 30_000 || !this.npcs.has(id)) {

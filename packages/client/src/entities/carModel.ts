@@ -6,6 +6,7 @@
  */
 import * as BABYLON from "@babylonjs/core";
 import { ParsedCarSpec } from "@gangs-online/shared";
+import { photograph } from "../utils/modelPhoto";
 
 export const CAR_SCALE = 1.5;
 
@@ -341,7 +342,7 @@ export class CarBuilder {
             cam.fov = spec.model.bike ? 0.2 : 0.34;
             cam.minZ = 1; cam.maxZ = 40;
             try {
-                return await BABYLON.Tools.CreateScreenshotUsingRenderTargetAsync(this.scene.getEngine(), cam, { width: 320, height: 180 }, "image/png", 4, false);
+                return await photograph(this.scene, root, cam, 320, 180);
             } finally { cam.dispose(); root.dispose(); }
         });
         this.thumbQueue = job.catch(() => undefined);
