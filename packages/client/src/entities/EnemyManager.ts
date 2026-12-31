@@ -5,7 +5,8 @@ import * as GUI from "@babylonjs/gui";
 import { IEnemyData, EntityType } from "@gangs-online/shared";
 import { UISystem } from "../systems/UISystem";
 import { modelConfig, characterCollisionConfig } from "../config";
-import { npcOutfit } from "./npcOutfit";
+import { npcHeight, npcOutfit } from "./npcOutfit";
+import { createDog, DOG_TALL } from "./dogModel";
 import { dressNpc, mergeBody } from "./npcBody";
 
 /**
@@ -188,7 +189,12 @@ export class EnemyManager {
         // 膠囊體佔位模型，確保實體永遠可見、可點擊（避免「隱形怪」圍攻玩家）
         let result: { meshes: BABYLON.AbstractMesh[]; animationGroups: BABYLON.AnimationGroup[]; dispose?: () => void };
 
-        if (useDefaultModel) {
+        const isDog = enemyId === "quest_npc_orig_cv_dog"; // 原裝任務入面隻狗
+        const tall = isDog ? DOG_TALL : npcHeight({ name: enemyData.name, type: entityType });
+
+        if (isDog) {
+            result = createDog(enemyId, modelConfig.characterScale, this.scene);
+        } else if (useDefaultModel) {
             // 使用預設模型：載一次，之後複製
             if (debugVerbose) console.log(`📦 Loading default model from ${modelConfig.baseUrl}${modelConfig.characterModel} for ${enemyId}`);
             try {
@@ -219,7 +225,7 @@ export class EnemyManager {
         const groundY = this.getGroundHeight(enemyData.x, enemyData.z);
         root.position.set(enemyData.x, groundY, enemyData.z);
 
-        root.scaling.set(modelConfig.characterScale, modelConfig.characterScale, modelConfig.characterScale);
+        root.scaling.setAll(modelConfig.characterScale * (isDog ? 1 : tall)); // 細路仔矮啲
         root.rotationQuaternion = null;
         root.checkCollisions = true;
         const cc = characterCollisionConfig; // 跟 PlayerManager 一樣
@@ -253,7 +259,7 @@ export class EnemyManager {
         if (idleAnim) idleAnim.play(true);
 
         // 創建 UI（名稱和血條）
-        const ui = this.uiSystem.createNpcUI(root, enemyData);
+        const ui = this.uiSystem.createNpcUI(root, enemyData, tall);
 
         const entity: EnemyEntity = {
             mesh: root,

@@ -177,7 +177,8 @@ export class GameRoom extends Room<GameState> {
         // 原裝任務（入會、升職…）：任務 NPC 開服就企喺固定位
         this.origQuests = new OriginalQuestSystem(this.state.players, this.state.enemies,
             (pl, type, msg) => this.clients.find((c) => c.sessionId === pl.sessionId)?.send(type, msg),
-            (type, msg) => this.broadcast(type, msg));
+            (type, msg) => this.broadcast(type, msg),
+            { removed: (p, i) => coreSystems.weaponEnhance.onInventoryRemoved(p, i), hold: (id, on) => this.ambient?.hold(id, on), pause: (id, ms) => this.ambient?.pause(id, ms) });
         this.origQuests.spawnNpcs();
 
         // 原裝街頭 NPC：32 市民 + 32 古惑仔，沿行人路行
@@ -515,9 +516,10 @@ export class GameRoom extends Room<GameState> {
                 // 原裝：打市民同一般敵人一樣自動戰鬥；殺咗先扣善惡值同通緝（見 onNpcKill）
 
                 // Phase 9: 檢查是否攻擊商店或任務 NPC（不能攻擊）
-                const npcType = this.npcManager.getNPCType(payload.targetId);
+                // （原裝任務 NPC、有口信嘅人唔喺 npcManager 度，直接睇實體）
+                const npcType = enemy.type === "npc" ? enemy.npcType : "";
                 if (npcType === "shop" || npcType === "quest") {
-                    client.send("notification", "唔好打十三叔！佢係好人嚟架！");
+                    client.send("notification", `唔好打${enemy.name.replace(/（.*）$/, "")}！佢係好人嚟㗎！`);
                     return;
                 }
 
@@ -1132,6 +1134,11 @@ export class GameRoom extends Room<GameState> {
             this.onMessage("testQuestWhere", (client) => {
                 const p = this.state.players.get(client.sessionId);
                 if (p) client.send("testQuestWhere", this.origQuests.debugWhere(p));
+            });
+            // 測試：當做咗某啲任務
+            this.onMessage("testQuestDone", (client, i: { ids?: string[] }) => {
+                const p = this.state.players.get(client.sessionId);
+                if (p) p.origQuestsDone = [...new Set([...p.origQuestsDone.split(",").filter(Boolean), ...(i?.ids ?? []).map(String)])].join(",");
             });
         }
 

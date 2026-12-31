@@ -1,15 +1,19 @@
 /**
- * 原裝警察任務（Old_GDD/PoliceMission.htm 1–11、8a–8c、10a–10b；12–13 要多個玩家合作，未做）
+ * 原裝警察任務（Old_GDD/PoliceMission.htm 1–11、8a–8c、10a–10b、12–13）
  *
  * 原裝喺旺角警署發任務，案件散落深水埗、長沙灣、荔枝角、九龍灣、牛頭角、觀塘、九龍城、油麻地；
  * Gangs Online 全部搬去旺角，警署 = 彌敦道北「警署」，女警官企喺門口。
  * 角色（文員恆、曱甴強、卡神、四仔超、四兩金、小虎女、老屈社）係 GameCyber 自創，照用原名（可以喺 CSV 改）。
- * 次序跟原裝「Next」：2 → 3 → 4 → 5 → 7 → 8 → 8a → 8b → 8c → 9 → 10 → 10a → 10b → 11；1 失戀喺街上撞到；6 巡更隨時做得
+ * 次序跟原裝「Next」：2 → 3 → 4 → 5 → 7 → 8 → 8a → 8b → 8c → 9 → 10 → 10a → 10b → 11 → 12 → 13；1 失戀喺街上撞到；6 巡更隨時做得
+ * 12 調職：偷聽器零件每次俾一款三份，要同其他伙計換齊三款；13 新避彈衣：大頭福唔做警察生意，要搵非警察玩家幫手落單（orig_pol_13b）
  */
-import type { OriginalQuestDef, QuestNpcDef, QuestLine } from "./quests.js";
+import { QUEST_RULES } from "./quests.js";
+import type { OriginalQuestDef, QuestNpcDef, QuestLine, QuestStep } from "./quests.js";
 
 const P = (t: string): QuestLine => ["玩家", t];
 const M = (t: string): QuestLine => ["madam", t];
+const O = (t: string): QuestLine => ["pol_officer", t];
+const FUK = (t: string): QuestLine => ["pol_fuk", t];
 
 export const POLICE_QUEST_NPCS: QuestNpcDef[] = [
     { key: "madam", name: "{gc_madam}", spot: "pol_madam", idle: ["唔好多心喇，做番自己應該要做嘅嘢啦。", "有冇{gc_lw}嘅消息？"] },
@@ -28,6 +32,9 @@ export const POLICE_QUEST_NPCS: QuestNpcDef[] = [
     { key: "super_man", name: "{gc_super}手下", spot: "pol_super_man", idle: ["趕時間呀，快啲吖。"] },
     { key: "gold_man", name: "{gc_gold}手下", spot: "pol_gold_man", idle: ["搵我有事？", "…….."] },
     { key: "ping", name: "阿萍", spot: "pol_ping", idle: ["我甚麼都不知道啊…."] },
+    { key: "pol_officer", name: "分區警署警官", spot: "pol_officer", idle: ["有需要我哋會call你幫手。"] },
+    { key: "pol_watch", name: "整手錶老伯", spot: "pol_watch", idle: ["整手錶呀？", "你係邊個？"] },
+    { key: "pol_fuk", name: "大頭福", spot: "pol_fuk", idle: ["我呢度淨係做熟客。"] },
 ];
 
 const POLICE = { role: "police" as const };
@@ -598,6 +605,63 @@ export const POLICE_QUESTS: OriginalQuestDef[] = [
                 M("你休息下先，再有行動我哋會叫你。"),
             ] },
             { do: "reward", money: 3000, exp: 3000 },
+        ],
+    },
+    {
+        id: "orig_pol_12", name: "警察任務：調職", giver: "madam", source: "PoliceMission 12（灣仔警署）",
+        req: { ...POLICE, done: ["orig_pol_11"] },
+        steps: [
+            { do: "talk", npc: "madam", lines: [M("因為你出色嘅表現，上頭決定將你調去通菜街分區警署，希望你到咗嗰邊可以繼續努力啦。")] },
+            { do: "talk", npc: "pol_officer", hint: "去通菜街（北）分區警署報到", lines: [
+                O("你就係新嚟嘅伙計？你嚟得啱喇，我哋啱啱查緊一單古惑仔入侵學校嘅案件，我哋要有人幫手去收集物資。"),
+                O("我哋一位伙計準備混入學校做卧底，但而家仲爭隻裝咗偷聽器嘅學生手錶。"),
+                O("呢度有啲偷聽器零件，不過只係其中一部份，另外仲有兩部份係其他伙計手上面，你要搵齊三件唔同嘅零件，再加上一隻Switch牌手錶，將所有嘢交俾呢度附近嘅一位整手錶老伯，佢就會整隻學生手錶出嚟。"),
+                O("你話佢知分區警署何sir 佢就知點做㗎喇。"),
+            ] },
+            { do: "random", to: ["part_a", "part_b", "part_c"] },
+            ...(["a", "b", "c"].flatMap((k, i): QuestStep[] => [
+                { do: "label", name: `part_${k}` }, { do: "give", item: `tb_${30269 + i}`, n: 3 }, { do: "jump", to: "watch" },
+            ])),
+            { do: "label", name: "watch" },
+            { do: "talk", npc: "pol_watch", hint: "同其他伙計換齊偷聽器零件Ａ、Ｂ、Ｃ，再加一隻 Switch牌手錶（金舖），交俾豉油街整手錶老伯",
+                need: [["tb_30269", 1], ["tb_30270", 1], ["tb_30271", 1], ["tb_10025", 1]], missing: "你啲零件都未齊，點整呀？",
+                lines: [["pol_watch", "你係邊個？"], P("何sir 叫我嚟叫你幫手整嘢㗎。"), ["pol_watch", "哦，咁你放低啲零件，聽日再嚟拎啦。"]] },
+            { do: "wait", minutes: QUEST_RULES.GAME_DAY_MINUTES, hint: "等老伯整手錶（遊戲時間一日）" },
+            { do: "talk", npc: "pol_watch", hint: "去攞學生手錶", lines: [["pol_watch", "搞掂晒喇，順手話俾何sir 佢知到期找數喇。"]] },
+            { do: "give", item: "tb_92001" },
+            { do: "talk", npc: "pol_officer", hint: "返分區警署報告", lines: [
+                O("我哋改變咗行動方式，隻錶已經用唔著，你留番佢先，將來可能有機會用到。"), O("另外你standby 定先，有需要我哋會call你幫手。"),
+            ] },
+            { do: "reward", exp: 3000 },
+        ],
+    },
+    {
+        id: "orig_pol_13", name: "警察任務：新避彈衣", giver: "pol_officer", source: "PoliceMission 13（灣仔警署、西灣河）",
+        req: { ...POLICE, done: ["orig_pol_12"] },
+        steps: [
+            { do: "talk", npc: "pol_officer", lines: [
+                O("我哋今次行動需要大量避彈衣，而你就負責拎呢張訂單去上海街大頭福訂造。"),
+                O("不過呢個大頭福嘅老豆前排間接俾警察打死，唔知佢會唔會唔肯幫我哋造。"),
+                O("今次行動好重要，所以你一定要搞掂批避彈衣，Understand？"), P("Yes Sir ！"),
+            ] },
+            { do: "give", item: "tb_30297" },
+            { do: "talk", npc: "pol_fuk", hint: "去上海街（南）搵大頭福", lines: [
+                P("大頭福，我哋警方要訂造一批新嘅避彈衣。"), FUK("哼！係你哋啲差人整死我老豆㗎！要我幫你哋做嘢？下一世啦！"),
+                P("（咁就麻煩喇，要搵個唔係警察嘅人幫手先得喇。）"),
+            ] },
+            { do: "talk", npc: "pol_officer", hint: "將避彈衣訂單同 $1,000,000 交易俾一個唔係警察嘅玩家，叫佢幫手落單；攞到成箱貨（重 100，兩個人都要有咁多負重）之後交返俾警官",
+                need: [["tb_30298", 1]], missing: "批避彈衣搞掂未？", lines: [O("做得好，今次你幫咗一個大忙。呢度有兩件避彈衣係你嘅，你記住好好咁保存佢。")] },
+            { do: "reward", exp: 5000, items: [["tb_12009", 2]] },
+        ],
+    },
+    {
+        id: "orig_pol_13b", name: "幫警察落訂單", giver: "pol_fuk", source: "PoliceMission 13（非警察玩家嗰邊）", repeatable: true,
+        req: { notRole: "police", item: "tb_30297" },
+        steps: [
+            { do: "talk", npc: "pol_fuk", hint: "將避彈衣訂單交俾大頭福", need: [["tb_30297", 1]], lines: [FUK("５０件新型避彈衣，冇問題，我哋今晚去貨倉攞貨，你聽日再嚟過啦。")] },
+            { do: "wait", minutes: QUEST_RULES.GAME_DAY_MINUTES, hint: "等大頭福攞貨（遊戲時間一日）" },
+            { do: "talk", npc: "pol_fuk", hint: "帶 $1,000,000 去搵大頭福攞貨（成箱重 100）", money: 1_000_000, missing: "成箱貨一百萬，少一蚊都唔得。", lines: [FUK("你嚟咗嗱？啲貨到咗㗎喇，多謝一百萬吖。")] },
+            { do: "give", item: "tb_30298", text: "得到一箱避彈衣，交易返俾搵你幫手嘅警察" },
         ],
     },
 ];

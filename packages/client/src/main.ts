@@ -1,7 +1,7 @@
 import * as BABYLON from "@babylonjs/core";
 import * as GUI from "@babylonjs/gui";
 import * as Client from "colyseus.js";
-import { PlayerData, IEnemyData, EntityType, GAME_CONSTANTS, PRISON_CONSTANTS, attackRangeOf, MELEE_RANGE } from "@gangs-online/shared";
+import { PlayerData, IEnemyData, EntityType, GAME_CONSTANTS, PRISON_CONSTANTS, attackRangeOf, MELEE_RANGE, MESSENGER_ID_PREFIX } from "@gangs-online/shared";
 import "@babylonjs/loaders";
 import { GAME_VERSION } from "./version";
 
@@ -21,6 +21,7 @@ import { bindSkillStore } from "./ui/skillStore";
 import { DangerZoneRenderer } from "./ui/DangerZoneRenderer"; // 原裝禁區
 import { OriginalStocksUI } from "./ui/OriginalStocksUI"; // 原裝股票、入侵
 import { VehicleSystem } from "./systems/VehicleSystem"; // 原裝汽車、公共交通
+import { QuestGuideSystem } from "./systems/QuestGuideSystem"; // 任務方向、記號、倒數
 import { OriginalEconomyUI } from "./ui/OriginalEconomyUI"; // 原裝銀行、大押、醫院、交易
 // Phase 9.1: InventorySystem UI 已移除，金錢改為在 HUD 顯示
 // Phase 10.1: ShopSystem 已整合到 HUDManager 的 Popup 系統
@@ -232,6 +233,10 @@ const createScene = async (loginResult: LoginResult): Promise<BABYLON.Scene> => 
 
         // Phase 20: 初始化藍圖任務 UI
         questBlueprintUI = new QuestBlueprintUI(room);
+        const questGuide = new QuestGuideSystem(scene,
+            () => playerManager.getEntity(room.sessionId)?.mesh.position ?? null,
+            (id) => enemyManager.getEntity(id)?.mesh.position ?? null);
+        questBlueprintUI.onTarget = (t) => questGuide.setTarget(t);
 
         // 瞬移本地玩家：位置以客戶端為準（同撳地圖行路一樣），郁完即刻同步返伺服器，
         // 否則未郁之前其他玩家仍然見到舊位置，下線時亦會存返舊位置
@@ -919,7 +924,8 @@ const createScene = async (loginResult: LoginResult): Promise<BABYLON.Scene> => 
                 // Phase 20: 發送 interact 到伺服器以檢查藍圖任務
                 // 伺服器會回應 bpQuestAvailable（如果有任務）或 dialogue（如果有對話樹）
                 // 對藍圖任務 NPC (quest_npc_*) 只靠伺服器回應，不走本地 UI
-                if (target.id.startsWith("quest_npc_")) {
+                // 街上「有口信」嘅人（原裝通風報訊）都一樣
+                if (target.id.startsWith("quest_npc_") || target.id.startsWith(MESSENGER_ID_PREFIX)) {
                     room.send("interact", { npcId: target.id });
                     return;
                 }
@@ -1100,6 +1106,7 @@ const createScene = async (loginResult: LoginResult): Promise<BABYLON.Scene> => 
             // 更新所有敵人
             enemyManager.updateAll();
             vehicles?.update();
+            questGuide.update();
 
             // Phase 15: 更新建築物遮擋效果（使用 SceneManager）
             if (mySessionId) {

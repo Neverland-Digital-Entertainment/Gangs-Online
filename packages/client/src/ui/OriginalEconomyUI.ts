@@ -504,6 +504,8 @@ export class OriginalEconomyUI {
     // ==================== NPC 選單（追殺令、收保護費） ====================
 
     private openNpc(npc: any): void {
+        // 任務 NPC：直接傾偈（古惑仔仲可以喺面板發追殺令，所以照開面板，入面有「傾偈」掣）
+        if (npc.npcType === "quest" && this.me()?.role !== "triad") { this.room.send("interact", { npcId: npc.id }); return; }
         this.npc = npc;
         this.panel.style.display = "block";
         this.room.send("bountyList");
@@ -522,6 +524,7 @@ export class OriginalEconomyUI {
         if (!p || !n) return;
         if (this.panel.contains(document.activeElement) && !force) return;
         let html = this.header(n.name) + `<div style="margin-bottom:6px;">你想做乜？</div>`;
+        if (n.npcType === "quest") html += `<div style="margin-bottom:8px;"><button data-a="talk" style="${BTN}">傾偈</button></div>`;
         if (p.role === "triad") {
             html += `<div><b>發追殺令</b><br>目標：<input id="bName" style="${INPUT}" placeholder="玩家名"> 酬金：<input id="bReward" type="number" min="${BOUNTY_RULES.MIN_REWARD}" style="${INPUT}width:70px;">
                 <button data-a="issue" style="${BTN}">確定</button></div>
@@ -549,6 +552,7 @@ export class OriginalEconomyUI {
         });
         const slider = this.panel.querySelector("#pAmt") as HTMLInputElement | null;
         if (slider) slider.oninput = () => { (this.panel.querySelector("#pShow") as HTMLElement).textContent = `$${slider.value}`; };
+        this.bind("talk", () => { this.closeNpc(); this.room.send("interact", { npcId: n.id }); });
         this.bind("collect", () => this.room.send("protectionCollect", { npcId: n.id, amount: Number(val("pAmt")) }));
     }
 

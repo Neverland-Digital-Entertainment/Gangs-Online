@@ -24,6 +24,8 @@ export class QuestBlueprintUI {
     private taskTracker: HTMLDivElement | null = null;
     private onInteractionStart: (() => void) | null = null;
     private onInteractionEnd: (() => void) | null = null;
+    /** 換咗任務目標（null = 冇嘢要追）：俾 QuestGuideSystem 畫方向同記號 */
+    onTarget: ((t: IBPQuestTaskStart | null) => void) | null = null;
 
     constructor(room: Room) {
         this.room = room;
@@ -334,6 +336,7 @@ export class QuestBlueprintUI {
             <div style="font-size: 13px; color: #ccc; margin-bottom: 8px;">
                 ${data.description}
             </div>
+            <div id="bp-quest-guide" style="display: none; font-size: 15px; color: #FFD970; margin-bottom: 8px;"></div>
             <div style="display: flex; align-items: center; gap: 8px;">
                 <span style="font-size: 13px; color: #1E90FF;">
                     🎯 ${taskTypeLabels[data.taskType] || data.taskType}
@@ -348,6 +351,7 @@ export class QuestBlueprintUI {
         `;
 
         this.taskTracker.style.display = "block";
+        this.onTarget?.(data);
     }
 
     /**
@@ -487,6 +491,7 @@ export class QuestBlueprintUI {
         if (this.taskTracker) {
             this.taskTracker.style.display = "none";
         }
+        this.onTarget?.(null);
     }
 
     /**

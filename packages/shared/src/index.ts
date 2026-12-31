@@ -737,6 +737,13 @@ export interface IBPQuestTaskStart {
     targetId: string;
     description: string;
     required: number;
+    /** 要去嘅世界座標（原裝任務用；client 畫方向箭嘴同地上記號） */
+    x?: number;
+    z?: number;
+    /** 要搵嘅 NPC 會行路：跟住呢個實體嘅位 */
+    entityId?: string;
+    /** 等到幾時（毫秒時間戳；client 倒數） */
+    until?: number;
 }
 
 /**
@@ -794,6 +801,7 @@ export const GAME_VERSION = "0.21.0";
 export * from "./original/data.js";
 export * from "./original/formulas.js";
 export * from "./original/items.js";
+export * from "./original/extraItems.js";
 export * from "./original/crafted.js";
 export * from "./original/skills.js";
 export * from "./original/training.js";
@@ -819,6 +827,7 @@ export * from "./original/questsSociety.js";
 export * from "./original/questsPolice.js";
 export * from "./original/questsStory.js";
 export * from "./original/questsCivil.js";
+export * from "./original/questsCivilMore.js";
 export * from "./original/ambient.js";
 export * from "./original/ambientLanes.js";
 export * from "./original/questsAll.js";

@@ -322,12 +322,16 @@ export class CarBuilder {
         return spec.model.bike ? this.bike(spec, rider) : this.car(spec);
     }
 
-    /** 影一張車嘅相（車行、停車場、車房用）；同一款只影一次 */
+    /**
+     * 影一張車嘅相（車行、停車場、車房用）；同一款只影一次。
+     * 一定要逐張影：Babylon 影相嗰陣會暫時改咗畫面大細，幾張同時影就會還原錯，主畫面會縮到得返 320×180。
+     */
     private thumbs = new Map<string, Promise<string>>();
+    private thumbQueue: Promise<unknown> = Promise.resolve();
     thumb(key: string, spec: ParsedCarSpec, near: BABYLON.Vector3): Promise<string> {
         const hit = this.thumbs.get(key);
         if (hit) return hit;
-        const job = (async () => {
+        const job = this.thumbQueue.then(async () => {
             // 擺喺地底好深，鏡頭淨係睇到架車
             const root = this.build(spec, false);
             root.position.set(near.x, near.y - 400, near.z);
@@ -339,7 +343,8 @@ export class CarBuilder {
             try {
                 return await BABYLON.Tools.CreateScreenshotUsingRenderTargetAsync(this.scene.getEngine(), cam, { width: 320, height: 180 }, "image/png", 4, false);
             } finally { cam.dispose(); root.dispose(); }
-        })();
+        });
+        this.thumbQueue = job.catch(() => undefined);
         this.thumbs.set(key, job);
         job.catch(() => this.thumbs.delete(key));
         return job;

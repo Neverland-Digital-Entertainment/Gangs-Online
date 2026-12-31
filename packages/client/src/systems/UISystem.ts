@@ -101,14 +101,14 @@ export class UISystem {
      *
      * 伺服器有啲敵人個名已經帶「Lv20」，有啲冇，所以先剪走再統一加返一次。
      */
-    createNpcUI(mesh: BABYLON.AbstractMesh, npc: { name: string; type: string; npcType: string; level: number; hp: number; maxHp: number }): NpcUIElements {
+    createNpcUI(mesh: BABYLON.AbstractMesh, npc: { name: string; type: string; npcType: string; level: number; hp: number; maxHp: number }, tall = 1): NpcUIElements {
         const hostile = npc.type !== "npc";
         const container = new GUI.Rectangle();
         container.width = "220px";
         container.height = "50px";
         container.thickness = 0;
         this.uiTexture.addControl(container);
-        linkAboveHead(this.uiTexture, container, mesh, 18);
+        linkAboveHead(this.uiTexture, container, mesh, 18, tall);
 
         const nameLabel = new GUI.TextBlock();
         const tagged = npc.name.match(/^(.*?)\s*Lv\.?\s*(\d+)$/);

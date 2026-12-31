@@ -6,12 +6,15 @@
  * - 打鬥：行到地點先出敵人（淨係任務主人見到佢郁，但係邊個打低都計）；行開太遠或者死咗敵人收返，再嚟過，已經打低嘅照計
  * - 進度存喺 Player.origQuestJson（而家做緊邊個任務、第幾步）同 origQuestsDone（做完嘅任務）
  * - 一次做一個原裝任務（同 Dashboard 任務、舊任務分開計）
+ * - talk 有 need／money：帶齊先講到，講完嗰刻先交出（中途斷線唔會白蝕）
+ * - 「通風報訊」：發任務嘅係街上行嚟行去嘅人（$from），傳話對象（$to）隨機；有人幫佢傳緊話佢會企定
  */
 import { MapSchema } from "@colyseus/schema";
 import { Player, Enemy } from "../rooms/schema/GameState";
 import {
     ALL_ORIGINAL_QUESTS, ALL_QUEST_NPCS, QUEST_SPOTS, QUEST_RULES as QR, OriginalQuestDef, QuestLine, QuestStep, QuestNpcDef,
     GAME_CONSTANTS, TERRITORY_RULES, TRIAD_RANKS, fillNames, nameOf, maxHpForLevel, streetToWorld,
+    CIVIL_QUEST_NPCS, MESSENGER_ID_PREFIX, MESSENGER_QUEST_ID, MESSENGER_TEXTS, originalItem,
 } from "@gangs-online/shared";
 import { enemyHitsPlayer, combatText, gainExp } from "./OriginalCombat";
 import { makeOriginalItemById } from "./OriginalItems";
@@ -33,9 +36,15 @@ interface Run {
     total: number;
     waitUntil: number;
     hidden: string;          // fight.asNpc 收埋咗嘅 NPC key
+    vars: { from: string; to: string; msg: string }; // 通風報訊：邊個搵你、傳俾邊個、咩口信
+    needKey: string;         // 上次顯示嘅「帶齊未」狀態
     rew: { exp: number; money: number; items: { itemId: string; itemName: string; quantity: number }[] };
 }
 
+type TalkStep = Extract<QuestStep, { do: "talk" }>;
+interface NpcRef { id: string; name: string; x: number; z: number; where: string }
+
+const money = (n: number) => `$${n.toLocaleString("en-US")}`;
 const NPC_PREFIX = "quest_npc_orig_";
 const FOE_PREFIX = "oq_";
 
@@ -45,6 +54,7 @@ export class OriginalQuestSystem {
     private runs = new Map<string, Run>();           // sessionId → 做緊嘅任務
     private lastHit = new Map<string, number>();
     private foeSeq = 0;
+    private msgFrom = new Map<string, string>();     // sessionId → 啱啱搵佢傳話嗰個街上嘅人
     private hiddenCount = new Map<string, number>(); // NPC key → 幾多個玩家打緊佢（變咗敵人）
     private offerIdx = new Map<string, number>();    // `${sessionId}:${npc}` → 下次俾第幾個任務
 
@@ -53,6 +63,8 @@ export class OriginalQuestSystem {
         private enemies: MapSchema<Enemy>,
         private send: (p: Player, type: string, msg: unknown) => void,
         private broadcast: (type: string, msg: unknown) => void,
+        /** removed：背包第幾件俾任務攞走咗；hold：街上個人要企定等（true）／可以繼續行（false）；pause：企定一陣 */
+        private hooks: { removed?: (p: Player, index: number) => void; hold?: (npcId: string, on: boolean) => void; pause?: (npcId: string, ms: number) => void } = {},
     ) {}
 
     // ==================== NPC ====================
@@ -96,7 +108,7 @@ export class OriginalQuestSystem {
         if (c <= 0 && n) this.placeNpc(n);
     }
 
-    isQuestNpc(id: string): boolean { return id.startsWith(NPC_PREFIX); }
+    isQuestNpc(id: string): boolean { return id.startsWith(NPC_PREFIX) || id.startsWith(MESSENGER_ID_PREFIX); }
     isQuest(id: string): boolean { return this.quests.has(id); }
     has(p: Player): boolean { return this.runs.has(p.sessionId); }
     inDialog(p: Player): boolean { const r = this.runs.get(p.sessionId); return !!r && r.phase === "dialog"; }
@@ -115,6 +127,9 @@ export class OriginalQuestSystem {
             if (q.giver !== giver || done.has(q.id)) continue;
             const r = q.req;
             if (r.role && r.role !== (p.role || "citizen")) continue;
+            if (r.notRole && r.notRole === (p.role || "citizen")) continue;
+            if (r.notDone?.some((d) => done.has(d))) continue;
+            if (r.item && !this.count(p, r.item)) continue;
             if (r.society && p.society !== nameOf(r.society)) continue;
             if (r.rank !== undefined && p.rank !== r.rank) continue;
             if (r.done && !r.done.every((d) => done.has(d))) continue;
@@ -134,14 +149,17 @@ export class OriginalQuestSystem {
     /** 撳任務 NPC；回傳 true = 呢度處理咗 */
     interact(p: Player, npcId: string): boolean {
         if (!this.isQuestNpc(npcId)) return false;
+        if (p.hp <= 0) return true;
+        if (npcId.startsWith(MESSENGER_ID_PREFIX)) { this.interactMessenger(p, npcId); return true; }
         const key = npcId.slice(NPC_PREFIX.length);
         const npc = this.npcs.get(key);
         if (!npc) return true;
         const run = this.runs.get(p.sessionId);
         if (run) {
             const st = this.step(run);
-            if (run.phase === "talk" && st?.do === "talk" && st.npc === key) {
-                this.startDialog(p, run, st.lines, "advance");
+            if (run.phase === "talk" && st?.do === "talk" && this.npcRef(run, st.npc)?.id === npcId) {
+                if (this.ready(p, st)) this.startDialog(p, run, st.lines, "advance");
+                else this.say(p, npc, st.missing ?? `仲未齊：${this.needText(p, st)}`);
                 return true;
             }
             if (run.phase === "dialog" || run.phase === "choice") { this.resend(p, run); return true; }
@@ -165,6 +183,99 @@ export class OriginalQuestSystem {
         return true;
     }
 
+    /** 撳街上「有口信」嘅人：做緊佢件事就繼續，冇任務就問你肯唔肯傳話 */
+    private interactMessenger(p: Player, npcId: string): void {
+        const run = this.runs.get(p.sessionId);
+        if (run) {
+            const st = this.step(run);
+            if (run.phase === "talk" && st?.do === "talk" && this.npcRef(run, st.npc)?.id === npcId) this.startDialog(p, run, st.lines, "advance");
+            else if (run.phase === "dialog" || run.phase === "choice") this.resend(p, run);
+            else this.send(p, "notification", "你手頭上仲有任務，做完先再幫人傳話啦");
+            return;
+        }
+        this.msgFrom.set(p.sessionId, npcId);
+        this.hooks.pause?.(npcId, 20_000);
+        this.send(p, "bpQuestAvailable", { blueprintId: MESSENGER_QUEST_ID, questName: fillNames(this.quests.get(MESSENGER_QUEST_ID)!.name) });
+    }
+
+    /** 揀個離得遠啲嘅人做傳話對象 */
+    private pickReceiver(p: Player): string {
+        const far = CIVIL_QUEST_NPCS.filter((n) => {
+            const w = this.spotWorld(n.spot);
+            return !!w && Math.hypot(w.x - p.x, w.z - p.z) > 60;
+        });
+        const list = far.length ? far : CIVIL_QUEST_NPCS;
+        return list[Math.floor(Math.random() * list.length)].key;
+    }
+
+    /** 步驟入面嘅 NPC：固定 NPC key，或者 "$from"／"$to" */
+    private npcRef(run: Run, ref: string): NpcRef | null {
+        if (ref === "$from") {
+            const e = this.enemies.get(run.vars.from);
+            return e ? { id: e.id, name: e.name.replace(/（.*）$/, ""), x: e.x, z: e.z, where: "" } : null;
+        }
+        const n = this.npcs.get(ref === "$to" ? run.vars.to : ref);
+        const s = n && QUEST_SPOTS[n.spot];
+        if (!n || !s) return null;
+        const w = streetToWorld(s.u, s.v);
+        return { id: NPC_PREFIX + n.key, name: fillNames(n.name), x: w.x, z: w.z, where: s.name };
+    }
+
+    /** 任務文字：換 {to}、{where}、{msg} 同名 */
+    private text(run: Run, t: string): string {
+        if (t.includes("{to}") || t.includes("{where}") || t.includes("{msg}")) {
+            const to = this.npcRef(run, "$to");
+            t = t.split("{to}").join(to?.name ?? "").split("{where}").join(to?.where ?? "").split("{msg}").join(run.vars.msg);
+        }
+        return fillNames(t);
+    }
+
+    // ==================== 要帶嘅嘢 ====================
+
+    private count(p: Player, itemId: string): number {
+        let n = 0;
+        p.inventory.forEach((it) => { if (it?.baseId === itemId) n++; });
+        return n;
+    }
+
+    private ready(p: Player, st: TalkStep): boolean {
+        return p.money >= (st.money ?? 0) && (st.need ?? []).every(([id, n]) => this.count(p, id) >= n);
+    }
+
+    /** 「花 ✓、鑽石介指 0/1、現金 $300/$5,000」；太多件就淨係講齊咗幾多 */
+    private needText(p: Player, st: TalkStep): string {
+        const need = (st.need ?? []).map(([id, n]) => ({ name: originalItem(id)?.name ?? id, have: Math.min(n, this.count(p, id)), n }));
+        const parts = need.length > 4
+            ? [`${need.filter((x) => x.have >= x.n).length}/${need.length} 件`]
+            : need.map((x) => (x.have >= x.n ? `${x.name} ✓` : `${x.name} ${x.have}/${x.n}`));
+        if (st.money) parts.push(p.money >= st.money ? `現金 ${money(st.money)} ✓` : `現金 ${money(p.money)}/${money(st.money)}`);
+        return parts.join("、");
+    }
+
+    /** 攞走背包入面嘅物品；回傳攞走咗幾多件 */
+    private removeItems(p: Player, itemId: string, n: number): number {
+        let left = n;
+        for (let i = p.inventory.length - 1; i >= 0 && left > 0; i--) {
+            if (p.inventory.at(i)?.baseId !== itemId) continue;
+            p.inventory.deleteAt(i);
+            this.hooks.removed?.(p, i);
+            left--;
+        }
+        return n - left;
+    }
+
+    /** 交出 need／money */
+    private handOver(p: Player, st: TalkStep): void {
+        if (st.keep) return;
+        const gone: string[] = [];
+        for (const [id, n] of st.need ?? []) {
+            this.removeItems(p, id, n);
+            gone.push(`${originalItem(id)?.name ?? id}${n > 1 ? ` ×${n}` : ""}`);
+        }
+        if (st.money) { p.money -= st.money; gone.push(money(st.money)); }
+        if (gone.length) this.send(p, "notification", gone.length > 4 ? `交出 ${gone.length} 件物品` : `交出 ${gone.join("、")}`);
+    }
+
     private say(p: Player, npc: QuestNpcDef, text: string): void {
         this.send(p, "notification", `${fillNames(npc.name)}：${fillNames(text)}`);
     }
@@ -176,11 +287,21 @@ export class OriginalQuestSystem {
         if (!q) return;
         if (this.runs.has(p.sessionId)) { this.send(p, "notification", "你已經有一個原裝任務做緊，做完或者放棄先"); return; }
         if (p.hp <= 0 || p.inPrison) return;
-        const giver = this.npcs.get(q.giver);
-        const w = giver ? this.spotWorld(giver.spot) : null;
-        if (!w || Math.hypot(p.x - w.x, p.z - w.z) > 15) { this.send(p, "notification", "行近啲先接得任務"); return; }
-        if (!this.availableAll(p, q.giver).quests.some((x) => x.id === qid)) { this.send(p, "notification", "你而家接唔到呢個任務"); return; }
         const run = this.newRun(qid, 0);
+        if (qid === MESSENGER_QUEST_ID) {
+            run.vars = {
+                from: this.msgFrom.get(p.sessionId) ?? "", to: this.pickReceiver(p),
+                msg: MESSENGER_TEXTS[Math.floor(Math.random() * MESSENGER_TEXTS.length)],
+            };
+            const f = this.npcRef(run, "$from");
+            if (!f || Math.hypot(p.x - f.x, p.z - f.z) > 15) { this.send(p, "notification", "佢行開咗，行近啲先傳得話"); return; }
+            this.hooks.hold?.(run.vars.from, true);
+        } else {
+            const giver = this.npcs.get(q.giver);
+            const w = giver ? this.spotWorld(giver.spot) : null;
+            if (!w || Math.hypot(p.x - w.x, p.z - w.z) > 15) { this.send(p, "notification", "行近啲先接得任務"); return; }
+            if (!this.availableAll(p, q.giver).quests.some((x) => x.id === qid)) { this.send(p, "notification", "你而家接唔到呢個任務"); return; }
+        }
         this.runs.set(p.sessionId, run);
         this.send(p, "notification", `接受任務：${fillNames(q.name)}`);
         this.save(p, run);
@@ -190,17 +311,24 @@ export class OriginalQuestSystem {
     abandon(p: Player): boolean {
         const run = this.runs.get(p.sessionId);
         if (!run) return false;
-        this.clearFoes(run);
-        this.runs.delete(p.sessionId);
+        this.drop(p.sessionId, run);
         p.origQuestJson = "";
         this.send(p, "notification", `已放棄任務：${fillNames(this.quests.get(run.qid)?.name ?? "")}`);
         this.send(p, "bpQuestAbandoned", {});
         return true;
     }
 
+    /** 收工：清走敵人、放返街上個人繼續行 */
+    private drop(sessionId: string, run: Run): void {
+        this.clearFoes(run);
+        if (run.vars.from) this.hooks.hold?.(run.vars.from, false);
+        this.runs.delete(sessionId);
+    }
+
     private newRun(qid: string, pc: number): Run {
         return {
             qid, pc, phase: "talk", lines: [], li: 0, then: "advance", jumpTo: "", foes: [], queue: [], killed: 0, total: 0, waitUntil: 0, hidden: "",
+            vars: { from: "", to: "", msg: "" }, needKey: "",
             rew: { exp: 0, money: 0, items: [] },
         };
     }
@@ -233,11 +361,9 @@ export class OriginalQuestSystem {
             if (!st) { this.complete(p, run); return; }
             switch (st.do) {
                 case "talk": {
-                    const npc = this.npcs.get(st.npc);
-                    if (npc && this.near(p, npc.spot, QR.TALK_RANGE)) { this.startDialog(p, run, st.lines, "advance"); return; }
-                    run.phase = "talk";
-                    this.tracker(p, run, "interact", st.hint ?? `去搵${fillNames(npc?.name ?? st.npc)}（${QUEST_SPOTS[npc?.spot ?? ""]?.name ?? ""}）`, 1);
-                    this.save(p, run);
+                    const npc = this.npcRef(run, st.npc);
+                    if (npc && Math.hypot(p.x - npc.x, p.z - npc.z) <= QR.TALK_RANGE && this.ready(p, st)) { this.startDialog(p, run, st.lines, "advance"); return; }
+                    this.waitTalk(p, run, st);
                     return;
                 }
                 case "say":
@@ -296,10 +422,7 @@ export class OriginalQuestSystem {
                     continue;
                 }
                 case "take": {
-                    let n = st.n ?? 1;
-                    for (let i = p.inventory.length - 1; i >= 0 && n > 0; i--) {
-                        if (p.inventory.at(i)?.baseId === st.item) { p.inventory.deleteAt(i); n--; }
-                    }
+                    this.removeItems(p, st.item, st.n ?? 1);
                     if (st.text) this.send(p, "notification", fillNames(st.text));
                     run.pc++;
                     continue;
@@ -342,6 +465,27 @@ export class OriginalQuestSystem {
                     }
                     run.pc++;
                     continue;
+                case "random":
+                    run.pc = this.labelIndex(run, st.to[Math.floor(Math.random() * st.to.length)]);
+                    continue;
+                case "hurt":
+                    this.broadcast("combatText", { targetId: p.sessionId, text: `-${st.hp}` });
+                    if (p.hp > st.hp) { p.hp -= st.hp; run.pc++; continue; }
+                    // 頂唔順：當場死（重生由 GameRoom 處理），返去搵返嗰個人再嚟過
+                    p.hp = 0;
+                    this.send(p, "notification", "你頂唔順，暈咗喺地……補夠血再嚟過啦");
+                    run.pc = this.labelIndex(run, st.failGoto);
+                    while (this.step(run)?.do === "label") run.pc++;
+                    { const next = this.step(run); if (next?.do === "talk") this.waitTalk(p, run, next); }
+                    this.send(p, "bpQuestDeadEnd", {});
+                    return;
+                case "mark": {
+                    const done = this.done(p);
+                    done.add(st.id);
+                    p.origQuestsDone = [...done].join(",");
+                    run.pc++;
+                    continue;
+                }
                 case "label":
                     run.pc++;
                     continue;
@@ -377,8 +521,7 @@ export class OriginalQuestSystem {
 
     private complete(p: Player, run: Run): void {
         const q = this.quests.get(run.qid)!;
-        this.clearFoes(run);
-        this.runs.delete(p.sessionId);
+        this.drop(p.sessionId, run);
         const done = this.done(p);
         if (!q.repeatable) done.add(run.qid);
         p.origQuestsDone = [...done].join(",");
@@ -389,8 +532,7 @@ export class OriginalQuestSystem {
     }
 
     private fail(p: Player, run: Run, text: string): void {
-        this.clearFoes(run);
-        this.runs.delete(p.sessionId);
+        this.drop(p.sessionId, run);
         p.origQuestJson = "";
         this.send(p, "bpQuestDeadEnd", {});
         this.send(p, "bpQuestAbandoned", {});
@@ -399,9 +541,10 @@ export class OriginalQuestSystem {
 
     // ==================== 對白、選擇 ====================
 
-    private speakerName(p: Player, who: string): string {
+    private speakerName(p: Player, run: Run, who: string): string {
         if (who === "玩家") return p.name;
         if (!who) return "";
+        if (who.startsWith("$")) return this.npcRef(run, who)?.name ?? "";
         const npc = this.npcs.get(who);
         return fillNames(npc ? npc.name : who);
     }
@@ -418,14 +561,14 @@ export class OriginalQuestSystem {
 
     private sendLine(p: Player, run: Run): void {
         const [who, text] = run.lines[run.li];
-        this.send(p, "bpQuestDialogue", { npcName: this.speakerName(p, who), speaker: who, text: fillNames(text).split("{player}").join(p.name) });
+        this.send(p, "bpQuestDialogue", { npcName: this.speakerName(p, run, who), speaker: who, text: this.text(run, text).split("{player}").join(p.name) });
     }
 
     private sendChoices(p: Player, run: Run): void {
         const st = this.step(run);
         if (st?.do !== "choose") return;
         this.send(p, "bpQuestChoices", {
-            npcName: st.speaker ? this.speakerName(p, st.speaker) : "",
+            npcName: st.speaker ? this.speakerName(p, run, st.speaker) : "",
             speaker: st.speaker ? "x" : "",
             options: st.options.map((o) => ({ text: fillNames(o.text) })),
         });
@@ -446,6 +589,11 @@ export class OriginalQuestSystem {
         if (then === "spawn") { this.spawnFoes(p, run); return; }
         if (then === "jump") { run.pc = this.labelIndex(run, run.jumpTo); this.exec(p, run); return; }
         if (then === "fail") { this.fail(p, run, "任務失敗，可以再接過"); return; }
+        const st = this.step(run);
+        if (st?.do === "talk") {
+            if (!this.ready(p, st)) { this.waitTalk(p, run, st); return; } // 講講下唔見咗件嘢
+            this.handOver(p, st);
+        }
         // 打完之後嘅對白講完 → 下一步
         run.pc++;
         run.total = 0; run.killed = 0;
@@ -473,9 +621,30 @@ export class OriginalQuestSystem {
 
     private tracker(p: Player, run: Run, type: string, hint: string, required: number): void {
         const q = this.quests.get(run.qid)!;
+        const st = this.step(run);
+        // 目的地：client 畫箭嘴同地上記號
+        let at: { x?: number; z?: number; entityId?: string; until?: number } = {};
+        if (st?.do === "talk") {
+            const n = this.npcRef(run, st.npc);
+            if (n) at = { x: n.x, z: n.z, entityId: st.npc === "$from" ? n.id : undefined };
+        } else if (st?.do === "fight" || st?.do === "goto") {
+            const w = this.spotWorld(st.at);
+            if (w) at = { x: w.x, z: w.z };
+        } else if (st?.do === "wait") at = { until: run.waitUntil };
         this.send(p, "bpQuestTaskStart", {
-            blueprintId: run.qid, questName: fillNames(q.name), taskType: type, targetId: "", description: fillNames(hint), required,
+            blueprintId: run.qid, questName: fillNames(q.name), taskType: type, targetId: "", description: this.text(run, hint), required, ...at,
         });
+    }
+
+    /** 等玩家去搵 NPC（要帶嘢就列埋帶齊未） */
+    private waitTalk(p: Player, run: Run, st: TalkStep): void {
+        run.phase = "talk";
+        run.total = 0; run.killed = 0;
+        const npc = this.npcRef(run, st.npc);
+        run.needKey = this.needText(p, st);
+        const hint = st.hint ?? `去搵${npc?.name ?? ""}（${npc?.where ?? ""}）`;
+        this.tracker(p, run, "interact", run.needKey ? `${hint}｜${run.needKey}` : hint, 1);
+        this.save(p, run);
     }
 
     // ==================== 打鬥 ====================
@@ -540,9 +709,11 @@ export class OriginalQuestSystem {
             if (run.phase === "goto" && st.do === "goto" && this.near(p, st.at, QR.ARRIVE_RANGE)) { this.exec(p, run); continue; }
             if (run.phase === "fightWait" && st.do === "fight" && p.hp > 0 && this.near(p, st.at, QR.FOE_SPAWN_RANGE)) { this.exec(p, run); continue; }
             if (run.phase === "talk" && st.do === "talk") {
-                const npc = this.npcs.get(st.npc);
-                // 行到 NPC 身邊自動講（唔使撳）
-                if (npc && this.near(p, npc.spot, 3)) { this.startDialog(p, run, st.lines, "advance"); continue; }
+                const npc = this.npcRef(run, st.npc);
+                // 行到 NPC 身邊自動講（唔使撳；要帶嘢就帶齊先）
+                if (npc && p.hp > 0 && !p.inPrison && Math.hypot(p.x - npc.x, p.z - npc.z) <= 3 && this.ready(p, st)) { this.startDialog(p, run, st.lines, "advance"); continue; }
+                // 攞多咗／少咗嘢 → 更新追蹤
+                if ((st.need || st.money) && this.needText(p, st) !== run.needKey) this.waitTalk(p, run, st);
             }
             if (run.phase === "wait" && now >= run.waitUntil) { run.waitUntil = 0; run.pc++; this.exec(p, run); continue; }
             if (run.phase === "fight" && st.do === "fight") this.updateFight(p, run, st.at, now);
@@ -600,7 +771,7 @@ export class OriginalQuestSystem {
     // ==================== 存檔、上落線 ====================
 
     private save(p: Player, run: Run): void {
-        p.origQuestJson = JSON.stringify({ qid: run.qid, pc: run.pc, killed: run.killed, total: run.total, waitUntil: run.waitUntil });
+        p.origQuestJson = JSON.stringify({ qid: run.qid, pc: run.pc, killed: run.killed, total: run.total, waitUntil: run.waitUntil, ...(run.vars.from ? { vars: run.vars } : {}) });
     }
 
     /** 上線：由 Player 欄位恢復做緊嘅任務（由嗰一步重新開始） */
@@ -612,6 +783,7 @@ export class OriginalQuestSystem {
             if (!q || !q.steps[s.pc]) { p.origQuestJson = ""; return; }
             const run = this.newRun(s.qid, s.pc);
             run.waitUntil = s.waitUntil || 0;
+            if (s.vars) { run.vars = { from: String(s.vars.from), to: String(s.vars.to), msg: String(s.vars.msg) }; this.hooks.hold?.(run.vars.from, true); }
             const st = q.steps[s.pc];
             if (st.do === "fight" && s.total > 0) {
                 // 打咗一半：未打低嘅再排隊
@@ -636,19 +808,19 @@ export class OriginalQuestSystem {
         const run = this.runs.get(p.sessionId);
         if (!run) return null;
         const st = this.step(run);
-        let spot = "";
-        let npcId = "";
-        if (st?.do === "talk") { spot = this.npcs.get(st.npc)?.spot ?? ""; npcId = NPC_PREFIX + st.npc; }
-        if (st?.do === "fight" || st?.do === "goto") spot = st.at;
-        const w = spot ? this.spotWorld(spot) : null;
-        return { qid: run.qid, pc: run.pc, phase: run.phase, step: st?.do ?? "", npcId, x: w?.x ?? 0, z: w?.z ?? 0, foes: run.foes, killed: run.killed, total: run.total };
+        const npc = st?.do === "talk" ? this.npcRef(run, st.npc) : null;
+        const npcId = npc?.id ?? "";
+        const w = npc ?? (st?.do === "fight" || st?.do === "goto" ? this.spotWorld(st.at) : null);
+        const need = st?.do === "talk" ? { need: st.need, money: st.money } : {};
+        return { ...need, waitUntil: run.waitUntil, qid: run.qid, pc: run.pc, phase: run.phase, step: st?.do ?? "", npcId, x: w?.x ?? 0, z: w?.z ?? 0, foes: run.foes, killed: run.killed, total: run.total };
     }
 
     onLeave(sessionId: string): void {
         for (const k of [...this.offerIdx.keys()]) if (k.startsWith(sessionId + ":")) this.offerIdx.delete(k);
+        this.msgFrom.delete(sessionId);
         const run = this.runs.get(sessionId);
         if (!run) return;
         this.recallFoes(run);
-        this.runs.delete(sessionId);
+        this.drop(sessionId, run);
     }
 }

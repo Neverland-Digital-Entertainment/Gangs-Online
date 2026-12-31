@@ -43,12 +43,13 @@ const BY_NAME: [RegExp, Look][] = [
     [/大肚婆/, { top: ["#d99aa5", "#a9bfd0"], bottom: ["#d99aa5", "#a9bfd0"], bareLegs: true, shoes: ["#d8d6d0"] }],
     [/女中學生/, { top: ["#e6ebf0"], bottom: ["#5877a6"], bareLegs: true, socks: "#e8e8e4", shoes: ["#1d1b1a"] }],
     [/男中學生|學生仔/, { top: ["#eceeed"], bottom: ["#8d9196", "#666c75"], shoes: ["#1d1b1a"] }],
-    [/小學生|小孩/, { top: ["#eceeed"], bottom: ["#5570a3", "#8d9299"], bareLegs: true, socks: "#e8e8e4", shoes: ["#1d1b1a"] }],
+    [/小學生|小孩|小女孩|傑仔|^男孩$/, { top: ["#eceeed"], bottom: ["#5570a3", "#8d9299"], bareLegs: true, socks: "#e8e8e4", shoes: ["#1d1b1a"] }],
     [/郵差/, { top: ["#6fa287"], bottom: ["#4a6e5c"], shoes: ["#26211d"] }],
     [/地盤|工人/, { top: ["#d9762b", "#c9a13a", "#8d8f8c"], bottom: JEANS, shoes: ["#6b4a2c"] }],
     [/司機/, { top: ["#a9c0d6"], bottom: ["#47526a"], shoes: ["#26211d"] }],
     [/伙計/, { top: ["#eceae4"], bottom: ["#3f4146"], shoes: ["#1d1b1a"] }],
     [/教練|籃球|足球/, { top: ["#b5342f", "#2f62a8", "#e0b63a"], bottom: ["#474b55", "#e4e4e0"], bareLegs: true, socks: "#e8e8e4", shoes: ["#dcdcd8"] }],
+    [/乞衣/, { top: ["#6d675b", "#5c5a52"], bottom: ["#57524a"], longSleeve: true, hair: GREY_HAIR, shoes: ["#3a332b"] }],
     [/師父|和尚/, { top: ["#b98a3c"], bottom: ["#8c6528"], longSleeve: true, shoes: ["#5b4630"] }],
     [/文員|職員|經理|接待員|銷售員|先生|上班族/, { top: ["#e6e8ea", "#b9cbe0", "#d9d2c4"], bottom: ["#474b56", "#5a5e68"], longSleeve: true, shoes: ["#1d1b1a"] }],
     [/婆$|阿伯|伯$|老太|老吳/, { top: ["#978b7d", "#84928f", "#a5867f", "#767f8e"], bottom: ["#565454", "#665e55"], longSleeve: true, hair: GREY_HAIR, shoes: ["#26211d"] }],
@@ -71,8 +72,15 @@ const CASUAL_FEMALE: Look = {
 
 /** 名入面睇得出係女人；其餘女角色用 NPC 代號（暫用名可能會改，代號唔會） */
 const FEMALE_NAME = /女|婆|小姐|太$|老太|媽|母親|師奶|姐$|妹|姑$/;
-const FEMALE_KEYS = new Set(["cv_ling", "cv_yuki", "cv_shan", "cv_wingwing", "cv_koko", "cv_choi", "ping", "hn_eva", "lf_mei", "lf_small", "lf_ngau", "madam"]);
+const FEMALE_KEYS = new Set(["cv_ling", "cv_yuki", "cv_shan", "cv_wingwing", "cv_koko", "cv_choi", "ping", "cv_wanny", "cv_maria", "cv_chingyi", "hn_eva", "lf_mei", "lf_small", "lf_ngau", "madam"]);
 const QUEST_PREFIX = "quest_npc_orig_";
+
+/** 企幾高（1 = 大人）：細路仔矮啲 */
+export function npcHeight(npc: { name: string; type: string }): number {
+    if (npc.type !== "npc") return 1;
+    if (/小學生|小孩$|小女孩|傑仔$|^男孩$|小玲|小朗朗|孫子$|袁小明/.test(npc.name)) return 0.74;
+    return /中學生/.test(npc.name) ? 0.93 : 1;
+}
 
 /** 字串 → 32 位雜湊（FNV-1a），再逐次攞亂數 */
 function seeded(text: string): () => number {

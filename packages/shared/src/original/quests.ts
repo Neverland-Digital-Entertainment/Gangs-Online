@@ -5,12 +5,15 @@
  * 授權角色／社團名用 {代號} 寫，出字嗰陣由 names.ts 換做 docs/original-names.csv 嘅名。
  *
  * 任務 = 一串步驟。玩家撳發任務 NPC 接任務，之後逐步行：
- * - talk  ：去搵某個 NPC 撳佢對話（如果已經喺佢身邊就即刻講）
+ * - talk  ：去搵某個 NPC 撳佢對話（如果已經喺佢身邊就即刻講）；need／money = 要帶齊嘢先講到，講完就交出
  * - say   ：即時對白（接住上一步）
  * - choose：揀選項（可以跳去 label）
  * - fight ：去某個地點，出現敵人，打低晒先過（死咗要再嚟過）；asNpc = 嗰個 NPC 本人變敵人（打嗰陣 NPC 消失，打完返嚟）
  * - goto  ：行到某個地點
  * - wait  ：等真實時間
+ * - random：隨機跳去其中一個 label
+ * - hurt  ：扣 HP；頂唔順就當場死，跳返去 failGoto 再嚟過
+ * - mark  ：記低一個完成記號（例如揀咗邊條路），俾其他任務嘅 done／notDone 用
  * - give / take / pay / reward / join / promote：改玩家資料
  * - label / jump / end：流程控制（end fail = 任務失敗，可以重新接）
  */
@@ -171,6 +174,55 @@ export const QUEST_SPOTS: Record<string, { name: string; u: number; v: number }>
     cv_mtr: { name: "登打士街", u: 75, v: -67 },
     cv_ball: { name: "上海街", u: -136, v: 112 },
     cv_collector: { name: "南邊橫街", u: -105, v: -159 },
+    // ---- 市民任務第二批（questsCivilMore.ts；同樣喺行人路線上面揀）----
+    cv_lam_mr: { name: "彌敦道（南）", u: 3.2, v: -192 },
+    cv_wanny: { name: "砵蘭街（南）", u: -72, v: -124 },
+    cv_director: { name: "上海街（北）保良局", u: -152.1, v: 109 },
+    cv_kit: { name: "上海街（北）公園", u: -152.5, v: 145 },
+    cv_wong_mrs: { name: "彌敦道（南）巴士站", u: -23.2, v: -200 },
+    cv_maria: { name: "彌敦道（南）巴士站", u: -23.2, v: -196 },
+    cv_yin: { name: "登打士街", u: 28, v: -66.6 },
+    cv_shing: { name: "砵蘭街（北）", u: -76, v: 106 },
+    cv_fan: { name: "彌敦道", u: -0.4, v: 54 },
+    cv_game: { name: "彌敦道寫字樓大堂", u: 0, v: 2 },
+    cv_cyber: { name: "彌敦道寫字樓大堂", u: 0, v: 6 },
+    cv_girl: { name: "豉油街", u: 68, v: 78.9 },
+    cv_fatb: { name: "通菜街", u: 113.9, v: 68 },
+    cv_hong: { name: "砵蘭街", u: -73, v: -38 },
+    cv_pill1: { name: "上海街", u: -148.2, v: -55 },
+    cv_pill2: { name: "上海街（南）", u: -132.4, v: -89 },
+    cv_pill3: { name: "砵蘭街（南）", u: -72.6, v: -84 },
+    cv_pill4: { name: "西洋菜南街", u: 58.5, v: -2 },
+    cv_pill5: { name: "登打士街（東）", u: 112, v: -55.9 },
+    cv_pill6: { name: "上海街", u: -133.5, v: 9 },
+    cv_ty_boss: { name: "上海街", u: -132.9, v: -23 },
+    cv_mystery: { name: "上海街地盤", u: -151, v: 33 },
+    cv_owner: { name: "通菜街（北）", u: 115.9, v: 108 },
+    cv_blue: { name: "彌敦道（南）", u: 2.6, v: -102 },
+    cv_clerk: { name: "登打士街（東）", u: 144, v: -56.5 },
+    cv_cid: { name: "警署對出（南）", u: -0.3, v: 130 },
+    cv_yip: { name: "上海街（北）", u: -136.4, v: 151 },
+    cv_yip_mrs: { name: "南邊橫街", u: -46, v: -161.4 },
+    cv_tommy: { name: "南邊橫街遊戲公司", u: 22, v: -146.5 },
+    cv_artshop: { name: "西洋菜南街美術店", u: 57.9, v: 50 },
+    cv_boy: { name: "砵蘭街", u: -74.3, v: 50 },
+    cv_boy_mum: { name: "砵蘭街（北）", u: -75.9, v: 94 },
+    cv_aero: { name: "南邊橫街遊戲公司", u: 14, v: -146.6 },
+    cv_slim: { name: "登打士街", u: 92, v: -67 },
+    cv_wongyi: { name: "登打士街（西）", u: -46, v: -57.8 },
+    cv_yl_boss: { name: "上海街（南）", u: -147.9, v: -77 },
+    cv_chingyi: { name: "彌敦道（南）", u: 2.4, v: -126 },
+    cv_jp: { name: "彌敦道酒店門口", u: -23.2, v: -180 },
+    cv_tallduk: { name: "上海街尾", u: -149.8, v: -141 },
+    cv_tsui: { name: "登打士街", u: 80, v: -57.5 },
+    cv_tsuibak: { name: "豉油街戲院後面", u: 80, v: 79 },
+    cv_beggar: { name: "上海街（北）公園門口", u: -152.4, v: 133 },
+    cv_dog: { name: "上海街（北）公園外面", u: -152.2, v: 125 },
+    cv_cleaner: { name: "上海街垃圾站", u: -150, v: 77 },
+    // ---- 警察任務 12、13 ----
+    pol_officer: { name: "通菜街（北）分區警署", u: 115.9, v: 120 },
+    pol_watch: { name: "豉油街（東）", u: 130, v: 80 },
+    pol_fuk: { name: "上海街（南）", u: -131.6, v: -149 },
 };
 
 /** 任務 NPC（全部一直企喺度；撳佢：有任務就接，冇就講 idle） */
@@ -194,7 +246,15 @@ export interface QuestFoe {
 }
 
 export type QuestStep =
-    | { do: "talk"; npc: string; lines: QuestLine[]; hint?: string }
+    | {
+        do: "talk"; npc: string; lines: QuestLine[]; hint?: string; // npc 可以係 "$from"（搵你傳話嗰個）／"$to"（要傳俾邊個）
+        /** 要帶齊呢啲物品／錢先講到；講完嗰陣交出（keep = 淨係俾佢睇，唔使交） */
+        need?: [string, number][];
+        money?: number;
+        keep?: boolean;
+        /** 未帶齊就撳佢，佢會講（原裝「未完成」對白） */
+        missing?: string;
+    }
     | { do: "say"; lines: QuestLine[] }
     | { do: "choose"; speaker?: string; options: { text: string; lines?: QuestLine[]; goto?: string }[] }
     | { do: "fight"; at: string; foes: QuestFoe[]; hint: string; before?: QuestLine[]; after?: QuestLine[]; asNpc?: string }
@@ -206,17 +266,23 @@ export type QuestStep =
     | { do: "reward"; money?: number; exp?: number; moral?: number; items?: [string, number][] }
     | { do: "join"; society: string }      // 社團代號（soc_hn…）→ 轉職古惑仔入呢個預設社團，由會員做起
     | { do: "promote"; rank: number }      // 古惑仔職銜（0 會員 1 合子 2 三索 3 草頭…）；只會升唔會跌
+    | { do: "random"; to: string[] }
+    | { do: "hurt"; hp: number; failGoto: string }
+    | { do: "mark"; id: string }
     | { do: "label"; name: string }
     | { do: "jump"; to: string }
     | { do: "end"; fail?: boolean; text?: string };
 
 export interface QuestReq {
     role?: "citizen" | "triad" | "police";
+    notRole?: "citizen" | "triad" | "police";
     society?: string;      // 社團代號（soc_hn…）
     rank?: number;         // 而家職銜要啱啱係呢級
     minLevel?: number;
     minMoney?: number;     // 身上要有幾多錢先接得
-    done?: string[];       // 要做完咗嘅任務
+    done?: string[];       // 要做完咗嘅任務（或者 mark 記號）
+    notDone?: string[];    // 做完咗呢啲就接唔到（例如二揀一嘅任務）
+    item?: string;         // 身上要有呢件嘢
 }
 
 export interface OriginalQuestDef {
@@ -237,6 +303,7 @@ export const QUEST_RULES = {
     FOE_SPAWN_RANGE: 25,    // 行到幾近先出敵人
     FOE_LEASH: 45,          // 行開咁遠敵人就收返（要再嚟過）
     FOES_AT_ONCE: 3,        // 一次最多出幾多個（多過嘅打低一個補一個）
+    GAME_DAY_MINUTES: 60,   // 「遊戲時間一日」= 幾多分鐘真實時間（暫定，原裝冇寫）
 } as const;
 
 /** 社團代號 → 預設社團 id（professions.ts DEFAULT_SOCIETIES） */

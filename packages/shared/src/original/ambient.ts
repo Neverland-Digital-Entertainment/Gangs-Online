@@ -9,6 +9,7 @@
 export const AMBIENT_RULES = {
     CITIZENS: 32,
     TRIADS: 32,
+    MESSENGERS: 3,                           // 暫定：周圍行、想搵人傳話嘅人（通風報訊）
     RESPAWN_MS: 60_000,
     WALK_SPEED: 1.3,                         // 米／秒（玩家行路大約 4）
     PAUSE_MS: [2_000, 9_000] as [number, number],

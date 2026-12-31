@@ -5,11 +5,12 @@ import { SOCIETY_QUESTS, SOCIETY_QUEST_NPCS } from "./questsSociety.js";
 import { POLICE_QUESTS, POLICE_QUEST_NPCS } from "./questsPolice.js";
 import { STORY_QUESTS, STORY_QUEST_NPCS } from "./questsStory.js";
 import { CIVIL_QUESTS, CIVIL_QUEST_NPCS } from "./questsCivil.js";
+import { CIVIL_MORE_QUESTS, CIVIL_MORE_NPCS } from "./questsCivilMore.js";
 import { fillNames, nameOf } from "./names.js";
 import { DEFAULT_SOCIETIES } from "./professions.js";
 
-export const ALL_ORIGINAL_QUESTS: OriginalQuestDef[] = [...SOCIETY_QUESTS, ...POLICE_QUESTS, ...STORY_QUESTS, ...CIVIL_QUESTS];
-export const ALL_QUEST_NPCS: QuestNpcDef[] = [...SOCIETY_QUEST_NPCS, ...POLICE_QUEST_NPCS, ...STORY_QUEST_NPCS, ...CIVIL_QUEST_NPCS];
+export const ALL_ORIGINAL_QUESTS: OriginalQuestDef[] = [...SOCIETY_QUESTS, ...POLICE_QUESTS, ...STORY_QUESTS, ...CIVIL_QUESTS, ...CIVIL_MORE_QUESTS];
+export const ALL_QUEST_NPCS: QuestNpcDef[] = [...SOCIETY_QUEST_NPCS, ...POLICE_QUEST_NPCS, ...STORY_QUEST_NPCS, ...CIVIL_QUEST_NPCS, ...CIVIL_MORE_NPCS];
 
 /** 五個預設社團嘅入會任務：去邊度搵邊個（市民狀態面板用） */
 export function joinQuestHints(): { society: string; npc: string; where: string }[] {

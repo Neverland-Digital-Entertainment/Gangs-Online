@@ -12,7 +12,8 @@ import { cameraConfig } from "../config";
 /** 角色連頭髮嘅高度（米） */
 const CHARACTER_HEIGHT = 3.4;
 
-const linked = new Map<GUI.Control, number>();
+const linked = new Map<GUI.Control, { gap: number; tall: number }>();
+const offset = (l: { gap: number; tall: number }) => -(headPx * l.tall + l.gap);
 const hooked = new WeakSet<GUI.AdvancedDynamicTexture>();
 let headPx = 0;
 
@@ -27,8 +28,9 @@ function headOffset(texture: GUI.AdvancedDynamicTexture): number {
 
 /**
  * @param gap 控件中心離頭頂幾遠（UI 像素）
+ * @param tall 高度比例（1 = 大人；細路、狗矮啲）
  */
-export function linkAboveHead(texture: GUI.AdvancedDynamicTexture, control: GUI.Control, mesh: BABYLON.AbstractMesh, gap: number): void {
+export function linkAboveHead(texture: GUI.AdvancedDynamicTexture, control: GUI.Control, mesh: BABYLON.AbstractMesh, gap: number, tall = 1): void {
     if (!hooked.has(texture)) {
         hooked.add(texture);
         headPx = headOffset(texture);
@@ -37,11 +39,12 @@ export function linkAboveHead(texture: GUI.AdvancedDynamicTexture, control: GUI.
             const px = headOffset(texture);
             if (px === headPx) return;
             headPx = px;
-            linked.forEach((g, c) => { c.linkOffsetY = -(headPx + g); });
+            linked.forEach((l, c) => { c.linkOffsetY = offset(l); });
         });
     }
     control.linkWithMesh(mesh);
-    control.linkOffsetY = -(headPx + gap);
-    linked.set(control, gap);
+    const link = { gap, tall };
+    control.linkOffsetY = offset(link);
+    linked.set(control, link);
     control.onDisposeObservable.addOnce(() => linked.delete(control));
 }

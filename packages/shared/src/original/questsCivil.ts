@@ -2,7 +2,7 @@
  * 原裝市民賺錢任務（Old_GDD/MoneyMission.htm 1–50 揀咗啲一個人做得嘅；地點全部搬去旺角）
  *
  * 呢批係 GameCyber 自創角色（顏小姐、娘炳、羅經理、KoKo、倫少…），照用原名；經驗、善惡值、錢跟原裝。
- * 未做：10 速遞（已經有速遞公司）、15 求婚、17–18 未婚媽媽、20、23、24、30、31、35 賣丸、36/46 暗殺、40–43、47–49 畫具、51 卧底資料、52 收藏家（見問題清單）。
+ * 10 速遞 = 速遞公司；15、17–18、20、23–24、30–31、35–36、40–43、46–49、51–52 喺 questsCivilMore.ts。
  * 任何職業都接得（除咗寫明）。
  */
 import type { OriginalQuestDef, QuestNpcDef, QuestLine } from "./quests.js";
@@ -309,7 +309,7 @@ export const CIVIL_QUESTS: OriginalQuestDef[] = [
     {
         id: "orig_mm_14", name: "交換飯盒", giver: "cv_hon_mum", source: "MoneyMission 14（荔枝角、觀塘 GameCyber）", req: {},
         steps: [
-            { do: "talk", npc: "cv_hon_mum", lines: [["cv_hon_mum", "今朝賓妹搞錯咗，將我同個仔嘅飯盒掉轉咗添，可唔可以麻煩你幫我攞去遊戲公司俾佢？"]] },
+            { do: "talk", npc: "cv_hon_mum", lines: [["cv_hon_mum", "今朝工人姐姐搞錯咗，將我同個仔嘅飯盒掉轉咗添，可唔可以麻煩你幫我攞去遊戲公司俾佢？"]] },
             { do: "choose", options: [{ text: "是" }, { text: "否", goto: "no" }] },
             { do: "say", lines: [["cv_hon_mum", "唔該你。"]] },
             { do: "give", item: "tb_30057" },
